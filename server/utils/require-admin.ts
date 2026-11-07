@@ -1,0 +1,16 @@
+import { findLocalUserByClerkId, ensureLocalUser, type LocalUser } from '../services/users'
+import { DirectoryError } from './directory-error'
+import { sessionClerkUserId } from './admin-access'
+
+type ServerEvent = Parameters<typeof getRequestURL>[0]
+
+/** Admin authority comes from the D1 users.role column, never from the request body. */
+export async function requireAdmin(event: ServerEvent): Promise<LocalUser> {
+  const clerkUserId = sessionClerkUserId(event)
+  if (!clerkUserId) throw new DirectoryError('UNAUTHORIZED')
+
+  const existing = await findLocalUserByClerkId(event, clerkUserId)
+  const user = existing ?? await ensureLocalUser(event)
+  if (user.role !== 'admin') throw new DirectoryError('FORBIDDEN')
+  return user
+}

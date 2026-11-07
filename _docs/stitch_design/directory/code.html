@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-tertiary-fixed":"#001d32","on-error-container":"#93000a","surface-bright":"#fbf8fc","surface-container-high":"#eae7eb","on-secondary-fixed-variant":"#3323cc","on-secondary":"#ffffff","on-primary-fixed-variant":"#783200","primary-fixed-dim":"#ffb690","on-primary-container":"#582200","accent-warm-deep":"#C2410C","accent-slate-soft":"#F1F5F9","on-tertiary-fixed-variant":"#004b74","tertiary-fixed":"#cde5ff","surface-card":"#FFFFFF","on-surface":"#1b1b1e","primary":"#9d4300","tertiary":"#006398","primary-container":"#f97316","secondary-fixed-dim":"#c3c0ff","border-subtle":"#E4E4E7","surface-container-low":"#f6f2f7","inverse-surface":"#303033","outline-variant":"#e0c0b1","on-secondary-fixed":"#0f0069","text-muted":"#71717A","surface":"#fbf8fc","error-container":"#ffdad6","on-primary":"#ffffff","border-muted":"#F4F4F5","background":"#fbf8fc","surface-container-highest":"#e4e1e6","on-tertiary-container":"#003554","outline":"#8c7164","inverse-primary":"#ffb690","on-tertiary":"#ffffff","surface-variant":"#e4e1e6","on-error":"#ffffff","surface-canvas":"#FAFAFA","tertiary-fixed-dim":"#93ccff","surface-dim":"#dcd9dd","surface-tint":"#9d4300","primary-fixed":"#ffdbca","surface-container-lowest":"#ffffff","on-background":"#1b1b1e","secondary":"#4b41e1","tertiary-container":"#00a2f4","surface-container":"#f0edf1","on-secondary-container":"#fffbff","error":"#ba1a1a","inverse-on-surface":"#f3f0f4","on-primary-fixed":"#341100","secondary-fixed":"#e2dfff","on-surface-variant":"#584237","secondary-container":"#645efb"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"margin-mobile":"1rem","space-md":"1rem","space-sm":"0.5rem","space-xs":"0.25rem","space-xl":"2.5rem","space-lg":"1.5rem",gutter:"1.5rem","gutter-sm":"1rem",margin:"2rem"},fontFamily:{"label-md":["Inter"],"headline-lg":["Plus Jakarta Sans"],"body-md":["Inter"],"label-sm":["Inter"],"body-lg":["Inter"],"headline-md":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"display-hero-mobile":["Plus Jakarta Sans"],"body-sm":["Inter"],"display-hero":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"]},fontSize:{"label-md":["12px",{lineHeight:"16px",letterSpacing:"0.02em",fontWeight:"600"}],"headline-lg":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"600"}],"body-md":["14px",{lineHeight:"22px",fontWeight:"400"}],"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.03em",fontWeight:"500"}],"body-lg":["16px",{lineHeight:"26px",fontWeight:"400"}],"headline-md":["22px",{lineHeight:"30px",letterSpacing:"-0.01em",fontWeight:"600"}],"headline-sm":["18px",{lineHeight:"26px",letterSpacing:"-0.005em",fontWeight:"600"}],"display-hero-mobile":["34px",{lineHeight:"42px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-sm":["13px",{lineHeight:"20px",fontWeight:"400"}],"display-hero":["48px",{lineHeight:"56px",letterSpacing:"-0.03em",fontWeight:"700"}],"headline-lg-mobile":["26px",{lineHeight:"34px",letterSpacing:"-0.015em",fontWeight:"600"}]}}}};</script></head><body class="bg-surface-canvas text-on-surface font-body-md antialiased min-h-screen">
+<!-- 1. Header (Compact 64px, clean vector brand logo, no search bar) -->
+<header class="fixed top-0 left-0 right-0 h-16 bg-surface-card/95 backdrop-blur-md z-40 border-b border-border-subtle"><div class="w-full h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-2.5 shrink-0"><a class="flex items-center gap-2" href="/"><span class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-white shadow-sm shrink-0"><svg class="w-5 h-5 fill-current" viewbox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg></span><span class="font-headline-sm text-lg font-bold text-on-surface tracking-tight">building.pub</span></a><span class="px-1.5 py-0.5 rounded text-[10px] font-label-sm uppercase tracking-wider font-semibold bg-amber-50 text-amber-700 border border-amber-200">Beta</span></div><div class="flex items-center gap-6"><nav class="flex items-center gap-6"><a class="text-body-sm font-body-sm text-text-muted hover:text-on-surface transition-colors font-medium" href="#vision">Our Vision</a><a class="text-body-sm font-body-sm text-text-muted hover:text-on-surface transition-colors font-medium" href="#pricing">Pricing</a></nav><a class="px-4 py-1.5 rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-container-low text-on-surface font-label-md text-label-md transition-colors font-medium" href="#login">Login</a></div></div></header>
+<!-- 2. Persistent Left Sidebar (230px) -->
+<aside class="fixed left-0 top-16 bottom-0 w-[230px] bg-surface-card border-r border-border-subtle z-30 flex flex-col justify-between overflow-y-auto"><div class="p-space-md flex flex-col gap-space-lg"><div class="flex flex-col gap-space-xs"><span class="px-space-sm pb-1 font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Explore</span><nav class="flex flex-col gap-1"><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="discover" href="#"><span class="material-symbols-outlined text-xl text-text-muted">explore</span><span>Discover</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-body-sm font-body-sm transition-colors bg-primary-container/10 text-primary-container font-semibold" data-path="directory" href="#"><span class="material-symbols-outlined text-xl text-primary-container" style='font-variation-settings: "FILL" 1;'>grid_view</span><span>Directory</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="builders" href="#"><span class="material-symbols-outlined text-xl">group</span><span>Builders</span></a></nav></div><div class="flex flex-col gap-space-xs"><span class="px-space-sm pb-1 font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Topics &amp; Stacks</span><nav class="flex flex-col gap-1"><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-ai-agents" href="#"><span class="material-symbols-outlined text-lg">smart_toy</span><span>AI &amp; Agents</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-developer-tools" href="#"><span class="material-symbols-outlined text-lg">terminal</span><span>Developer Tools</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-web-apps" href="#"><span class="material-symbols-outlined text-lg">web</span><span>Web Apps</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-mobile-apps" href="#"><span class="material-symbols-outlined text-lg">smartphone</span><span>Mobile Apps</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-design" href="#"><span class="material-symbols-outlined text-lg">draw</span><span>Design</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-open-source" href="#"><span class="material-symbols-outlined text-lg">code_blocks</span><span>Open Source</span></a></nav></div></div><div class="p-space-md border-t border-border-subtle bg-surface-canvas"><p class="text-label-sm font-label-sm text-text-muted italic leading-relaxed">“Every builder deserves to be seen.”</p></div></aside>
+<!-- 3. Main Content Area -->
+<div class="pl-[230px]"><main class="w-full pt-16 bg-surface-canvas min-h-screen px-gutter py-space-md flex flex-col"><div class="flex flex-col w-full max-w-[1400px] mx-auto">
+<!-- 1. Compact Page Header -->
+<div class="pt-4 pb-4">
+<h1 class="font-headline-lg text-2xl font-bold text-on-surface tracking-tight">Project Directory</h1>
+<p class="font-body-md text-sm text-text-muted mt-0.5">Find projects, tools, and the people behind them.</p>
+</div>
+<!-- 2. Horizontal Category Navigation Pills -->
+<div class="flex items-center gap-2 overflow-x-auto pb-3 text-body-sm font-body-sm scrollbar-none">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border-subtle bg-surface-card hover:bg-surface-container-low text-on-surface transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-base">apps</span>
+<span>All</span>
+<span class="text-[11px] text-text-muted bg-surface-container px-1.5 py-0.2 rounded font-normal">842</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary-container text-white shadow-xs shrink-0 transition-colors" type="button">
+<span class="material-symbols-outlined text-base">terminal</span>
+<span>Developer Tools</span>
+<span class="text-[11px] bg-white/20 text-white px-1.5 py-0.2 rounded font-normal">24</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border-subtle bg-surface-card hover:bg-surface-container-low text-on-surface transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-base">smart_toy</span>
+<span>AI &amp; Agents</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border-subtle bg-surface-card hover:bg-surface-container-low text-on-surface transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-base">web</span>
+<span>Web Apps</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border-subtle bg-surface-card hover:bg-surface-container-low text-on-surface transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-base">smartphone</span>
+<span>Mobile Apps</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border-subtle bg-surface-card hover:bg-surface-container-low text-on-surface transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-base">draw</span>
+<span>Design</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border-subtle bg-surface-card hover:bg-surface-container-low text-on-surface transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-base">code_blocks</span>
+<span>Open Source</span>
+</button>
+</div>
+<!-- 3. Integrated Table Container (Everything from toolbar to pagination in ONE continuous box) -->
+<div class="border border-zinc-200/80 bg-white rounded-xl shadow-xs overflow-hidden flex flex-col mb-8">
+<!-- Row 1: Search and Filters Toolbar -->
+<div class="p-3 bg-surface-card flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+<div class="flex flex-1 flex-wrap items-center gap-2">
+<!-- Search input -->
+<div class="relative flex-1 min-w-[280px]">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg pointer-events-none">search</span>
+<input class="w-full h-9 pl-9 pr-14 text-body-sm font-body-sm text-on-surface placeholder:text-text-muted/70 bg-surface-canvas rounded-lg border border-border-subtle focus:border-zinc-400 focus:ring-0 transition-colors outline-none text-xs" id="project-search-input" placeholder="Search projects, builders, or technologies..." type="text"/>
+<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-text-muted/60 font-mono bg-surface-card px-1 py-0.5 rounded border border-border-muted pointer-events-none">⌘K</span>
+</div>
+<!-- Status dropdown (Building, Launched, Experiment) -->
+<div class="relative">
+<select class="appearance-none h-9 pl-3 pr-7 bg-surface-canvas text-on-surface font-body-sm rounded-lg border border-border-subtle focus:border-zinc-400 focus:ring-0 cursor-pointer text-xs font-medium">
+<option value="all">Status: All</option>
+<option selected="" value="building">Building</option>
+<option value="launched">Launched</option>
+<option value="experiment">Experiment</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-text-muted text-base">expand_more</span>
+</div>
+<!-- License dropdown -->
+<div class="relative">
+<select class="appearance-none h-9 pl-3 pr-7 bg-surface-canvas text-on-surface font-body-sm rounded-lg border border-border-subtle focus:border-zinc-400 focus:ring-0 cursor-pointer text-xs font-medium">
+<option value="all">License: All Licenses</option>
+<option value="mit">MIT</option>
+<option value="apache">Apache 2.0</option>
+<option value="commercial">Commercial</option>
+<option value="gpl">GPL</option>
+<option value="proprietary">Proprietary</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-text-muted text-base">expand_more</span>
+</div>
+<!-- Tech Stack dropdown -->
+<div class="relative">
+<select class="appearance-none h-9 pl-3 pr-7 bg-surface-canvas text-on-surface font-body-sm rounded-lg border border-border-subtle focus:border-zinc-400 focus:ring-0 cursor-pointer text-xs font-medium">
+<option value="all">Tech Stack</option>
+<option selected="" value="rust">Rust</option>
+<option value="react">React</option>
+<option value="nextjs">Next.js</option>
+<option value="python">Python</option>
+<option value="go">Go</option>
+<option value="vue">Vue</option>
+<option value="nuxt">Nuxt</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-text-muted text-base">expand_more</span>
+</div>
+</div>
+<!-- Right: Sort dropdown -->
+<div class="flex items-center gap-2 shrink-0">
+<div class="relative">
+<select class="appearance-none h-9 pl-3 pr-7 bg-surface-canvas text-on-surface font-body-sm rounded-lg border border-border-subtle focus:border-zinc-400 focus:ring-0 cursor-pointer text-xs font-semibold">
+<option selected="" value="recent">Sort: Recently Added</option>
+<option value="updated">Recently Updated</option>
+<option value="alpha_asc">Name A–Z</option>
+<option value="alpha_desc">Name Z–A</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-text-muted text-base">sort</span>
+</div>
+</div>
+</div>
+<!-- Row 2: Active Filter Status bar -->
+<div class="px-3 py-2 bg-surface-canvas/60 border-t border-zinc-200/70 flex flex-wrap items-center justify-between gap-2 text-xs">
+<div class="flex flex-wrap items-center gap-2">
+<span class="text-text-muted font-medium">Showing <strong class="text-on-surface font-semibold">24</strong> matching projects</span>
+<span class="h-3.5 w-px bg-zinc-300 mx-1 hidden sm:inline"></span>
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-md bg-white border border-border-subtle text-on-surface font-medium text-[11px] shadow-2xs">
+<span>Developer Tools</span>
+<button class="text-text-muted hover:text-on-surface cursor-pointer leading-none p-0.5" type="button">×</button>
+</span>
+<span class="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-md bg-white border border-border-subtle text-on-surface font-medium text-[11px] shadow-2xs">
+<span>Building</span>
+<button class="text-text-muted hover:text-on-surface cursor-pointer leading-none p-0.5" type="button">×</button>
+</span>
+<span class="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-md bg-white border border-border-subtle text-on-surface font-medium text-[11px] shadow-2xs">
+<span>Rust</span>
+<button class="text-text-muted hover:text-on-surface cursor-pointer leading-none p-0.5" type="button">×</button>
+</span>
+</div>
+</div>
+<button class="inline-flex items-center gap-1 text-[11px] text-text-muted hover:text-primary-container font-medium transition-colors" type="button">
+<span class="material-symbols-outlined text-sm">restart_alt</span>
+<span>Clear All</span>
+</button>
+</div>
+<!-- Row 3: Table Header & High-Density Rows -->
+<div class="w-full overflow-x-auto border-t border-zinc-200/80">
+<table class="w-full text-left border-collapse min-w-[960px]">
+<thead>
+<tr class="bg-surface-canvas/90 text-text-muted font-label-sm text-[11px] uppercase tracking-wider select-none border-b border-zinc-200/80">
+<th class="py-2.5 px-4 w-[38%] font-semibold" scope="col">Project</th>
+<th class="py-2.5 px-4 w-[18%] font-semibold" scope="col">Builder</th>
+<th class="py-2.5 px-4 w-[14%] font-semibold" scope="col">Category</th>
+<th class="py-2.5 px-4 w-[12%] font-semibold" scope="col">Status</th>
+<th class="py-2.5 px-4 w-[12%] font-semibold" scope="col">Added</th>
+<th class="py-2.5 px-4 w-[6%] text-right font-semibold" scope="col">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-zinc-100 font-body-sm text-body-sm">
+<!-- Row 1: CronPulse -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-orange-100 flex items-center justify-center text-primary-container shrink-0 border border-orange-200/50">
+<span class="material-symbols-outlined text-lg">timelapse</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/cronpulse">
+                    CronPulse
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">SaaS</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Autonomous background job monitoring with predictive drift alerts.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/elena-rostova">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Portrait photo of female software engineer Elena Rostova wearing a neutral merino wool sweater against clean warm daylight background, natural maker studio." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDAZW_Bz-XroFUhDkanham0GTX8SPL9gMOToheE8Rb0hscPYGE09aVSLuKgBj8s39iruFwEyjFi76VwyMyq4xyMrF5bs6m0K5lhxNhBOPUxraFiJPcTRHPa7MOqL3DXj5svlsHpet4vCl75D03zTIpoHqBvzS1H8AlgNVGRRZWEgJsCOFR-BdmT6duOzjWjpw4spQDD_hDz5BZBiRvWzVZWjNzqCb7KioMv8b_I4bI"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Elena Rostova</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-700">Developer Tools</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>Launched
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Oct 24, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/cronpulse" title="View CronPulse">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 2: PromptRig -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 shrink-0 border border-blue-200/50">
+<span class="material-symbols-outlined text-lg">psychology</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/promptrig">
+                    PromptRig
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">CLI</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Automated prompt benchmark test suite with LLM evaluation fixtures.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/marcus-vance">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Close-up headshot of a male indie developer Marcus Vance smiling softly with glasses in a warm ambient loft studio with warm ambient lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD1uGE6fSfhWerzZIRv-x1CDAKjf8RxObNTEYsNqDYfbmNwF-I_JTXe1l5JnHYn6O7zRO_hNmet_4x6ZaiGOhn0ZT-juZu8lz_n0YSi-y5zcMofgKKN8eJP9ywdox5bczR_1oToIq5MqzlmcAxNjLC75XSrdWHm3AGdtY7TDKj-oPY8KBeMGctk5jr34TpBBL5O9eYPNFJNKEu5WrCaDmgZD1q6Jb3dxkjAW1n8cME"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Marcus Vance</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-800">AI &amp; Agents</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>Launched
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            2 days ago
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/promptrig" title="View PromptRig">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 3: AtlasCanvas -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-pink-100 flex items-center justify-center text-pink-700 shrink-0 border border-pink-200/50">
+<span class="material-symbols-outlined text-lg">palette</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/atlascanvas">
+                    AtlasCanvas
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">Web App</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Infinite spatial moodboard and design token compiler for product teams.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/sora-takahashi">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Casual lifestyle portrait of Japanese digital product designer Sora Takahashi in minimalist bright architecture space." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAtNrWtFlo7iU6qnDXSCtiUwB7xX51dv664lwNu_L9oGOZINl-V6pD5GqX1CChPIohAzz8JMtI_Xm2ZkX6EMhgcp9dD6ZZiNJTAkve08odEwJT3xo7z1MZCWkyJQQI1AIW6jrl56gltHxiyiQdmjUg5nr52kIwaHDWRE9EAmULnYVrk_iSyo7bzHTYsWsl9AA5RZU7eqq0YeGN--UBwcB8rsA9r4hbLG-MA7LEbezU"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Sora Takahashi</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-purple-50 text-purple-700">Design</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>Building
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Oct 21, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/atlascanvas" title="View AtlasCanvas">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 4: HyperGrep (Unclaimed) -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800 shrink-0 border border-emerald-200/50">
+<span class="material-symbols-outlined text-lg">terminal</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/hypergrep">
+                    HyperGrep
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">CLI</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Ultra-fast SIMD-accelerated monorepo code pattern search engine.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-1.5">
+<span class="text-xs text-text-muted font-medium">Unclaimed</span>
+<span class="text-text-muted">·</span>
+<a class="text-xs text-primary-container hover:underline font-semibold" href="/claim?repo=hypergrep" title="Are you the author? Claim this project">Claim?</a>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-700">Developer Tools</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>Launched
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Oct 19, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/hypergrep" title="View HyperGrep">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 5: LuminaNotes -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-amber-100 flex items-center justify-center text-amber-700 shrink-0 border border-amber-200/50">
+<span class="material-symbols-outlined text-lg">lightbulb</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/luminanotes">
+                    LuminaNotes
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">Web App</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Bioluminescent personal knowledge graph with associative semantic search.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/kai-lindqvist">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Authentic creator portrait of Scandinavian software builder Kai Lindqvist in front of a warm timber desk setup." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA5-qF_QC9bypNe1myyuyaLLjo0e3Ig0kU_arLXJ3Api57C_tZuadIpFMEmZAFYIaSjNXwng-Km4gCGupovED664qvgeRWYsSislOxeq8PnesvukkFc19wcTkLvk9KgN9NNEoqAXoXnHu-GcAV2wpmsnpwwMTe2o6Sx1_Nnb3Ph9FVEV9N0RsRDN1x-Eg8OiH2L2SFDepfBe0TvyP3dL4F2wBN3imDrsrkNyS_SmxA"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Kai Lindqvist</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-700">Web Apps</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700">
+<span class="w-1.5 h-1.5 rounded-full bg-purple-500 mr-1.5"></span>Experiment
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Oct 17, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/luminanotes" title="View LuminaNotes">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 6: FormCraft Studio -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-700 shrink-0 border border-indigo-200/50">
+<span class="material-symbols-outlined text-lg">dynamic_form</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/formcraft-studio">
+                    FormCraft Studio
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">SaaS</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Type-safe form builder with embedded schema generation for Next.js.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/amara-okafor">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Headshot of Nigerian tech founder Amara Okafor smiling warmly in modern sunny office space." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOQwnoHmJ1PDPPjMSJ_MPKIjo9kWGGKaySYhVuIu9E9TANbPLII74HIM8Kdn9CHg9m6PrHZtECj3nIgcQCnihX-zjPN38uJhcmC-jpLwnFWmpKn842fjYPjFwv78nu032cTJ0x_VfUVZouop4GVgZjVZehbwTnZ11yUlm0HbtC3V76_21vOsL4xOYOwhBb4QIIKxcusaq82gYOTmqtJlLQQux9zl7_s5gdOfkMwRk"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Amara Okafor</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-700">Web Apps</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>Launched
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Oct 15, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/formcraft-studio" title="View FormCraft Studio">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 7: MicroDock -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-teal-100 flex items-center justify-center text-teal-800 shrink-0 border border-teal-200/50">
+<span class="material-symbols-outlined text-lg">dock</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/microdock">
+                    MicroDock
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">Desktop</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Lightweight menu-bar container orchestrator built in Rust for macOS.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/felix-bauer">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Portrait of German software craftsman Felix Bauer wearing casual dark crewneck in a modern minimalist workshop." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBL7XklFx9yx-EKDQsPN8r9L-Z1DGvyoS7W9IKDlcLHLwZ3l-OHifQa-k-n2SHdNI-Us7j_pOgNb6bOFmcYyIhqyfHk5M2tSq9PsIAOq0NWaaRWyulAz_pY5irMF2iAja8XjX-XZTuKKCrPvjEJLn5HNOYev_rdtT5cLdVgpt-Va_-lYyC-nZzATdtjZZ1zjoHxYs0cmNJiXf3OQr88-lJ8EaCaQZ8XF3QheptyT4s"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Felix Bauer</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-700">Developer Tools</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>Building
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Oct 12, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/microdock" title="View MicroDock">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 8: FontForge Previewer (Unclaimed) -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-violet-100 flex items-center justify-center text-violet-700 shrink-0 border border-violet-200/50">
+<span class="material-symbols-outlined text-lg">text_fields</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/fontforge-previewer">
+                    FontForge Previewer
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">Extension</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Instant live webfont pairing sandbox injected directly into any webpage.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-1.5">
+<span class="text-xs text-text-muted font-medium">Unclaimed</span>
+<span class="text-text-muted">·</span>
+<a class="text-xs text-primary-container hover:underline font-semibold" href="/claim?repo=fontforge-previewer" title="Are you the author? Claim this project">Claim?</a>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-purple-50 text-purple-700">Design</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>Launched
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Oct 09, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/fontforge-previewer" title="View FontForge Previewer">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 9: MinimalistBudget -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700 shrink-0 border border-emerald-200/50">
+<span class="material-symbols-outlined text-lg">account_balance_wallet</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/minimalistbudget">
+                    MinimalistBudget
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">SaaS</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Zero-sync envelope cashflow tracking with end-to-end encrypted SQLite sync.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/claire-fontaine">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Portrait of French indie hacker Claire Fontaine sitting by an outdoor cafe table with laptop and warm latte." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDE52FgJRKGf9Awl034RTvo4EPtJCmvAkDxtRnEfBtKBQsAu5jaA8Zn3ZBWZcLSff-B6bKEfoA7lqV9LvTRM5Qf_ttiniGDnDtIF8P_c4eGZ1zTLk6G67PYuPwS_CqgzUmOIf5HOfNbPGE_NQbXGkepETnABINqIxiG7xM2MUAHy8HO7yKBHWbAbPll4WyJGfrHqYOnmKY81NL3rafuZnay0c_KZzdC3p8NJkNuNmI"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Claire Fontaine</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-700">Web Apps</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>Launched
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Oct 04, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/minimalistbudget" title="View MinimalistBudget">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 10: EnvKeeper -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-sky-100 flex items-center justify-center text-sky-800 shrink-0 border border-sky-200/50">
+<span class="material-symbols-outlined text-lg">vpn_key</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/envkeeper">
+                    EnvKeeper
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">CLI</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Encrypted multi-stage `.env` configuration manager with peer git hooks.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/tariq-mansoor">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Portrait of Pakistani software engineer Tariq Mansoor outdoors against mild architectural concrete background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCjgPovmevfnXo0L2QG622NRjGHKgCDt7PjiJAd9WWxCVvz6GRAXeFi0mlc5BwE8rSSip0IgXZ5PKiaLfvTN7t1pzAf4-PQJXrRLvinfr3exKljLaSprctd_cK7GEAsG2Xz0vj3WZLxfnkbaVF5OLtURMEKOHYYz1c-a8jXELSrRMrwlmbQwh2X_bBm7tAJvrtIzOjWsu8cV7N1hXY6r9SrjJDrDCn4Ic54NPnBpV0"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Tariq Mansoor</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-100 text-zinc-700">Developer Tools</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>Launched
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Sep 28, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/envkeeper" title="View EnvKeeper">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 11: FeedCraft RSS -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-orange-100 flex items-center justify-center text-primary-container shrink-0 border border-orange-200/50">
+<span class="material-symbols-outlined text-lg">rss_feed</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/feedcraft-rss">
+                    FeedCraft RSS
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">SaaS</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">Autonomous newsletter-to-RSS compiler and personalized digest synthesis.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/nadia-petrov">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Portrait photograph of tech founder Nadia Petrov wearing deep charcoal shirt in a warm sunlit creative space." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD8cJ6f-Pq8DX0iij02WcXnYznTJayJHiQvsgQDRVjMY1ly9NBimkS9Ea1Jm3sFIeKSNcTB8mxEGdPsvDanIsjgEqSxTGoCnj414-08DE3qZtPKvYRGdCBwyT5J2W1pwaRP1icql-AnIenlswS4qJtKVgEdZX8118iyfafN41HEc_1wwkSkdOZ9XnLOu6SiwpZcoF7NE8BuZSWEATflt670y65vP97aUVWlZa0vXcY"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Nadia Petrov</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-800">AI &amp; Agents</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>Building
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Sep 22, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/feedcraft-rss" title="View FeedCraft RSS">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+<!-- Row 12: ColorPalette Studio -->
+<tr class="hover:bg-zinc-50/70 transition-colors group">
+<td class="py-3 px-4 align-middle">
+<div class="flex items-center gap-3">
+<div class="w-[34px] h-[34px] rounded-lg bg-rose-100 flex items-center justify-center text-rose-700 shrink-0 border border-rose-200/50">
+<span class="material-symbols-outlined text-lg">colorize</span>
+</div>
+<div class="flex flex-col min-w-0 pr-2">
+<div class="flex items-center gap-2">
+<a class="font-headline-sm text-sm font-bold text-on-surface group-hover:text-primary-container transition-colors truncate" href="/products/colorpalette-studio">
+                    ColorPalette Studio
+                  </a>
+<span class="px-1.5 py-0.2 bg-zinc-100 text-zinc-600 rounded text-[10px] font-label-sm font-semibold uppercase">Web App</span>
+</div>
+<p class="text-text-muted text-xs truncate max-w-[380px]">OKLCH harmonious theme generator with built-in APCA contrast scoring.</p>
+</div>
+</div>
+</td>
+<td class="py-3 px-4 align-middle">
+<a class="flex items-center gap-2 group/maker w-fit" href="/builders/liam-otoole">
+<img class="w-7 h-7 rounded-full object-cover shrink-0 border border-zinc-200" data-alt="Portrait of Irish designer Liam O'Toole in a light wool jumper holding an espresso, natural bright daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCxh5D7uME705RRU_UWtGSmUTB85QQ5QbZngwkkPKR_5z_oQMAW-8FfRPmjG57az663TEGl_s7pB-h8KC7Dt86d3V65dtO1obSFYv3YcnIXNTFrKsev6mQdMPxZZVpM27y4LPfjYLPUU1ZozvTCbIEboDXoKeHeC0NBwu5rW9i6esPlLe92RgsQRcuCaxnIgoa2HP26XpVuKgCbIrCpML6eRqFvAZUSgue73XUyKcE"/>
+<span class="text-xs font-medium text-on-surface group-hover/maker:underline truncate max-w-[130px]">Liam O'Toole</span>
+</a>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-purple-50 text-purple-700">Design</span>
+</td>
+<td class="py-3 px-4 align-middle">
+<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-700">
+<span class="w-1.5 h-1.5 rounded-full bg-purple-500 mr-1.5"></span>Experiment
+            </span>
+</td>
+<td class="py-3 px-4 align-middle text-text-muted text-xs whitespace-nowrap">
+            Sep 14, 2024
+          </td>
+<td class="py-3 px-4 align-middle text-right">
+<a class="inline-flex items-center justify-center w-7 h-7 rounded-md hover:bg-surface-canvas text-text-muted group-hover:text-on-surface transition-colors" href="/products/colorpalette-studio" title="View ColorPalette Studio">
+<span class="material-symbols-outlined text-base">arrow_outward</span>
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Bottom Row: Seamlessly integrated Pagination bar -->
+<div class="px-4 py-3 bg-surface-canvas/60 border-t border-zinc-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+<div class="font-body-sm text-text-muted text-xs">
+      Showing <span class="font-semibold text-on-surface">1–12</span> of <span class="font-semibold text-on-surface">842</span> projects
+    </div>
+<nav aria-label="Pagination" class="flex items-center gap-1 select-none">
+<span class="px-2.5 py-1 text-text-muted/40 rounded-md text-xs cursor-not-allowed flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">arrow_back</span>
+        Previous
+      </span>
+<a aria-current="page" class="w-7 h-7 flex items-center justify-center rounded-md bg-on-surface text-surface text-xs font-semibold shadow-2xs" href="/products?page=1">
+        1
+      </a>
+<a class="w-7 h-7 flex items-center justify-center rounded-md bg-white hover:bg-surface-canvas text-on-surface text-xs font-medium border border-border-subtle transition-colors" href="/products?page=2">
+        2
+      </a>
+<a class="w-7 h-7 flex items-center justify-center rounded-md bg-white hover:bg-surface-canvas text-on-surface text-xs font-medium border border-border-subtle transition-colors" href="/products?page=3">
+        3
+      </a>
+<span class="w-6 h-7 flex items-center justify-center text-text-muted text-xs">…</span>
+<a class="w-7 h-7 flex items-center justify-center rounded-md bg-white hover:bg-surface-canvas text-on-surface text-xs font-medium border border-border-subtle transition-colors" href="/products?page=71">
+        71
+      </a>
+<a class="px-2.5 py-1 bg-white hover:bg-surface-canvas text-on-surface rounded-md text-xs font-medium border border-border-subtle transition-colors flex items-center gap-1 shadow-2xs" href="/products?page=2">
+        Next
+        <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+</nav>
+</div>
+</div>
+<!-- Keyboard shortcut listener -->
+<script>
+  (function() {
+    const searchInput = document.getElementById('project-search-input');
+    if (!searchInput) return;
+    window.addEventListener('keydown', function(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+  })();
+</script>
+</div></main></div>
+</body></html>

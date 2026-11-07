@@ -1,0 +1,813 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><meta content="web_dashboard" name="shell-type"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-tertiary-fixed":"#001d32","on-error-container":"#93000a","surface-bright":"#fbf8fc","surface-container-high":"#eae7eb","on-secondary-fixed-variant":"#3323cc","on-secondary":"#ffffff","on-primary-fixed-variant":"#783200","primary-fixed-dim":"#ffb690","on-primary-container":"#582200","accent-warm-deep":"#C2410C","accent-slate-soft":"#F1F5F9","on-tertiary-fixed-variant":"#004b74","tertiary-fixed":"#cde5ff","surface-card":"#FFFFFF","on-surface":"#1b1b1e","primary":"#9d4300","tertiary":"#006398","primary-container":"#f97316","secondary-fixed-dim":"#c3c0ff","border-subtle":"#E4E4E7","surface-container-low":"#f6f2f7","inverse-surface":"#303033","outline-variant":"#e0c0b1","on-secondary-fixed":"#0f0069","text-muted":"#71717A","surface":"#fbf8fc","error-container":"#ffdad6","on-primary":"#ffffff","border-muted":"#F4F4F5","background":"#fbf8fc","surface-container-highest":"#e4e1e6","on-tertiary-container":"#003554","outline":"#8c7164","inverse-primary":"#ffb690","on-tertiary":"#ffffff","surface-variant":"#e4e1e6","on-error":"#ffffff","surface-canvas":"#FAFAFA","tertiary-fixed-dim":"#93ccff","surface-dim":"#dcd9dd","surface-tint":"#9d4300","primary-fixed":"#ffdbca","surface-container-lowest":"#ffffff","on-background":"#1b1b1e","secondary":"#4b41e1","tertiary-container":"#00a2f4","surface-container":"#f0edf1","on-secondary-container":"#fffbff","error":"#ba1a1a","inverse-on-surface":"#f3f0f4","on-primary-fixed":"#341100","secondary-fixed":"#e2dfff","on-surface-variant":"#584237","secondary-container":"#645efb"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"margin-mobile":"1rem","space-md":"1rem","space-sm":"0.5rem","space-xs":"0.25rem","space-xl":"2.5rem","space-lg":"1.5rem",gutter:"1.5rem","gutter-sm":"1rem",margin:"2rem"},fontFamily:{"label-md":["Inter"],"headline-lg":["Plus Jakarta Sans"],"body-md":["Inter"],"label-sm":["Inter"],"body-lg":["Inter"],"headline-md":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"display-hero-mobile":["Plus Jakarta Sans"],"body-sm":["Inter"],"display-hero":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"]},fontSize:{"label-md":["12px",{lineHeight:"16px",letterSpacing:"0.02em",fontWeight:"600"}],"headline-lg":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"600"}],"body-md":["14px",{lineHeight:"22px",fontWeight:"400"}],"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.03em",fontWeight:"500"}],"body-lg":["16px",{lineHeight:"26px",fontWeight:"400"}],"headline-md":["22px",{lineHeight:"30px",letterSpacing:"-0.01em",fontWeight:"600"}],"headline-sm":["18px",{lineHeight:"26px",letterSpacing:"-0.005em",fontWeight:"600"}],"display-hero-mobile":["34px",{lineHeight:"42px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-sm":["13px",{lineHeight:"20px",fontWeight:"400"}],"display-hero":["48px",{lineHeight:"56px",letterSpacing:"-0.03em",fontWeight:"700"}],"headline-lg-mobile":["26px",{lineHeight:"34px",letterSpacing:"-0.015em",fontWeight:"600"}]}}}};</script></head><body class="bg-surface-canvas text-on-surface font-body-md antialiased min-h-screen">
+<!-- 1. Header (Compact 64px, clean vector brand logo, no search bar) -->
+<header class="fixed top-0 left-0 right-0 h-16 bg-surface-card/95 backdrop-blur-md z-40 border-b border-border-subtle"><div class="w-full h-16 px-gutter flex items-center justify-between"><div class="flex items-center gap-2.5 shrink-0"><a class="flex items-center gap-2" href="/"><span class="w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-white shadow-sm shrink-0"><svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg></span><span class="font-headline-sm text-lg font-bold text-on-surface tracking-tight">building.pub</span></a><span class="px-1.5 py-0.5 rounded text-[10px] font-label-sm uppercase tracking-wider font-semibold bg-amber-50 text-amber-700 border border-amber-200">Beta</span></div><div class="flex items-center gap-6"><nav class="flex items-center gap-6"><a class="text-body-sm font-body-sm text-text-muted hover:text-on-surface transition-colors font-medium" href="#vision">Our Vision</a><a class="text-body-sm font-body-sm text-text-muted hover:text-on-surface transition-colors font-medium" href="#pricing">Pricing</a></nav><a class="px-4 py-1.5 rounded-lg border border-border-subtle bg-surface-card hover:bg-surface-container-low text-on-surface font-label-md text-label-md transition-colors font-medium" href="#login">Login</a></div></div></header>
+<!-- 2. Persistent Left Sidebar (230px) -->
+<aside class="fixed left-0 top-16 bottom-0 w-[230px] bg-surface-card border-r border-border-subtle z-30 flex flex-col justify-between overflow-y-auto"><div class="p-space-md flex flex-col gap-space-lg"><div class="flex flex-col gap-space-xs"><span class="px-space-sm pb-1 font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Explore</span><nav class="flex flex-col gap-1"><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="discover" href="#"><span class="material-symbols-outlined text-xl">explore</span><span class="">Discover</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="directory" href="#"><span class="material-symbols-outlined text-xl">grid_view</span><span class="">Directory</span></a><a class="flex items-center gap-3 px-space-sm py-2 rounded-lg text-body-sm font-body-sm hover:text-on-surface hover:bg-surface-container-low transition-colors bg-surface-container text-on-surface font-semibold" data-path="builders" href="#"><span class="material-symbols-outlined text-xl text-primary-container">group</span><span class="">Builders</span></a></nav></div><div class="flex flex-col gap-space-xs"><span class="px-space-sm pb-1 font-label-sm text-label-sm text-text-muted uppercase tracking-wider font-semibold">Topics &amp; Stacks</span><nav class="flex flex-col gap-1"><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-ai-agents" href="/products?category=ai-agents"><span class="material-symbols-outlined text-lg">smart_toy</span><span class="">AI &amp; Agents</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-developer-tools" href="/products?category=developer-tools"><span class="material-symbols-outlined text-lg">terminal</span><span class="">Developer Tools</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-web-apps" href="/products?category=web-apps"><span class="material-symbols-outlined text-lg">web</span><span class="">Web Apps</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-mobile-apps" href="/products?category=mobile-apps"><span class="material-symbols-outlined text-lg">smartphone</span><span class="">Mobile Apps</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-design" href="/products?category=design"><span class="material-symbols-outlined text-lg">draw</span><span class="">Design</span></a><a class="flex items-center gap-3 px-space-sm py-1.5 rounded-lg text-body-sm font-body-sm text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors" data-path="topic-open-source" href="/products?category=open-source"><span class="material-symbols-outlined text-lg">code_blocks</span><span class="">Open Source</span></a></nav></div></div><div class="p-space-md border-t border-border-subtle bg-surface-canvas"><p class="text-label-sm font-label-sm text-text-muted italic leading-relaxed">“Every builder deserves to be seen.”</p></div></aside>
+<!-- 3. Main Content Sequence -->
+<div class="pl-[230px]"><main class="w-full pt-16 bg-surface-canvas min-h-screen px-gutter py-space-xl flex flex-col justify-between"><div class="flex flex-col w-full">
+<div class="flex flex-col gap-space-lg w-full max-w-[1240px] mx-auto pb-space-xl">
+<!-- 1. Compact Page Header -->
+<header class="flex flex-col md:flex-row md:items-end justify-between gap-space-md pt-2">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Meet the Builders</h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-label-sm font-label-sm font-semibold bg-primary-fixed/30 text-on-primary-fixed-variant">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+            618 active creators
+          </span>
+</div>
+<p class="font-body-md text-body-md text-text-muted">Discover the people behind the projects crafting in the open.</p>
+</div>
+<!-- Quick Action / Metric Banner -->
+<div class="flex items-center gap-4 text-body-sm font-body-sm text-text-muted self-start md:self-auto">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-lg text-primary-container">rocket_launch</span>
+<span class="">1,842 total projects shipped</span>
+</div>
+</div>
+</header>
+<!-- 2. Search & Filter Toolbar -->
+<div class="flex flex-col gap-space-sm p-space-sm rounded-xl bg-surface-card shadow-sm">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm">
+<!-- Search Input -->
+<div class="relative flex-1 min-w-[280px]">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg pointer-events-none">search</span>
+<input class="w-full pl-9 pr-4 py-2 text-body-sm font-body-sm bg-surface-canvas rounded-lg text-on-surface placeholder:text-text-muted transition-all focus:outline-none focus:bg-surface-card" id="builder-search" placeholder="Search builders by name, role or tags..." type="text">
+<button class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-on-surface" id="clear-search">
+<span class="material-symbols-outlined text-sm">close</span>
+</button>
+</div>
+<!-- Sorting & Views Control -->
+<div class="flex items-center gap-space-sm shrink-0">
+<label class="text-label-sm font-label-sm text-text-muted uppercase tracking-wider" for="builder-sort">Sort by</label>
+<div class="relative">
+<select class="appearance-none bg-surface-canvas text-on-surface text-body-sm font-body-sm pl-3 pr-8 py-2 rounded-lg cursor-pointer transition-colors hover:bg-surface-container-low focus:outline-none" id="builder-sort">
+<option value="recent">Recently Joined</option>
+<option value="name-asc">Name A–Z</option>
+<option value="name-desc">Name Z–A</option>
+<option value="projects">Most Projects</option>
+</select>
+<span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted text-base pointer-events-none">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Filter Pills (Builder Types) -->
+<div class="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 no-scrollbar text-label-md font-label-md">
+<button class="filter-pill px-3 py-1.5 rounded-lg bg-inverse-surface text-inverse-on-surface font-semibold transition-colors shrink-0 shadow-sm" data-filter="all">
+          All Builders
+        </button>
+<button class="filter-pill px-3 py-1.5 rounded-lg bg-surface-canvas text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors shrink-0" data-filter="Web Builder">
+          Web Builder
+        </button>
+<button class="filter-pill px-3 py-1.5 rounded-lg bg-surface-canvas text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors shrink-0" data-filter="AI Builder">
+          AI Builder
+        </button>
+<button class="filter-pill px-3 py-1.5 rounded-lg bg-surface-canvas text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors shrink-0" data-filter="App Builder">
+          App Builder
+        </button>
+<button class="filter-pill px-3 py-1.5 rounded-lg bg-surface-canvas text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors shrink-0" data-filter="Open Source">
+          Open Source
+        </button>
+<button class="filter-pill px-3 py-1.5 rounded-lg bg-surface-canvas text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors shrink-0" data-filter="Indie Maker">
+          Indie Maker
+        </button>
+<button class="filter-pill px-3 py-1.5 rounded-lg bg-surface-canvas text-text-muted hover:text-on-surface hover:bg-surface-container-low transition-colors shrink-0" data-filter="Design Builder">
+          Design Builder
+        </button>
+</div>
+</div>
+<!-- 3. High-Density Builders Table -->
+<div class="w-full bg-surface-card rounded-xl shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse" id="builders-table">
+<thead>
+<tr class="bg-surface-canvas/60 text-label-sm font-label-sm uppercase tracking-wider text-text-muted">
+<th class="py-3 pl-6 pr-4 font-semibold w-[30%]" scope="col">Builder</th>
+<th class="py-3 px-4 font-semibold w-[25%]" scope="col">Focus &amp; Speciality</th>
+<th class="py-3 px-4 font-semibold w-[15%]" scope="col">Portfolio</th>
+<th class="py-3 px-4 font-semibold w-[15%]" scope="col">Profiles</th>
+<th class="py-3 px-4 font-semibold w-[10%]" scope="col">Joined</th>
+<th class="py-3 pl-4 pr-6 text-right font-semibold w-[5%]" scope="col">
+<span class="sr-only">Actions</span>
+</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border-muted" id="builders-list">
+<!-- Row 1: Maya Lin -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Maya Lin" data-projects="4" data-tags="AI Builder,Open Source">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-maya-lin">
+<div class="relative shrink-0">
+<img alt="Maya Lin" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Editorial portrait photograph of Maya Lin, a female engineer smiling confidently, wearing minimalist eyeglasses in a warm naturally lit studio workspace with soft architectural wood textures." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD50tknI8QVXv4i7AdvH7xaI_tymX9gOoueAn8H3RfTDUDEjI7Q5de23iK0W9SPHhbXcAdC2yYM4xBMc6XIYE9wFFpHXZ4ixmkfF3niE-ccVHiTzwiVdYQhji9UFrtd6ip7bBBBU61OdJ_XjgYP0qQ_NUBKYaGq-Ks_LhMH6XsR7IXk7TI5i13rngXHcFwaLNH13dx9WXZxXuABt4a2l3WciEmQteqaHx_9SYdsyU4">
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-surface-card" title="Active today"></span>
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Maya Lin</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">AI Builder</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Open Source</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#maya-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">4 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#maya-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#maya-github" onclick="event.stopPropagation()" title="GitHub">
+<span class="material-symbols-outlined text-lg">code</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#maya-x" onclick="event.stopPropagation()" title="X Profile">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Sep 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-maya-lin">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 2: Julian Vance -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Julian Vance" data-projects="6" data-tags="Indie Maker,Web Builder">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-julian-vance">
+<div class="relative shrink-0">
+<img alt="Julian Vance" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Modern close-up portrait of Julian Vance, a male tech founder in a slate grey knit sweater with soft studio backlight and neutral grey tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCh9f_gyyF_05AJo-7jH3kGlcz-8iaQuM7LvS502GdJkoHUmwh5Wd2tt9CaxN4Hikj3hQZwwz7mUwjCvKg0MxuKciePhKK3IIMt2QOWvUgCU6f73eBKUfYeFtcvkqdsJ7v8mXxU9e_AL897CUD5cHXBYQ1YIUy98vgWG5EUlfierR9r_7zlUxpzp-tkv4Wpiyv9_a_iDJRGZ8R9X6n7UfIxq6bVTvVtcWHkIksIpSE">
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Julian Vance</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Indie Maker</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Web Builder</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#julian-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">6 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#julian-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#julian-x" onclick="event.stopPropagation()" title="X Profile">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Aug 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-julian-vance">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 3: Elena Rostova -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Elena Rostova" data-projects="3" data-tags="Design Builder,Web Builder">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-elena-rostova">
+<div class="relative shrink-0">
+<img alt="Elena Rostova" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Stylized portrait of Elena Rostova, a product designer with a neat bun haircut standing before an architectural drafting board with soft diffused daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD7vl8fQwbsndMhbWBvP1d9TQXtujjbGbf9j2GKCGYpiUw6NfWYzgxFCZZQKhlC6zznpeSKDRXB7vhmj2UskwTNoNhQmmw4cZmeUCTYP5UdqqkKBvqECgxX516PPNxDSrJxKtNupmCeaAqL4O0zRYK_VgySrwGEbPYjEr8qNGobC_oiKB56mwdDDfhX4D4sHxPP_RMjibzGcfKaJLrMwWa9X5bzMH4gBgwDTqhGVJw">
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-surface-card"></span>
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Elena Rostova</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Design Builder</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Web Builder</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#elena-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">3 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#elena-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#elena-github" onclick="event.stopPropagation()" title="GitHub">
+<span class="material-symbols-outlined text-lg">code</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Jul 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-elena-rostova">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 4: Sara Ortiz -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Sara Ortiz" data-projects="2" data-tags="App Builder,Indie Maker">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-sara-ortiz">
+<div class="relative shrink-0">
+<img alt="Sara Ortiz" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Candid photograph of Sara Ortiz, mobile software engineer wearing an olive green linen shirt outdoors against urban architectural geometry." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBl9rK2dTzwo9BFaxS6wUNe9b0mEG1M4h1VKG_qHnwxt-dIT5gR-vYeaxZv3XQuIl68OzDz0sspwPaPdfA4w2X1ZxNdEoze9hJx0O1JcOl2wSLLuZJ9FuTp5TOIE3kuwFuGipuWRA-SiwhRkg9xLhuB_PUdtlVAZDUNKVqwROEJ0sH4ivWJ_QcZr-ZeXWC_SUixxskexUvEe18ZKiKsfwcsaiGv6JWhyFuMIYVWnCo">
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Sara Ortiz</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">App Builder</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Indie Maker</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#sara-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">2 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#sara-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#sara-github" onclick="event.stopPropagation()" title="GitHub">
+<span class="material-symbols-outlined text-lg">code</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#sara-x" onclick="event.stopPropagation()" title="X Profile">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Jun 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-sara-ortiz">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 5: Liam Chen -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Liam Chen" data-projects="5" data-tags="Open Source,AI Builder">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-liam-chen">
+<div class="relative shrink-0">
+<img alt="Liam Chen" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Crisp professional headshot of Liam Chen, machine learning researcher with short dark hair in front of a warm amber studio setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAfypScv99GjszLZcRzMDz_HMxuISm3RfbcxexLlBAQUuYLUZhKQcDsCSh6RR9EjysBIQI9sORtT9iUo70IlxGvgGn_nZYzTuDflqttUsnUg-LFsCpbHOyN-k6lXkTzb5gNFLcikcJ237PA1khR6iEuewX96i-Pu2x2fqo-eywQljkaQrSrRAkHjqJUKriiYBDi5DeyjnnQAOerytjVVJUD4yZtwJhG6nXiBF2Jkwk">
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Liam Chen</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Open Source</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">AI Builder</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#liam-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">5 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#liam-github" onclick="event.stopPropagation()" title="GitHub">
+<span class="material-symbols-outlined text-lg">code</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#liam-x" onclick="event.stopPropagation()" title="X Profile">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">May 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-liam-chen">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 6: Marcus Wei -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Marcus Wei" data-projects="1" data-tags="Web Builder,Indie Maker">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-marcus-wei">
+<div class="relative shrink-0">
+<img alt="Marcus Wei" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Editorial portrait of Marcus Wei in a charcoal crew neck t-shirt smiling against an industrial concrete wall with soft shadow details." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCUlPVZk5LT2TieYtxCTtPa9EsgmswnAm5OgU38-Cl31PW4ow8OdzES5iK7RbFTgYHKB13WsAGh8Cmwy69x3PTR93sXSMv3guSR_TESTVkoVA_wimVHm-cgbkX0FMUeLtM7E_Us1w4J_UtLKBC3BmTjeaodQl3Ii7N1LcRS0nB1iOf5mqhBaOVPWhDVt0mCGWoEnYrrPVvAptZczqy-1BmL-b8vJF64g7mYBb0PS-Q">
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Marcus Wei</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Web Builder</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Indie Maker</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#marcus-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">1 project</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#marcus-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">May 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-marcus-wei">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 7: Kenji Sato -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Kenji Sato" data-projects="7" data-tags="AI Builder,Indie Maker">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-kenji-sato">
+<div class="relative shrink-0">
+<img alt="Kenji Sato" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Portrait of Kenji Sato, autonomous agent developer with a stylish dark jacket seated in a coffee shop with warm bokeh lighting in the background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC9k-IPpPkz8H4C4P4n-9uwraYxTz5PfRkAzJ0zyeMeDq7Tgjz3rg0FUfh5H7UCYVA9JDhfSOIK_x_oANZApN8ZkHyd9q5d3UCEVb6x_LmsNivbHEOU-w3REpk1x-5TrPfOhKGH1WQEfs5DJTX5tr747Jw9vo1uKojeiyYMejGwN-Jsb18Z_-ogtIBaiwAkaOBF3ej6bJWv8uvKnMxSX0HvF175b9YjGXwoLBpXAQU">
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-surface-card"></span>
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Kenji Sato</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">AI Builder</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Indie Maker</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#kenji-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">7 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#kenji-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#kenji-github" onclick="event.stopPropagation()" title="GitHub">
+<span class="material-symbols-outlined text-lg">code</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#kenji-x" onclick="event.stopPropagation()" title="X Profile">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Apr 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-kenji-sato">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 8: Chloe Bernard -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Chloe Bernard" data-projects="3" data-tags="Design Builder,App Builder">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-chloe-bernard">
+<div class="relative shrink-0">
+<img alt="Chloe Bernard" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Artistic natural light portrait of Chloe Bernard with wavy brown hair, wearing a white crew neck in an airy Parisian creative loft." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC9JRyiOsZQNe7s2QY-yfThXEeZUOSlGVgYuwJZLXgo3M1TTfGurfjGQJa-7Ru4s17I_RTc4om3W0VYaJXZy0thwrlmxzKRgjOOTn6fVXfqZY9TA5a7qM7JcZ24VdwyEQ-PcWnGNluiP2OMvMNv8xFoGPrvwzUUbD55g0iyU7f8jjeSWMYBi6K1ACbLbKCfMtlX-O10RQKUYsu5EgWEPQPorcO28YriQ35ZLdCmpIs">
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Chloe Bernard</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Design Builder</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">App Builder</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#chloe-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">3 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#chloe-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#chloe-x" onclick="event.stopPropagation()" title="X Profile">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Mar 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-chloe-bernard">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 9: David K. -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="David K." data-projects="8" data-tags="Open Source,Web Builder">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-david-k">
+<div class="relative shrink-0">
+<img alt="David K." class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Editorial portrait of David K, senior backend systems developer with a salt-and-pepper beard, smiling warmly in a dark tech library environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjv9gX6EtGxjyQD7sQfau3VOqHFosH4FqptxuTDp7ELh5Am-PHKSqghf72jJrqf2xFl-in9x4QG55EzRgwBLMWEBD5Fx9zGogiPQgzFWWgl0Gk8r0_U246f75zGVihT4NHczayyhJ-j_3X9qXR0kl0n9ohqzJ-XR8HTUdsF5MTvngj9BGTrUQztEqUQjsNHPPUwuAmwNtTnOJ0-qmCJ0PqsCMXkWypWauwDsobKIQ">
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">David K.</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Open Source</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Web Builder</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#david-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">8 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#david-github" onclick="event.stopPropagation()" title="GitHub">
+<span class="material-symbols-outlined text-lg">code</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Mar 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-david-k">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 10: Alex Rivera -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Alex Rivera" data-projects="2" data-tags="App Builder,AI Builder">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-alex-rivera">
+<div class="relative shrink-0">
+<img alt="Alex Rivera" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Casual modern portrait of Alex Rivera wearing a minimal dark hoodie against natural botanical plants in a modern creator studio." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA1ukgnyK6YFvxmvuwHbCVMHC1mxu4ggrUHJI3rCdGFr9ADqLI1J3DmwF38cVdsaPj5nKmxVFvnCyQpgStBIGt5nID4h2ySGwLKJf3bOAc4FHfiEORekdGnU4QEf3x0tRz_sBiRxQ6WE29l5gyO_D0DWrvWiXAbBA2iGSjtJQiyA4X5DLudYk5E1bGH-Wam2E_miyroDSdp7NWgDrLcoqvQ1UGT-zFAFHesvv_FFNc">
+<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-surface-card"></span>
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Alex Rivera</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">App Builder</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">AI Builder</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#alex-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">2 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#alex-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#alex-x" onclick="event.stopPropagation()" title="X Profile">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Feb 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-alex-rivera">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 11: Sophia Thorne -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Sophia Thorne" data-projects="4" data-tags="Indie Maker,Design Builder">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-sophia-thorne">
+<div class="relative shrink-0">
+<img alt="Sophia Thorne" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Elegant close portrait of Sophia Thorne with auburn hair in an art exhibition gallery illuminated with ambient warm spotlights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAIcVDedNH3w8ELibOB48YPuk3RX7KhGozVZ4fWX9Hp-O0SN-nDndrYE7SZ0lJlo05sX2xijMEiASVoLHS79BcXtb1ZhiFnyO134H5Pd1oI5cRO0Oa9p9PO85xPkdsp6nfxcmLac3AftItAChGivYs6z14hBkTjVCqNlf0oKHfVUOWe5QOkqG_bXQVjirBoFooKWTXepPM4dsU9PXiU__6U5PneMrSNYkiFa_k6vWo">
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Sophia Thorne</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Indie Maker</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Design Builder</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#sophia-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">4 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#sophia-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#sophia-github" onclick="event.stopPropagation()" title="GitHub">
+<span class="material-symbols-outlined text-lg">code</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Jan 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-sophia-thorne">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+<!-- Row 12: Tariq Mansoor -->
+<tr class="group hover:bg-surface-canvas/90 transition-colors h-[68px]" data-name="Tariq Mansoor" data-projects="5" data-tags="Web Builder,Open Source">
+<td class="py-3 pl-6 pr-4">
+<a class="flex items-center gap-3.5 group-hover:text-primary-container transition-colors" href="#profile-tariq-mansoor">
+<div class="relative shrink-0">
+<img alt="Tariq Mansoor" class="w-10 h-10 rounded-full object-cover shadow-sm ring-2 ring-surface-card" data-alt="Editorial portrait of Tariq Mansoor, full-stack open source contributor in a neat collar shirt with warm afternoon sunlight glancing across an open loft office." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBl-BEBMj7bEX2oRQ9g3VxKdzUEfTffcU0ragVRT2suLtgeVS6eeAl53Q5h5jJW3ncEkgzFBJbgM3G3Ie0_I57KX39PNLX3SIzirXwBiSy1MjrnoZnCR5UOkYPHGIqTeUeRwZZVohIlVHxRPIC1pCO3jeCtZm3xLuA03T0b5QKL86R4dUS7hBv1ETElAgqxDakKpPwautx37CVpXG91GRAwh8zdukIXfrJoR4hhiZo">
+</div>
+<span class="font-headline-sm text-body-lg font-bold text-on-surface group-hover:text-primary-container transition-colors truncate">Tariq Mansoor</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex flex-wrap items-center gap-1.5">
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Web Builder</span>
+<span class="px-2 py-0.5 rounded text-label-sm font-label-sm bg-accent-slate-soft text-text-muted font-medium">Open Source</span>
+</div>
+</td>
+<td class="py-3 px-4">
+<a class="inline-flex items-center gap-1.5 text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface transition-colors" href="#tariq-projects">
+<span class="material-symbols-outlined text-base text-text-muted">folder_open</span>
+<span class="underline decoration-border-subtle underline-offset-4">5 projects</span>
+</a>
+</td>
+<td class="py-3 px-4">
+<div class="flex items-center gap-2 text-text-muted">
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#tariq-site" onclick="event.stopPropagation()" title="Personal Website">
+<span class="material-symbols-outlined text-lg">language</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#tariq-github" onclick="event.stopPropagation()" title="GitHub">
+<span class="material-symbols-outlined text-lg">code</span>
+</a>
+<a class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-surface-container-high hover:text-on-surface transition-colors" href="#tariq-x" onclick="event.stopPropagation()" title="X Profile">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</a>
+</div>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="text-body-sm font-body-sm text-text-muted">Jan 2024</span>
+</td>
+<td class="py-3 pl-4 pr-6 text-right">
+<a class="inline-flex items-center justify-center w-8 h-8 rounded-full text-text-muted group-hover:text-primary-container group-hover:translate-x-1 group-hover:bg-primary-fixed/20 transition-all" href="#profile-tariq-mansoor">
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Empty Filter State (Hidden by default) -->
+<div class="hidden py-16 px-6 text-center" id="no-results">
+<div class="w-12 h-12 rounded-full bg-surface-canvas mx-auto flex items-center justify-center text-text-muted mb-3">
+<span class="material-symbols-outlined text-2xl">person_search</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-1">No builders found</h2>
+<p class="font-body-sm text-body-sm text-text-muted max-w-sm mx-auto mb-4">Try adjusting your search criteria or removing filter tags to see more creators.</p>
+<button class="px-4 py-2 rounded-lg bg-surface-canvas text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors" id="reset-filters">
+          Reset all filters
+        </button>
+</div>
+</div>
+<!-- 4. Pagination & Status Footer -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-md pt-2 px-1">
+<div class="text-body-sm font-body-sm text-text-muted">
+        Showing <span class="font-semibold text-on-surface" id="visible-count">1–12</span> of <span class="font-semibold text-on-surface">618</span> builders
+      </div>
+<nav aria-label="Pagination" class="flex items-center gap-1.5">
+<button class="px-3 py-1.5 rounded-lg text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface hover:bg-surface-card transition-colors disabled:opacity-40 disabled:pointer-events-none" disabled="">
+          Previous
+        </button>
+<button aria-current="page" class="w-9 h-9 rounded-lg text-body-sm font-body-sm font-semibold bg-inverse-surface text-inverse-on-surface shadow-sm flex items-center justify-center">
+          1
+        </button>
+<button class="w-9 h-9 rounded-lg text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface hover:bg-surface-card transition-colors flex items-center justify-center">
+          2
+        </button>
+<button class="w-9 h-9 rounded-lg text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface hover:bg-surface-card transition-colors flex items-center justify-center">
+          3
+        </button>
+<span class="w-7 text-center text-text-muted font-body-sm">...</span>
+<button class="w-9 h-9 rounded-lg text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface hover:bg-surface-card transition-colors flex items-center justify-center">
+          52
+        </button>
+<button class="px-3 py-1.5 rounded-lg text-body-sm font-body-sm font-medium text-text-muted hover:text-on-surface hover:bg-surface-card transition-colors">
+          Next
+        </button>
+</nav>
+</div>
+</div>
+</div>
+<script>
+  (function () {
+    // 1. Highlight Builders link in persistent sidebar
+    const sidebarLinks = document.querySelectorAll('aside nav a');
+    sidebarLinks.forEach(link => {
+      const isBuilders = link.getAttribute('data-path') === 'builders' || link.textContent.trim().toLowerCase().includes('builders');
+      if (isBuilders) {
+        link.classList.remove('text-text-muted');
+        link.classList.add('bg-surface-container', 'text-on-surface', 'font-semibold');
+        const icon = link.querySelector('.material-symbols-outlined');
+        if (icon) {
+          icon.classList.add('text-primary-container');
+        }
+      } else {
+        const icon = link.querySelector('.material-symbols-outlined');
+        if (link.getAttribute('data-path') === 'discover' && icon) {
+          icon.classList.remove('text-primary-container');
+        }
+      }
+    });
+
+    // 2. Real-time Search & Filter Behavior
+    const searchInput = document.getElementById('builder-search');
+    const clearBtn = document.getElementById('clear-search');
+    const filterPills = document.querySelectorAll('.filter-pill');
+    const rows = Array.from(document.querySelectorAll('#builders-list tr'));
+    const sortSelect = document.getElementById('builder-sort');
+    const noResults = document.getElementById('no-results');
+    const resetBtn = document.getElementById('reset-filters');
+    const visibleCount = document.getElementById('visible-count');
+
+    let currentFilter = 'all';
+    let currentSearch = '';
+
+    function applyFilters() {
+      let matched = 0;
+
+      rows.forEach(row => {
+        const name = (row.dataset.name || '').toLowerCase();
+        const tags = (row.dataset.tags || '').toLowerCase();
+        const matchesFilter = currentFilter === 'all' || tags.includes(currentFilter.toLowerCase());
+        const matchesSearch = currentSearch === '' || name.includes(currentSearch) || tags.includes(currentSearch);
+
+        if (matchesFilter && matchesSearch) {
+          row.style.display = '';
+          matched++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      if (matched === 0) {
+        noResults.classList.remove('hidden');
+        visibleCount.textContent = '0';
+      } else {
+        noResults.classList.add('hidden');
+        visibleCount.textContent = `1–${matched}`;
+      }
+    }
+
+    // Filter pills event
+    filterPills.forEach(pill => {
+      pill.addEventListener('click', function () {
+        filterPills.forEach(p => {
+          p.classList.remove('bg-inverse-surface', 'text-inverse-on-surface', 'font-semibold', 'shadow-sm');
+          p.classList.add('bg-surface-canvas', 'text-text-muted');
+        });
+        this.classList.add('bg-inverse-surface', 'text-inverse-on-surface', 'font-semibold', 'shadow-sm');
+        this.classList.remove('bg-surface-canvas', 'text-text-muted');
+
+        currentFilter = this.getAttribute('data-filter') || 'all';
+        applyFilters();
+      });
+    });
+
+    // Search input event
+    if (searchInput) {
+      searchInput.addEventListener('input', function (e) {
+        currentSearch = e.target.value.trim().toLowerCase();
+        if (currentSearch.length > 0) {
+          clearBtn.classList.remove('hidden');
+        } else {
+          clearBtn.classList.add('hidden');
+        }
+        applyFilters();
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        currentSearch = '';
+        clearBtn.classList.add('hidden');
+        applyFilters();
+        searchInput.focus();
+      });
+    }
+
+    // Sort Handler
+    if (sortSelect) {
+      sortSelect.addEventListener('change', function () {
+        const tbody = document.getElementById('builders-list');
+        const sortedRows = [...rows];
+        const val = this.value;
+
+        if (val === 'name-asc') {
+          sortedRows.sort((a, b) => a.dataset.name.localeCompare(b.dataset.name));
+        } else if (val === 'name-desc') {
+          sortedRows.sort((a, b) => b.dataset.name.localeCompare(a.dataset.name));
+        } else if (val === 'projects') {
+          sortedRows.sort((a, b) => parseInt(b.dataset.projects || 0) - parseInt(a.dataset.projects || 0));
+        } else {
+          // Default order as provided
+          sortedRows.sort((a, b) => 0);
+        }
+
+        sortedRows.forEach(r => tbody.appendChild(r));
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        if (searchInput) searchInput.value = '';
+        currentSearch = '';
+        if (clearBtn) clearBtn.classList.add('hidden');
+
+        const allPill = document.querySelector('[data-filter="all"]');
+        if (allPill) allPill.click();
+      });
+    }
+  })();
+</script></main></div>
+<!-- Floating Scroll-Down Indicator (Clean circular white button with zinc border and chevron) -->
+<button aria-label="Scroll down" class="fixed bottom-6 left-1/2 md:left-[calc(50%+115px)] -translate-x-1/2 z-40 w-10 h-10 rounded-full bg-surface-card border border-border-subtle shadow-lg hover:shadow-xl hover:border-primary-container/50 hover:scale-105 active:scale-95 flex items-center justify-center text-text-muted hover:text-primary-container transition-all duration-300 opacity-0 pointer-events-none translate-y-3" id="scroll-down-btn" title="Scroll down" type="button">
+<span class="material-symbols-outlined text-xl">keyboard_arrow_down</span>
+</button>
+<script>
+  (function () {
+    const scrollBtn = document.getElementById('scroll-down-btn');
+    if (!scrollBtn) return;
+
+    function checkScroll() {
+      const scrollY = window.scrollY || window.pageYOffset;
+      const windowHeight = window.innerHeight;
+      const fullHeight = document.documentElement.scrollHeight;
+
+      // When near bottom (within 220px), hide smoothly
+      if (windowHeight + scrollY >= fullHeight - 220) {
+        scrollBtn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
+        scrollBtn.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+      } else {
+        scrollBtn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
+        scrollBtn.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+      }
+    }
+
+    scrollBtn.addEventListener('click', function () {
+      window.scrollBy({
+        top: window.innerHeight * 0.85,
+        behavior: 'smooth'
+      });
+    });
+
+    window.addEventListener('scroll', checkScroll, { passive: true });
+    window.addEventListener('resize', checkScroll, { passive: true });
+    checkScroll();
+  })();
+</script>
+
+
+</body></html>

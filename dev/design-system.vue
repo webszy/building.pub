@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import type { ContentStatus } from '~/types/design-system'
+
+definePageMeta({ layout: false })
+useSeoMeta({ title: 'Design system — local development', robots: 'noindex, nofollow' })
+const status = ref<ContentStatus>('ready')
+const statuses: ContentStatus[] = ['ready', 'loading', 'empty', 'error']
+const retries = ref(0)
+const metrics = [{ id: 'sample', label: 'Example value', value: 0, description: 'Fixture data, not a live account.' }]
+const details = [{ id: 'version', label: 'Nuxt UI', value: '4.10.0' }, { id: 'empty', label: 'Missing value', value: null }]
+const features = [{ id: 'reuse', title: 'Reuse existing UI', description: 'Compose Nuxt UI primitives with documented project recipes.', icon: 'i-lucide-blocks' }]
+const questions = [{ value: 'native', label: 'When should I use Nuxt UI directly?', content: 'For buttons, forms, modals, tables and other primitives. These recipes solve composition and content states.' }]
+</script>
+
+<template>
+  <main class="mx-auto max-w-5xl space-y-12 px-5 py-12">
+    <header class="space-y-4">
+      <p class="text-sm font-semibold text-primary">Local component workbench</p>
+      <h1 class="text-3xl font-bold text-highlighted">AI-ready design system</h1>
+      <p class="text-muted">Fixture data only. This route is registered exclusively by nuxt dev.</p>
+      <NuxtLink to="/" class="text-primary underline">Back to the app</NuxtLink>
+    </header>
+    <section class="space-y-4" aria-labelledby="native-heading">
+      <h2 id="native-heading" class="text-xl font-semibold">Native Nuxt UI and theme</h2>
+      <div class="flex flex-wrap gap-3">
+        <UButton>Primary</UButton><UButton variant="outline">Outline</UButton>
+        <UButton loading>Loading</UButton><UButton disabled>Disabled</UButton>
+      </div>
+      <UAlert title="Information" description="Semantic info color and shared radius." />
+      <UAlert color="success" title="Success" />
+      <UAlert color="warning" title="Warning" />
+    </section>
+    <section class="space-y-4" aria-labelledby="state-heading">
+      <h2 id="state-heading" class="text-xl font-semibold">Content states</h2>
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Content state">
+        <UButton v-for="item in statuses" :key="item" :variant="status === item ? 'solid' : 'outline'" :aria-pressed="status === item" @click="status = item">{{ item }}</UButton>
+      </div>
+      <UiAsyncState :status="status" retry-label="Try again" error-description="A safe, user-facing message." @retry="retries++; status = 'ready'">
+        <UCard>Ready content. Retry count: {{ retries }}</UCard>
+      </UiAsyncState>
+    </section>
+    <section class="space-y-4" aria-labelledby="metric-heading">
+      <h2 id="metric-heading" class="text-xl font-semibold">UiMetricGrid</h2>
+      <UiMetricGrid label="Example metrics" :items="metrics" :status="status" />
+    </section>
+    <section class="space-y-4" aria-labelledby="detail-heading">
+      <h2 id="detail-heading" class="text-xl font-semibold">UiDetailList — scoped slot</h2>
+      <UCard>
+        <UiDetailList label="Package details" :items="details" :status="status">
+          <template #value="{ item }"><UBadge v-if="item.id === 'version'" variant="soft">{{ item.value }}</UBadge><span v-else>Not configured</span></template>
+        </UiDetailList>
+      </UCard>
+    </section>
+    <section aria-label="MarketingFeatureGrid">
+      <MarketingFeatureGrid label="Example features" :items="features" :status="status">
+        <template #footer><UButton to="/" variant="outline">View app</UButton></template>
+      </MarketingFeatureGrid>
+    </section>
+    <MarketingFaqSection title="MarketingFaqSection" :items="questions" :status="status">
+      <template #footer><p class="text-sm text-muted">Use the answer slot for rich, trusted content.</p></template>
+    </MarketingFaqSection>
+  </main>
+</template>

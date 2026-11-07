@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1789916879550,
+      "tag": "0000_fast_magdalene",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1794027345846,
+      "tag": "0001_project_directory",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794029755013,
+      "tag": "0002_user_role_submission_limits",
+      "breakpoints": true
+    }
+  ]
+}

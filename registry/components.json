@@ -1,0 +1,648 @@
+{
+  "schemaVersion": 1,
+  "project": "building.pub",
+  "dependencies": {
+    "nuxt": "4.6.4",
+    "@nuxt/ui": "4.10.0",
+    "tailwindcss": "4.3.3"
+  },
+  "guide": "docs/design-system/README.md",
+  "nativeFirst": [
+    "UButton",
+    "UCard",
+    "UAlert",
+    "UEmpty",
+    "USkeleton",
+    "UInput",
+    "UForm",
+    "UModal",
+    "UTable",
+    "UPageHero",
+    "UPageCTA",
+    "UAccordion"
+  ],
+  "components": [
+    {
+      "name": "UiAsyncState",
+      "category": "ui",
+      "visibility": "public",
+      "purpose": "统一 ready/loading/empty/error 互斥显示和重试事件；不负责请求。",
+      "keywords": [
+        "state",
+        "loading",
+        "empty",
+        "error",
+        "retry"
+      ],
+      "source": "app/components/ui/AsyncState.vue",
+      "docs": "docs/design-system/components/async-state.md",
+      "props": [
+        {
+          "name": "status",
+          "type": "ContentStatus",
+          "required": false,
+          "description": "由调用方传入状态；非 ready 状态隐藏数据内容。",
+          "default": "ready"
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "required": false,
+          "description": "读屏加载说明。",
+          "default": "Loading…"
+        },
+        {
+          "name": "emptyTitle",
+          "type": "string",
+          "required": false,
+          "description": "空状态标题。",
+          "default": "Nothing here yet"
+        },
+        {
+          "name": "emptyDescription",
+          "type": "string",
+          "required": false,
+          "description": "空状态补充说明。"
+        },
+        {
+          "name": "errorTitle",
+          "type": "string",
+          "required": false,
+          "description": "错误状态标题。",
+          "default": "Something went wrong"
+        },
+        {
+          "name": "errorDescription",
+          "type": "string",
+          "required": false,
+          "description": "安全的用户可见错误说明，禁止传入原始异常或密钥。"
+        },
+        {
+          "name": "retryLabel",
+          "type": "string",
+          "required": false,
+          "description": "提供时显示重试按钮并发出 retry 事件。"
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "scope": "{}",
+          "description": "替换default状态的内容。"
+        },
+        {
+          "name": "loading",
+          "scope": "{}",
+          "description": "替换loading状态的内容。"
+        },
+        {
+          "name": "empty",
+          "scope": "{}",
+          "description": "替换empty状态的内容。"
+        },
+        {
+          "name": "error",
+          "scope": "{}",
+          "description": "替换error状态的内容。"
+        }
+      ],
+      "states": [
+        "ready",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "composes": [
+        "UAlert",
+        "UEmpty",
+        "USkeleton",
+        "UButton"
+      ],
+      "events": [
+        {
+          "name": "retry",
+          "payload": "void",
+          "description": "用户点击显式配置的重试按钮。"
+        }
+      ]
+    },
+    {
+      "name": "UiMetricGrid",
+      "category": "ui",
+      "visibility": "public",
+      "purpose": "以有语义的 dl 展示多个指标，保持 0 值并统一响应式布局和内容状态。",
+      "keywords": [
+        "metrics",
+        "stats",
+        "summary",
+        "dashboard"
+      ],
+      "source": "app/components/ui/MetricGrid.vue",
+      "docs": "docs/design-system/components/metric-grid.md",
+      "props": [
+        {
+          "name": "items",
+          "type": "MetricItem[]",
+          "required": true,
+          "description": "使用稳定且唯一的 id（FAQ 使用 value），不要用数组下标作为身份。"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "列表区域的可访问名称。"
+        },
+        {
+          "name": "status",
+          "type": "ContentStatus",
+          "required": false,
+          "description": "由调用方传入状态；非 ready 状态隐藏数据内容。",
+          "default": "ready"
+        },
+        {
+          "name": "emptyTitle",
+          "type": "string",
+          "required": false,
+          "description": "空状态标题。",
+          "default": "No metrics yet"
+        },
+        {
+          "name": "errorDescription",
+          "type": "string",
+          "required": false,
+          "description": "安全的用户可见错误说明，禁止传入原始异常或密钥。"
+        }
+      ],
+      "slots": [
+        {
+          "name": "value",
+          "scope": "{ item: MetricItem }",
+          "description": "自定义指标值，例如格式化金额；调用方负责格式化。"
+        }
+      ],
+      "states": [
+        "ready",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "composes": [
+        "UCard",
+        "UiAsyncState"
+      ]
+    },
+    {
+      "name": "UiDetailList",
+      "category": "ui",
+      "visibility": "public",
+      "purpose": "展示只读键值详情，处理缺失值、长文本及自定义值渲染。",
+      "keywords": [
+        "details",
+        "metadata",
+        "key-value",
+        "description-list"
+      ],
+      "source": "app/components/ui/DetailList.vue",
+      "docs": "docs/design-system/components/detail-list.md",
+      "props": [
+        {
+          "name": "items",
+          "type": "DetailItem[]",
+          "required": true,
+          "description": "使用稳定且唯一的 id（FAQ 使用 value），不要用数组下标作为身份。"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "列表区域的可访问名称。"
+        },
+        {
+          "name": "status",
+          "type": "ContentStatus",
+          "required": false,
+          "description": "由调用方传入状态；非 ready 状态隐藏数据内容。",
+          "default": "ready"
+        },
+        {
+          "name": "missingValue",
+          "type": "string",
+          "required": false,
+          "description": "null、undefined 或空字符串的替代文本；数字 0 保留。",
+          "default": "Not provided"
+        },
+        {
+          "name": "emptyTitle",
+          "type": "string",
+          "required": false,
+          "description": "空状态标题。",
+          "default": "No details yet"
+        },
+        {
+          "name": "errorDescription",
+          "type": "string",
+          "required": false,
+          "description": "安全的用户可见错误说明，禁止传入原始异常或密钥。"
+        }
+      ],
+      "slots": [
+        {
+          "name": "value",
+          "scope": "{ item: DetailItem }",
+          "description": "自定义详情值，例如链接或徽章。"
+        }
+      ],
+      "states": [
+        "ready",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "composes": [
+        "UiAsyncState"
+      ]
+    },
+    {
+      "name": "MarketingFeatureGrid",
+      "category": "marketing",
+      "visibility": "public",
+      "purpose": "复用首页功能卡片为数据驱动网格，包含状态处理、稳定键及可选卡片操作。",
+      "keywords": [
+        "features",
+        "marketing",
+        "cards",
+        "homepage"
+      ],
+      "source": "app/components/marketing/FeatureGrid.vue",
+      "docs": "docs/design-system/components/feature-grid.md",
+      "props": [
+        {
+          "name": "items",
+          "type": "FeatureItem[]",
+          "required": true,
+          "description": "使用稳定且唯一的 id（FAQ 使用 value），不要用数组下标作为身份。"
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "列表区域的可访问名称。"
+        },
+        {
+          "name": "status",
+          "type": "ContentStatus",
+          "required": false,
+          "description": "由调用方传入状态；非 ready 状态隐藏数据内容。",
+          "default": "ready"
+        },
+        {
+          "name": "emptyTitle",
+          "type": "string",
+          "required": false,
+          "description": "空状态标题。",
+          "default": "No features yet"
+        },
+        {
+          "name": "errorDescription",
+          "type": "string",
+          "required": false,
+          "description": "安全的用户可见错误说明，禁止传入原始异常或密钥。"
+        }
+      ],
+      "slots": [
+        {
+          "name": "footer",
+          "scope": "{ item: FeatureItem }",
+          "description": "卡片操作区域；事件由调用方绑定。"
+        }
+      ],
+      "states": [
+        "ready",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "composes": [
+        "UCard",
+        "UIcon",
+        "UiAsyncState"
+      ]
+    },
+    {
+      "name": "MarketingFaqSection",
+      "category": "marketing",
+      "visibility": "public",
+      "purpose": "组合带可访问标题的 FAQ 区域、异步状态、可多项展开的原生 Accordion 和支持信息。",
+      "keywords": [
+        "faq",
+        "questions",
+        "marketing",
+        "accordion"
+      ],
+      "source": "app/components/marketing/FaqSection.vue",
+      "docs": "docs/design-system/components/faq-section.md",
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": true,
+          "description": "区块 h2 标题。"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false,
+          "description": "可选介绍。"
+        },
+        {
+          "name": "items",
+          "type": "FaqItem[]",
+          "required": true,
+          "description": "使用稳定且唯一的 id（FAQ 使用 value），不要用数组下标作为身份。"
+        },
+        {
+          "name": "status",
+          "type": "ContentStatus",
+          "required": false,
+          "description": "由调用方传入状态；非 ready 状态隐藏数据内容。",
+          "default": "ready"
+        },
+        {
+          "name": "emptyTitle",
+          "type": "string",
+          "required": false,
+          "description": "空状态标题。",
+          "default": "No questions yet"
+        },
+        {
+          "name": "errorDescription",
+          "type": "string",
+          "required": false,
+          "description": "安全的用户可见错误说明，禁止传入原始异常或密钥。"
+        }
+      ],
+      "slots": [
+        {
+          "name": "answer",
+          "scope": "{ item: FaqItem }",
+          "description": "替换答案正文；只渲染可信 Vue 内容，不使用 v-html。"
+        },
+        {
+          "name": "footer",
+          "scope": "{}",
+          "description": "可选支持链接或补充说明。"
+        }
+      ],
+      "states": [
+        "ready",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "composes": [
+        "UAccordion",
+        "UiAsyncState"
+      ]
+    },
+    {
+      "name": "AuthActions",
+      "category": "auth",
+      "visibility": "public",
+      "purpose": "站点统一登录入口，保留 Clerk 配置判定和登录弹窗。",
+      "keywords": [
+        "auth",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/auth/Actions.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [],
+      "slots": [],
+      "states": [
+        "ready",
+        "loading"
+      ],
+      "composes": []
+    },
+    {
+      "name": "AuthLoginPanel",
+      "category": "auth",
+      "visibility": "public",
+      "purpose": "按配置展示登录表单或不可用提示。",
+      "keywords": [
+        "auth",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/auth/LoginPanel.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [
+        {
+          "name": "destination",
+          "type": "string",
+          "required": false,
+          "description": "登录完成后的站内目的地。",
+          "default": "/"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready",
+        "loading",
+        "empty"
+      ],
+      "composes": []
+    },
+    {
+      "name": "AuthLoginModal",
+      "category": "auth",
+      "visibility": "public",
+      "purpose": "项目共享登录弹窗，通过 useLoginModal 控制。",
+      "keywords": [
+        "auth",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/auth/LoginModal.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [],
+      "slots": [],
+      "states": [
+        "ready"
+      ],
+      "composes": []
+    },
+    {
+      "name": "AuthClerkActions",
+      "category": "auth",
+      "visibility": "internal",
+      "purpose": "Clerk 登录状态和 UserButton 的内部实现。",
+      "keywords": [
+        "auth",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/auth/ClerkActions.client.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [],
+      "slots": [],
+      "states": [
+        "ready",
+        "loading"
+      ],
+      "composes": []
+    },
+    {
+      "name": "AuthClerkLoginPanel",
+      "category": "auth",
+      "visibility": "internal",
+      "purpose": "Clerk 登录和安全返回地址的内部实现。",
+      "keywords": [
+        "auth",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/auth/ClerkLoginPanel.client.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [
+        {
+          "name": "destination",
+          "type": "string",
+          "required": true,
+          "description": "站内返回地址，现有逻辑负责校验。"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready",
+        "loading"
+      ],
+      "composes": []
+    },
+    {
+      "name": "BillingPlans",
+      "category": "billing",
+      "visibility": "public",
+      "purpose": "按共享商品目录渲染现有套餐和购买按钮。",
+      "keywords": [
+        "billing",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/billing/Plans.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [],
+      "slots": [],
+      "states": [
+        "ready"
+      ],
+      "composes": []
+    },
+    {
+      "name": "BillingCheckoutButton",
+      "category": "billing",
+      "visibility": "public",
+      "purpose": "现有购买入口，处理 Clerk 配置和 ClientOnly 边界。",
+      "keywords": [
+        "billing",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/billing/CheckoutButton.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [
+        {
+          "name": "priceCode",
+          "type": "string",
+          "required": true,
+          "description": "共享商品定义中的价格编码。"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready",
+        "loading",
+        "empty"
+      ],
+      "composes": []
+    },
+    {
+      "name": "BillingClerkCheckoutButton",
+      "category": "billing",
+      "visibility": "internal",
+      "purpose": "内部购买流程，保留鉴权、幂等键与支付跳转。",
+      "keywords": [
+        "billing",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/billing/ClerkCheckoutButton.client.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [
+        {
+          "name": "priceCode",
+          "type": "string",
+          "required": true,
+          "description": "共享商品价格编码。"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready",
+        "loading",
+        "error"
+      ],
+      "composes": []
+    },
+    {
+      "name": "BillingPaymentStatus",
+      "category": "billing",
+      "visibility": "public",
+      "purpose": "支付回跳后的订单轮询和状态显示。",
+      "keywords": [
+        "billing",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/billing/PaymentStatus.client.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [
+        {
+          "name": "order",
+          "type": "string",
+          "required": true,
+          "description": "已存在的订单标识。"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready",
+        "loading",
+        "error"
+      ],
+      "composes": []
+    },
+    {
+      "name": "BillingAccount",
+      "category": "billing",
+      "visibility": "public",
+      "purpose": "现有余额、支付历史和额度记录。",
+      "keywords": [
+        "billing",
+        "existing",
+        "domain"
+      ],
+      "source": "app/components/billing/Account.client.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [],
+      "slots": [],
+      "states": [
+        "ready",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "composes": []
+    }
+  ]
+}
