@@ -1,0 +1,45 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "building_pub",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2026-07-28",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".output/public"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  },
+  "vars": {
+    "APP_ENVIRONMENT": "development",
+    "APP_URL": "http://localhost:3000",
+    "NUXT_PUBLIC_SITE_URL": "http://localhost:3000",
+    "NUXT_CREEM_PAYMENT_ENABLED": "false",
+    "NUXT_PUBLIC_CREEM_PAYMENT_ENABLED": "false"
+  },
+  "ratelimits": [
+    {
+      "name": "METADATA_RATE_LIMITER",
+      "namespace_id": "1847293601",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "building_pub_test",
+      "database_id": "17454c65-e248-4d6e-90e3-8c27716d02cc",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}
