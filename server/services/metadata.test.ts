@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { MetadataError, metadataErrorBody, METADATA_ERROR_STATUS } from '../utils/metadata/errors.ts'
 import { buildWebsiteMetadata, createMetadataCollector, parseMetadataHtml } from '../utils/metadata/parser.ts'
-import { checkFetchUrl } from '../utils/metadata/url.ts'
+import { checkFetchUrl, toPublicHttpUrl } from '../utils/metadata/url.ts'
 import {
   enforceMetadataRateLimit,
   extractWebsiteMetadata,
@@ -378,6 +378,17 @@ test('fetch uses a manual redirect and does not forward caller credentials', asy
   assert.equal(headers.get('user-agent'), 'building.pub-metadata/0 (+https://building.pub)')
 })
 
+test('URL validation still rejects every C0 control and DEL before URL normalization', () => {
+  const base = new URL('https://example.com/')
+  for (const code of [...Array.from({ length: 32 }, (_, index) => index), 127]) {
+    const control = String.fromCharCode(code)
+    assert.deepEqual(checkFetchUrl(`https://example.com/a${control}b`), { ok: false, code: 'INVALID_URL' })
+    assert.equal(toPublicHttpUrl(`/a${control}b`, base), null)
+  }
+  assert.equal(toPublicHttpUrl('/a\\b', base), null)
+  assert.equal(toPublicHttpUrl('/a?x=1&y=2', base), 'https://example.com/a?x=1&y=2')
+})
+
 test('request body accepts only a url string', () => {
   assert.equal(parseMetadataRequestBody({ url: ' https://example.com ' }), ' https://example.com ')
   assert.throws(() => parseMetadataRequestBody(null), MetadataError)
@@ -411,6 +422,11 @@ test('error responses use the public contract', () => {
     error: { code: 'FETCH_TIMEOUT', message: 'Unable to fetch website metadata.' },
   })
   assert.equal(METADATA_ERROR_STATUS.INVALID_URL, 400)
+  assert.equal(METADATA_ERROR_STATUS.PAYLOAD_TOO_LARGE, 413)
+  assert.deepEqual(metadataErrorBody('PAYLOAD_TOO_LARGE'), {
+    success: false,
+    error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body exceeds the allowed size.' },
+  })
   assert.equal(METADATA_ERROR_STATUS.BLOCKED_URL, 400)
   assert.equal(METADATA_ERROR_STATUS.FETCH_FAILED, 502)
   assert.equal(METADATA_ERROR_STATUS.FETCH_TIMEOUT, 504)

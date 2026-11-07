@@ -88,9 +88,10 @@ export async function readLimitedJson(event: ServerEvent, maxBytes: number): Pro
 }
 
 function incomingBodyStream(event: ServerEvent): ReadableStream<Uint8Array> | null {
-  if (event.web?.request) return event.web.request.body
+  const supplied = suppliedBodyStream(event)
+  if (supplied !== undefined) return supplied
   const request = event.node.req
-  if (typeof request.iterator === 'function') {
+  if (!('__unenv__' in request) && typeof request.iterator === 'function') {
     // H3 1.x's Node-to-Web adapter has no cancellation hook. Returning this
     // iterator instead leaves the socket alive long enough to send the 413.
     const iterator = request.iterator({ destroyOnReturn: false })
@@ -108,9 +109,18 @@ function incomingBodyStream(event: ServerEvent): ReadableStream<Uint8Array> | nu
   return getRequestWebStream(event) ?? null
 }
 
+function suppliedBodyStream(event: ServerEvent): ReadableStream<Uint8Array> | null | undefined {
+  if (event.web?.request) return event.web.request.body
+  if (event._requestBody instanceof ReadableStream) return event._requestBody
+  const request = event.node.req
+  // Nitro's Worker adapter carries the native stream on a simulated Node
+  // request. H3's raw-body adapter would otherwise buffer it in full.
+  if ('body' in request && request.body instanceof ReadableStream) return request.body
+}
+
 async function stopRequestBody(event: ServerEvent): Promise<void> {
-  if (event.web?.request) {
-    const body = event.web.request.body
+  const body = suppliedBodyStream(event)
+  if (body !== undefined) {
     if (body && !body.locked && typeof body.cancel === 'function') {
       try {
         await body.cancel()

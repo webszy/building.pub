@@ -1,0 +1,13 @@
+diff --git a/dist/presets/cloudflare/runtime/_module-handler.mjs b/dist/presets/cloudflare/runtime/_module-handler.mjs
+index da19b22ff4098981e569bf1899da1f45f990a969..f1dc393d2e2e5ebda89145941985e60085936e8e 100644
+--- a/dist/presets/cloudflare/runtime/_module-handler.mjs
++++ b/dist/presets/cloudflare/runtime/_module-handler.mjs
+@@ -86,7 +86,7 @@ export function createHandler(hooks) {
+ export async function fetchHandler(request, env, context, url = new URL(request.url), nitroApp = useNitroApp(), ctxExt) {
+   let body;
+   if (requestHasBody(request)) {
+-    body = Buffer.from(await request.arrayBuffer());
++    body = request.body;
+   }
+   globalThis.__env__ = env;
+   return nitroApp.localFetch(url.pathname + url.search, {

@@ -176,11 +176,11 @@ test('workers HTMLRewriter and the node fallback follow HTML character reference
           assert.deepEqual(fallback[key as keyof WebsiteMetadata], value)
         }
         // Both ordinary and one-byte input streams use the real HTMLRewriter.
-        for (const headers of [{}, { 'x-segmented': '1' }]) {
+        for (const segmented of [false, true]) {
           const response = await worker.dispatchFetch('https://example.com/parse', {
             method: 'POST',
             body: fixture.html,
-            headers,
+            headers: segmented ? { 'x-segmented': '1' } : {},
           })
           assert.equal(response.status, 200)
           assert.deepEqual(await response.json(), fallback)

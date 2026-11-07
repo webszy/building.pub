@@ -85,3 +85,58 @@ test('declared content-length is enforced before the stream is read', async () =
   )
   assert.equal(readers, 0)
 })
+
+test('H3 and Nitro supplied streams bypass the raw-body buffer and simulated Node iterator', async () => {
+  const globalScope = globalThis as unknown as {
+    getRequestHeader?: (event: { headers: Record<string, string | undefined> }, name: string) => string | undefined
+    getRequestWebStream?: () => never
+  }
+  globalScope.getRequestHeader = (event, name) => event.headers[name]
+  globalScope.getRequestWebStream = () => {
+    throw new Error('The raw-body adapter must not buffer a supplied stream')
+  }
+  for (const carrier of ['h3', 'nitro']) {
+    const stream = new Blob(['{"ok":"中文😀"}']).stream()
+    const event = {
+      headers: {},
+      ...(carrier === 'h3' ? { _requestBody: stream } : {}),
+      node: {
+        req: {
+          __unenv__: {},
+          body: carrier === 'nitro' ? stream : undefined,
+          iterator() {
+            throw new Error('The simulated iterator must not be called')
+          },
+        },
+      },
+    }
+    assert.deepEqual(await readLimitedJson(event as never, 8192), { ok: '中文😀' })
+    assert.equal(stream.locked, false)
+  }
+})
+
+test('Nitro stream cancellation stops an oversized body without buffering its remainder', async () => {
+  const globalScope = globalThis as unknown as {
+    getRequestHeader?: (event: { headers: Record<string, string | undefined> }, name: string) => string | undefined
+  }
+  globalScope.getRequestHeader = (event, name) => event.headers[name]
+  let produced = 0
+  let cancelled = false
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(512))
+      produced += 512
+    },
+    cancel() {
+      cancelled = true
+    },
+  }, { highWaterMark: 0 })
+  const event = { headers: {}, node: { req: { __unenv__: {}, body: stream } } }
+  await assert.rejects(
+    () => readLimitedJson(event as never, 8192),
+    (error: unknown) => error instanceof DirectoryError && error.code === 'PAYLOAD_TOO_LARGE',
+  )
+  assert.equal(produced, 8192 + 512)
+  assert.equal(cancelled, true)
+  assert.equal(stream.locked, false)
+})
