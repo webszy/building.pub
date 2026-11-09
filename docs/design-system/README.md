@@ -6,7 +6,7 @@
 
 1. 阅读根目录 `AGENTS.md` 和 `registry/components.json`，按 name、purpose、keywords 检索。
 2. 阅读对应 docs、源码、Props/Slots 和状态约定；存在 `.codegraph/` 时优先使用 CodeGraph。
-3. 优先复用已有领域入口：AuthActions、AuthLoginPanel、BillingPlans、BillingCheckoutButton、BillingPaymentStatus、BillingAccount。不要直接调用标记为 internal 的 Clerk 实现来重建流程。
+3. 优先复用已有领域入口：AuthActions、AuthLoginPanel、BillingPlans、BillingCheckoutButton、BillingPaymentStatus。不要直接调用标记为 internal 的 Clerk 实现来重建流程。
 4. 基础交互直接使用 Nuxt UI，例如 UButton、UInput、UForm、UModal、UTable、UPageHero、UPageCTA。不要为改类名创建 BaseButton、BaseCard 之类的转发组件。
 5. 只有存在可重复的组合、语义结构或状态规则，才新增项目组件，同时补全 Registry、文档、展示和验证。
 

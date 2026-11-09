@@ -21,7 +21,7 @@ useHead({
     <LayoutAppHeader :open="sidebarOpen" @toggle="sidebarOpen = !sidebarOpen" />
     <LayoutAppSidebar :open="sidebarOpen" @close="sidebarOpen = false" />
     <div class="min-w-0 lg:pl-[var(--stitch-sidebar)]">
-      <main class="flex min-h-screen w-full min-w-0 flex-col justify-between bg-stitch-surface-canvas px-6 pt-16 pb-10">
+      <main class="flex min-h-screen w-full min-w-0 flex-col justify-between bg-stitch-surface-canvas px-6 pt-[var(--stitch-header-height)] pb-10">
         <div class="w-full min-w-0 flex-1">
           <slot />
         </div>

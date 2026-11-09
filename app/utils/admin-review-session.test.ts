@@ -12,6 +12,14 @@ function submission(id: string, url: string): SubmissionPublic {
     projectId: null,
     submittedAt: '2026-11-07T00:00:00.000Z',
     reviewedAt: null,
+    reviewedBy: null,
+    name: null,
+    tagline: null,
+    description: null,
+    logoUrl: null,
+    previewImageUrl: null,
+    category: null,
+    stage: null,
   }
 }
 
@@ -132,4 +140,19 @@ test('a successful action clears the panel and ignores the old detail response',
   assert.equal(session.state.detail, null)
   assert.equal(session.state.action, '')
   assert.equal(session.state.formOwnerId, '')
+})
+
+test('structured details prefill every editable field only after the current identity matches', () => {
+  const session = createAdminReviewSession()
+  const a = session.open('a')!
+  const b = session.open('b')!
+  const detailed = { ...submission('b', 'https://b.example'), name: 'Submitted B', tagline: 'B tagline', description: 'B description', logoUrl: 'https://b.example/icon.png', previewImageUrl: 'https://b.example/og.png', category: 'Design' as const, stage: 'Launched' as const }
+  assert.equal(session.applyDetail(b, detailed), true)
+  for (const key of ['name', 'tagline', 'description', 'logoUrl', 'previewImageUrl', 'category', 'stage'] as const) assert.equal(session.state.form[key], detailed[key])
+  session.state.form.tagline = 'Admin edited B'
+  assert.equal(session.applyDetail(a, { ...detailed, id: 'a', name: 'A', category: 'Web Apps', stage: 'Building' }), false)
+  assert.equal(session.state.form.name, 'Submitted B')
+  assert.equal(session.state.form.tagline, 'Admin edited B')
+  assert.equal(session.state.form.category, 'Design')
+  assert.equal(session.beginApprove(), 'b')
 })

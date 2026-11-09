@@ -5,6 +5,9 @@ import {
   projectKinds,
   projectStages,
   submissionStatuses,
+  PROJECT_NAME_MAX,
+  PROJECT_TAGLINE_MAX,
+  PROJECT_DESCRIPTION_MAX,
   type ProjectCategory,
   type ProjectKind,
   type ProjectStage,
@@ -38,6 +41,46 @@ export interface ProjectDraft {
   isOpenSource: boolean
 }
 
+/** User-confirmed project data. Slug, publishing and review fields are admin-owned. */
+export interface SubmissionProjectDetails {
+  name: string
+  tagline: string | null
+  description: string | null
+  logoUrl: string | null
+  previewImageUrl: string | null
+  category: ProjectCategory
+  stage: ProjectStage
+}
+
+export interface SubmissionDraft {
+  projectUrl: string
+  name: string
+  tagline: string
+  description: string
+  logoUrl: string
+  previewImageUrl: string
+  category: ProjectCategory | ''
+  stage: ProjectStage | ''
+}
+
+export type StructuredSubmissionRequest = SubmissionProjectDetails & { projectUrl: string }
+export type SubmissionDraftErrors = Partial<Record<keyof SubmissionDraft | 'form', string>>
+
+export interface SubmissionReceipt {
+  id: string
+  status: 'pending'
+  submittedAt: string
+}
+
+export type SubmissionCreateResponse =
+  | { success: true, data: SubmissionReceipt }
+  | { success: false, data: null, code: string }
+
+export interface ConfirmedSubmission extends SubmissionReceipt {
+  name: string
+  projectUrl: string
+}
+
 export interface SubmissionPublic {
   id: string
   url: string
@@ -46,6 +89,14 @@ export interface SubmissionPublic {
   projectId: string | null
   submittedAt: string
   reviewedAt: string | null
+  reviewedBy: string | null
+  name: string | null
+  tagline: string | null
+  description: string | null
+  logoUrl: string | null
+  previewImageUrl: string | null
+  category: ProjectCategory | null
+  stage: ProjectStage | null
 }
 
 export interface SubmissionListData {
@@ -58,8 +109,8 @@ export interface SubmissionListData {
 }
 
 export type SubmissionCreateResult =
-  | { ok: true, projectUrl: string }
-  | { ok: false, code: 'INVALID_BODY' | 'INVALID_URL' }
+  | { ok: true, projectUrl: string, project?: SubmissionProjectDetails }
+  | { ok: false, code: 'INVALID_BODY' | 'INVALID_URL' | 'INVALID_PROJECT' }
 
 export type ProjectDraftResult =
   | { ok: true, draft: ProjectDraft }
@@ -130,7 +181,18 @@ export function parseSubmissionBody(input: unknown): SubmissionCreateResult {
     throw error
   }
 
-  return { ok: true, projectUrl }
+  // Any project field selects structured validation. A partial draft must never
+  // silently fall back to the legacy URL-only write path.
+  const structured = ['name', 'tagline', 'description', 'logoUrl', 'previewImageUrl', 'category', 'stage', 'kind', 'isOpenSource']
+    .some(key => Object.hasOwn(input, key))
+  if (!structured) return { ok: true, projectUrl }
+  // These optional Project attributes are not part of this submission form.
+  if (Object.hasOwn(input, 'kind') || Object.hasOwn(input, 'isOpenSource')) {
+    return { ok: false, code: 'INVALID_PROJECT' }
+  }
+  const project = parseProjectDetails(input)
+  if (!project) return { ok: false, code: 'INVALID_PROJECT' }
+  return { ok: true, projectUrl, project }
 }
 
 function optionalText(
@@ -158,12 +220,54 @@ function optionalHttpUrl(
   return { ok: true, value: url }
 }
 
+function parseProjectDetails(input: Record<string, unknown>): SubmissionProjectDetails | null {
+  if (typeof input.name !== 'string') return null
+  const name = input.name.trim()
+  if (name.length < 1 || name.length > PROJECT_NAME_MAX) return null
+  const tagline = optionalText(input, 'tagline', PROJECT_TAGLINE_MAX)
+  const description = optionalText(input, 'description', PROJECT_DESCRIPTION_MAX)
+  const logoUrl = optionalHttpUrl(input, 'logoUrl')
+  const previewImageUrl = optionalHttpUrl(input, 'previewImageUrl')
+  if (!tagline.ok || !description.ok || !logoUrl.ok || !previewImageUrl.ok) return null
+  if (typeof input.category !== 'string' || !isListed(projectCategories, input.category)) return null
+  if (typeof input.stage !== 'string' || !isListed(projectStages, input.stage)) return null
+  return {
+    name,
+    tagline: tagline.value,
+    description: description.value,
+    logoUrl: logoUrl.value,
+    previewImageUrl: previewImageUrl.value,
+    category: input.category,
+    stage: input.stage,
+  }
+}
+
+export function submissionDraftErrors(draft: SubmissionDraft): SubmissionDraftErrors {
+  const errors: SubmissionDraftErrors = {}
+  if (!parseSubmissionBody({ projectUrl: draft.projectUrl }).ok) {
+    errors.projectUrl = `Enter an http(s) website URL, up to ${SUBMISSION_URL_MAX} characters, without login credentials.`
+  }
+  if (!draft.name.trim()) errors.name = 'Project name is required.'
+  else if (draft.name.trim().length > PROJECT_NAME_MAX) errors.name = `Use at most ${PROJECT_NAME_MAX} characters.`
+  if (draft.tagline.trim().length > PROJECT_TAGLINE_MAX) errors.tagline = `Use at most ${PROJECT_TAGLINE_MAX} characters. Please shorten the suggested text.`
+  if (draft.description.trim().length > PROJECT_DESCRIPTION_MAX) errors.description = `Use at most ${PROJECT_DESCRIPTION_MAX} characters.`
+  for (const key of ['logoUrl', 'previewImageUrl'] as const) {
+    if (draft[key].trim() && !parseHttpUrl(draft[key])) errors[key] = `Use an http(s) image URL, up to ${SUBMISSION_URL_MAX} characters, or leave it empty.`
+  }
+  if (!isListed(projectCategories, draft.category)) errors.category = 'Choose a project category.'
+  if (!isListed(projectStages, draft.stage)) errors.stage = 'Choose a project stage.'
+  if (new TextEncoder().encode(JSON.stringify(draft)).byteLength > SUBMISSION_BODY_MAX) {
+    errors.form = `The complete form exceeds ${SUBMISSION_BODY_MAX} bytes. Shorten the text or image URLs.`
+  }
+  return errors
+}
+
 export function parseProjectDraft(input: unknown): ProjectDraftResult {
   if (!isRecord(input)) return { ok: false, code: 'INVALID_PROJECT' }
 
-  if (typeof input.name !== 'string') return { ok: false, code: 'INVALID_PROJECT' }
-  const name = input.name.trim()
-  if (name.length < 1 || name.length > 80) return { ok: false, code: 'INVALID_PROJECT' }
+  const details = parseProjectDetails(input)
+  if (!details) return { ok: false, code: 'INVALID_PROJECT' }
+  const { name } = details
 
   let slug: string | null
   if (!Object.hasOwn(input, 'slug') || input.slug === null || input.slug === '') {
@@ -193,21 +297,6 @@ export function parseProjectDraft(input: unknown): ProjectDraftResult {
   }
   if (normalizedUrl.length > SUBMISSION_URL_MAX) return { ok: false, code: 'INVALID_PROJECT' }
 
-  const tagline = optionalText(input, 'tagline', 140)
-  const description = optionalText(input, 'description', 2000)
-  const logoUrl = optionalHttpUrl(input, 'logoUrl')
-  const previewImageUrl = optionalHttpUrl(input, 'previewImageUrl')
-  if (!tagline.ok || !description.ok || !logoUrl.ok || !previewImageUrl.ok) {
-    return { ok: false, code: 'INVALID_PROJECT' }
-  }
-
-  if (typeof input.category !== 'string' || !isListed(projectCategories, input.category)) {
-    return { ok: false, code: 'INVALID_PROJECT' }
-  }
-  if (typeof input.stage !== 'string' || !isListed(projectStages, input.stage)) {
-    return { ok: false, code: 'INVALID_PROJECT' }
-  }
-
   let kind: ProjectKind | null = null
   if (Object.hasOwn(input, 'kind') && input.kind !== null && input.kind !== '') {
     if (typeof input.kind !== 'string' || !isListed(projectKinds, input.kind)) {
@@ -223,17 +312,11 @@ export function parseProjectDraft(input: unknown): ProjectDraftResult {
   return {
     ok: true,
     draft: {
-      name,
+      ...details,
       slug,
       websiteUrl,
       normalizedUrl,
-      tagline: tagline.value,
-      description: description.value,
-      logoUrl: logoUrl.value,
-      previewImageUrl: previewImageUrl.value,
-      category: input.category,
       kind,
-      stage: input.stage,
       isOpenSource: input.isOpenSource === true,
     },
   }

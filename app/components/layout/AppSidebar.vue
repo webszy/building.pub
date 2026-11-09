@@ -56,13 +56,13 @@ onBeforeUnmount(() => {
   <button
     v-show="open"
     type="button"
-    class="fixed inset-0 top-16 z-20 bg-black/30 lg:hidden"
+    class="fixed inset-0 top-[var(--stitch-header-height)] z-20 bg-black/30 lg:hidden"
     aria-label="Close menu"
     @click="emit('close')"
   />
   <aside
     id="app-sidebar"
-    class="fixed top-16 bottom-0 left-0 z-30 flex w-[var(--stitch-sidebar)] flex-col justify-between overflow-y-auto border-r border-stitch-border-subtle bg-stitch-surface-card transition-transform duration-200 lg:translate-x-0"
+    class="fixed top-[var(--stitch-header-height)] bottom-0 left-0 z-30 flex w-[var(--stitch-sidebar)] flex-col justify-between overflow-y-auto border-r border-stitch-border-subtle bg-stitch-surface-card transition-transform duration-200 lg:translate-x-0"
     :class="open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
     :inert="!isDesktop && !open"
   >
@@ -74,13 +74,6 @@ onBeforeUnmount(() => {
           @click="emit('close')"
         >
           Our Vision
-        </NuxtLink>
-        <NuxtLink
-          class="rounded-lg px-2 py-2 text-stitch-body-sm font-medium text-stitch-text-muted transition-colors hover:bg-stitch-surface-container-low hover:text-stitch-on-surface"
-          to="/pricing"
-          @click="emit('close')"
-        >
-          Pricing
         </NuxtLink>
       </div>
       <div class="flex flex-col gap-1">

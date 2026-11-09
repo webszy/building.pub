@@ -1,25 +1,8 @@
 <script setup lang="ts">
-const config = useRuntimeConfig()
-const title = 'Our Vision — Every Builder Deserves to Be Seen | building.pub'
-const description = 'Discover the vision behind building.pub. A place where every builder deserves to be seen, and every project has a chance to be discovered.'
-const ogTitle = 'Our Vision — building.pub'
-const ogDescription = 'Not just what you built. What you\'re building. We believe every builder deserves a chance to be seen.'
-const canonical = new URL('/our-vision', config.public.siteUrl).href
+import { usePageMeta } from '~/composables/usePageMeta'
+import { seo } from '~/config/seo'
 
-useSeoMeta({
-  title,
-  description,
-  ogTitle,
-  ogDescription,
-  ogUrl: canonical,
-  twitterCard: 'summary',
-  twitterTitle: ogTitle,
-  twitterDescription: ogDescription,
-})
-useHead({
-  titleTemplate: () => title,
-  link: [{ rel: 'canonical', href: canonical }],
-})
+usePageMeta(seo.pages.ourVision)
 </script>
 
 <template>

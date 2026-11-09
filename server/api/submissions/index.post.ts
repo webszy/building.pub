@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
 
     const data = await runDatabaseOperation(event, database => createSubmission(database, {
       projectUrl: parsed.projectUrl,
+      project: parsed.project,
       bucketKey,
       now,
     }))

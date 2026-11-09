@@ -16,6 +16,8 @@ import {
   type ProjectDraft,
   type SubmissionListData,
   type SubmissionPublic,
+  type SubmissionProjectDetails,
+  type SubmissionReceipt,
 } from '../../shared/submissions'
 import { DirectoryError, directoryErrorFromDatabase } from '../utils/directory-error'
 
@@ -35,6 +37,14 @@ function toPublic(row: typeof submissions.$inferSelect): SubmissionPublic {
     projectId: row.projectId,
     submittedAt: row.submittedAt.toISOString(),
     reviewedAt: row.reviewedAt ? row.reviewedAt.toISOString() : null,
+    reviewedBy: row.reviewedBy,
+    name: row.name,
+    tagline: row.tagline,
+    description: row.description,
+    logoUrl: row.logoUrl,
+    previewImageUrl: row.previewImageUrl,
+    category: row.category,
+    stage: row.stage,
   }
 }
 
@@ -64,8 +74,8 @@ async function consumeIpWindow(database: Database, bucketKey: string, now: Date)
 
 export async function createSubmission(
   database: Database,
-  input: { projectUrl: string, bucketKey: string, now: Date },
-) {
+  input: { projectUrl: string, project?: SubmissionProjectDetails, bucketKey: string, now: Date },
+): Promise<SubmissionReceipt> {
   let normalizedUrl: string
   try {
     normalizedUrl = normalizeProjectUrl(input.projectUrl)
@@ -110,6 +120,13 @@ export async function createSubmission(
       id,
       url: input.projectUrl,
       normalizedUrl,
+      name: input.project?.name ?? null,
+      tagline: input.project?.tagline ?? null,
+      description: input.project?.description ?? null,
+      logoUrl: input.project?.logoUrl ?? null,
+      previewImageUrl: input.project?.previewImageUrl ?? null,
+      category: input.project?.category ?? null,
+      stage: input.project?.stage ?? null,
       status: 'pending',
       projectId: null,
       reviewedBy: null,

@@ -14,7 +14,6 @@ function productionConfig(ratelimits) {
     vars: {
       APP_ENVIRONMENT: 'production',
       APP_URL: 'https://building.pub',
-      NUXT_PUBLIC_SITE_URL: 'https://building.pub',
     },
     ratelimits,
   }

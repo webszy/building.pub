@@ -122,6 +122,13 @@ export function createAdminReviewSession(): AdminReviewSession {
       }
       state.detail = detail
       state.form.websiteUrl = detail.url
+      state.form.name = detail.name ?? ''
+      state.form.tagline = detail.tagline ?? ''
+      state.form.description = detail.description ?? ''
+      state.form.logoUrl = detail.logoUrl ?? ''
+      state.form.previewImageUrl = detail.previewImageUrl ?? ''
+      state.form.category = detail.category ?? 'Developer Tools'
+      state.form.stage = detail.stage ?? 'Building'
       state.formOwnerId = detail.id
       state.detailError = ''
       return true

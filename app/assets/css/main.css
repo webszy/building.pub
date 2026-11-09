@@ -9,6 +9,7 @@
   --ui-text-muted: var(--ui-color-neutral-500);
   --bp-page-bg: var(--ui-bg-muted);
   --stitch-sidebar: 230px;
+  --stitch-header-height: 6rem;
 }
 
 @theme {

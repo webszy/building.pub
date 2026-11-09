@@ -10,8 +10,7 @@ dist/
 
 # Environment files
 .env
-!.env.example
-!.env.*.example
+.env.*
 .dev.vars
 .dev.vars.*
 !.dev.vars.example

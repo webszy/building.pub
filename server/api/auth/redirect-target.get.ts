@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const user = await ensureLocalUser(event)
+    const user = await ensureLocalUser(event, { recordLoginAt: true })
     const query = getQuery(event)
     const returnTo = typeof query.returnTo === 'string' ? query.returnTo : undefined
     const to = resolveLoginDestination(returnTo, user.role === 'admin')

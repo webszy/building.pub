@@ -11,14 +11,12 @@ import {
   type SubmissionPublic,
 } from '~~/shared/submissions'
 import { createAdminReviewSession } from '~/utils/admin-review-session'
+import { usePageMeta } from '~/composables/usePageMeta'
+import { seo } from '~/config/seo'
 
 definePageMeta({ middleware: 'admin' })
 
-useSeoMeta({
-  title: 'Project Management',
-  description: 'Review submissions and manage projects published on building.pub.',
-  robots: 'noindex, nofollow',
-})
+usePageMeta(seo.pages.adminProjects)
 
 type ReviewTab = 'pending' | 'published' | 'rejected'
 type SubmissionListResponse = { success: true, data: SubmissionListData } | { success: false, data: null, code: string }
@@ -253,7 +251,9 @@ async function reject() {
       <ul v-else-if="tab === 'pending'" class="divide-y divide-stitch-border-subtle">
         <li v-for="row in pendingRows" :key="row.id" class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div class="min-w-0">
+            <p v-if="row.name" class="mb-1 text-sm font-semibold text-stitch-on-surface">{{ row.name }}</p>
             <a class="block truncate text-sm font-semibold text-stitch-on-surface underline-offset-2 hover:underline" :href="row.url" target="_blank" rel="noopener noreferrer">{{ row.url }}</a>
+            <p v-if="row.tagline" class="mt-1 text-sm text-stitch-text-muted">{{ row.tagline }}</p>
             <p class="mt-1 text-xs text-stitch-text-muted">Submitted {{ formatWhen(row.submittedAt) }} · Pending</p>
           </div>
           <button type="button" class="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-stitch-primary-container px-4 text-sm font-semibold text-white disabled:opacity-60" :disabled="action !== ''" @click="openReview(row.id)">
@@ -294,7 +294,14 @@ async function reject() {
         <button type="button" class="text-sm text-stitch-text-muted disabled:opacity-60" :disabled="action !== ''" @click="closeReview">Close</button>
       </div>
       <p v-if="detailError" role="alert" class="text-sm text-[#410002]">{{ detailError }}</p>
-      <form v-else-if="detail" class="grid grid-cols-1 gap-4 md:grid-cols-2" @submit.prevent="approve">
+      <dl v-if="detail" class="mb-4 grid grid-cols-1 gap-2 text-xs text-stitch-text-muted sm:grid-cols-2">
+        <div><dt>Submission ID</dt><dd class="break-all">{{ detail.id }}</dd></div>
+        <div><dt>Status</dt><dd>{{ detail.status }}</dd></div>
+        <div><dt>Submitted</dt><dd>{{ formatWhen(detail.submittedAt) }}</dd></div>
+        <div><dt>Reviewed</dt><dd>{{ formatWhen(detail.reviewedAt) }}</dd></div>
+        <div><dt>Reviewed by</dt><dd>{{ detail.reviewedBy || '—' }}</dd></div>
+      </dl>
+      <form v-if="detail && !detailError" class="grid grid-cols-1 gap-4 md:grid-cols-2" @submit.prevent="approve">
         <label class="flex flex-col gap-1 text-sm text-stitch-on-surface">
           Name
           <input v-model="name" required maxlength="80" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3">
@@ -356,7 +363,7 @@ async function reject() {
           </button>
         </div>
       </form>
-      <p v-else role="status" class="text-sm text-stitch-text-muted">Loading submission…</p>
+      <p v-else-if="!detailError" role="status" class="text-sm text-stitch-text-muted">Loading submission…</p>
     </section>
   </section>
 </template>

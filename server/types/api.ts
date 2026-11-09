@@ -6,21 +6,6 @@ export type EnvelopeErrorCode = AuthorizationErrorCode | InfrastructureErrorCode
 export type ApiResponse<TData, TCode extends string = EnvelopeErrorCode> =
   | { success: true, data: TData }
   | { success: false, data: null, code: TCode }
-export interface PublicUserDto {
-  id: string
-  email: string | null
-  emailVerified: boolean
-  firstName: string | null
-  lastName: string | null
-  displayName: string | null
-  username: string | null
-  avatarUrl: string | null
-  createdAt: string
-  lastSeenAt: string
-  lastLoginAt: string | null
-}
-
-export type MeResponse = ApiResponse<PublicUserDto & { credits: number }>
 export type CheckoutErrorCode
   = | 'INVALID_IDEMPOTENCY_KEY'
     | 'CHECKOUT_EMAIL_REQUIRED'
@@ -131,7 +116,7 @@ export interface BillingAccountSummaryLatestPurchase {
 }
 
 /**
- * Billing-only Account Summary details. Balance stays on /api/me.
+ * Billing-only Account Summary details without an aggregate balance.
  * Never includes order IDs, provider fields, customer data, or snapshots.
  */
 export interface BillingAccountSummaryData {
