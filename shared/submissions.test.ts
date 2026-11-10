@@ -63,3 +63,56 @@ test('admin submission list query requires a known status', () => {
   assert.equal(parseSubmissionListQuery({ status: 'draft' }).ok, false)
   assert.equal(parseSubmissionListQuery({ status: 'approved', pageSize: '51' }).ok, false)
 })
+
+const structured = {
+  projectUrl: 'https://example.com/app?utm_source=test',
+  name: 'Example & <Tool> 🚀',
+  tagline: 'Tools for builders',
+  description: 'Description with "quotes", 中文 and emoji 🚀',
+  logoUrl: 'https://example.com/favicon.ico?a=1&b=2',
+  previewImageUrl: 'https://example.com/og.png',
+  category: 'Developer Tools',
+  stage: 'Building',
+}
+
+test('structured submissions preserve all editable fields and strip admin-owned input', () => {
+  const result = parseSubmissionBody({ ...structured, status: 'approved', reviewedBy: 'attacker', reviewedAt: 'now', projectId: 'chosen', publishedAt: 'now', role: 'admin' })
+  assert.equal(result.ok, true)
+  if (!result.ok) return
+  assert.deepEqual(result.project, {
+    name: structured.name, tagline: structured.tagline, description: structured.description,
+    logoUrl: structured.logoUrl, previewImageUrl: structured.previewImageUrl, category: structured.category, stage: structured.stage,
+  })
+  assert.equal(result.projectUrl, structured.projectUrl)
+  assert.equal(Object.hasOwn(result, 'status'), false)
+})
+
+test('any partial structured field selects strict project validation instead of a URL-only write', () => {
+  for (const [key, value] of Object.entries(structured).filter(([key]) => key !== 'projectUrl')) {
+    assert.deepEqual(parseSubmissionBody({ projectUrl: structured.projectUrl, [key]: value }), { ok: false, code: 'INVALID_PROJECT' }, key)
+  }
+  for (const key of ['name', 'category', 'stage']) {
+    const partial = Object.fromEntries(Object.entries(structured).filter(([field]) => field !== key))
+    assert.equal(parseSubmissionBody(partial).ok, false, key)
+  }
+})
+
+test('structured validation matches Project limits, enums, text types and image URL rules', () => {
+  const badValues: Record<string, unknown[]> = {
+    projectUrl: ['', 'javascript:alert(1)', 'https://user:pass@example.com', 'https://example.com/' + 'x'.repeat(2000)],
+    name: ['', '   ', 'x'.repeat(81), null, 42],
+    tagline: ['x'.repeat(141), 42, {}],
+    description: ['x'.repeat(2001), 42, []],
+    logoUrl: ['javascript:alert(1)', 'data:image/png;base64,abc', 'https://user:pass@example.com/image', 'x'.repeat(2001), 42],
+    previewImageUrl: ['file:///tmp/pic.png', '/image.png', 42],
+    category: ['Open Source', '', 'design', 42],
+    stage: ['pending', '', 'building', 42],
+    kind: ['CLI'],
+    isOpenSource: [true],
+  }
+  for (const [key, values] of Object.entries(badValues)) {
+    for (const value of values) assert.equal(parseSubmissionBody({ ...structured, [key]: value }).ok, false, `${key}: ${JSON.stringify(value)}`)
+  }
+  assert.equal(parseSubmissionBody({ ...structured, name: '中文项目', tagline: '', description: null, logoUrl: null, previewImageUrl: '' }).ok, true)
+  assert.equal(parseSubmissionBody({ ...structured, name: 'x'.repeat(80), tagline: 'x'.repeat(140), description: 'x'.repeat(2000) }).ok, true)
+})

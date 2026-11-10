@@ -89,11 +89,17 @@ async function loadBuiltWorker(outboundService: () => Promise<Response>) {
       dispose: () => Promise<void>
     }
   }
+  const runtimeBindings: Record<string, string> = {}
+  for (const key of ['NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY', 'NUXT_CLERK_SECRET_KEY']) {
+    const value = process.env[key]
+    if (value) runtimeBindings[key] = value
+  }
   return new Miniflare({
     modules: true,
     script,
     compatibilityDate: '2026-07-28',
     compatibilityFlags: ['nodejs_compat'],
+    bindings: runtimeBindings,
     outboundService,
   })
 }

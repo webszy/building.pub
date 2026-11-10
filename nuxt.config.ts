@@ -13,7 +13,6 @@ export default defineNuxtConfig({
     clerk: { secretKey: '' },
     adminClerkUserIds: '',
     public: {
-      siteName: 'SaaS Starter', siteUrl: 'http://localhost:3000', siteDescription: 'A simple starting point for your next product.',
       clerkConfigured, creemPaymentEnabled,
       clerk: { publishableKey: '', signInUrl: '/login', signUpUrl: '/login', signInFallbackRedirectUrl: '/', signUpFallbackRedirectUrl: '/' },
     },

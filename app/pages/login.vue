@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { usePageMeta } from '~/composables/usePageMeta'
+import { seo } from '~/config/seo'
+
 definePageMeta({ layout: 'auth' })
 
 const configured = useRuntimeConfig().public.clerkConfigured
 
-useSeoMeta({ title: 'Sign in', robots: 'noindex, nofollow' })
+usePageMeta(seo.pages.login)
 </script>
 
 <template>

@@ -1,23 +1,26 @@
 <script setup lang="ts">
 import { useAuth } from '@clerk/nuxt/composables'
 import { SignIn } from '@clerk/nuxt/components'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { isAllowedLoginDestination } from '~~/shared/login-redirect'
 import { resolveSafeReturnTo } from '~/utils/safe-return-to'
+import { useLoginModal } from '~/composables/useLoginModal'
 
 const props = defineProps<{ destination: string }>()
 const route = useRoute()
 const destination = computed(() => resolveSafeReturnTo(props.destination))
 const onLoginPage = computed(() => route.path === '/login')
 const loginResumeUrl = computed(() => {
-  const raw = route.query.returnTo
+  const raw = onLoginPage.value ? route.query.returnTo : destination.value
   if (typeof raw !== 'string' || raw.length === 0) return '/login'
   return `/login?${new URLSearchParams({ returnTo: raw }).toString()}`
 })
-const redirectUrl = computed(() => onLoginPage.value ? loginResumeUrl.value : destination.value)
-const { isLoaded, isSignedIn } = useAuth()
+const { isLoaded, isSignedIn, userId } = useAuth()
 const { close } = useLoginModal()
 const redirectError = ref('')
 let redirectStarted = false
+let redirectAttempt = 0
+let redirectController: AbortController | undefined
 
 const loginAppearance = {
   variables: {
@@ -42,41 +45,61 @@ const loginAppearance = {
 }
 
 async function completeLoginRedirect() {
+  const owner = userId.value
+  if (!isLoaded.value || !isSignedIn.value || !owner || redirectStarted) return
+  const attempt = ++redirectAttempt
+  const controller = new AbortController()
+  redirectController = controller
+  redirectStarted = true
   redirectError.value = ''
-  const raw = route.query.returnTo
+  const raw = onLoginPage.value ? route.query.returnTo : destination.value
+  const isCurrent = () => attempt === redirectAttempt && isLoaded.value && isSignedIn.value && userId.value === owner
   try {
     const result = await $fetch<{ to: string }>('/api/auth/redirect-target', {
       query: typeof raw === 'string' ? { returnTo: raw } : {},
+      signal: controller.signal,
     })
+    if (!isCurrent()) return
     if (!isAllowedLoginDestination(result.to)) {
-      redirectError.value = 'Sign-in could not be completed. Refresh and try again.'
-      redirectStarted = false
-      return
+      throw new Error('Invalid login destination')
     }
+    close()
     await navigateTo(result.to)
   }
   catch {
-    redirectError.value = 'Sign-in could not be completed. Refresh and try again.'
-    redirectStarted = false
+    if (isCurrent()) redirectError.value = 'Sign-in could not be completed. Please try again.'
+  }
+  finally {
+    if (attempt === redirectAttempt) {
+      redirectController = undefined
+      redirectStarted = false
+    }
   }
 }
 
-watch([isLoaded, isSignedIn], ([loaded, signedIn]) => {
-  if (!loaded || !signedIn) return
-  close()
-  if (!onLoginPage.value) {
-    void navigateTo(destination.value)
-    return
-  }
-  if (redirectStarted) return
-  redirectStarted = true
+function invalidateRedirect() {
+  redirectAttempt++
+  redirectController?.abort()
+  redirectController = undefined
+  redirectStarted = false
+}
+
+watch([isLoaded, isSignedIn, userId], ([loaded, signedIn, id]) => {
+  invalidateRedirect()
+  redirectError.value = ''
+  if (!loaded || !signedIn || !id) return
   void completeLoginRedirect()
 }, { immediate: true })
+
+onBeforeUnmount(invalidateRedirect)
 </script>
 
 <template>
   <p v-if="!isLoaded" role="status" class="text-stitch-body-sm text-stitch-text-muted">Loading sign in…</p>
-  <p v-else-if="redirectError" role="alert" class="text-stitch-body-sm text-stitch-on-surface">{{ redirectError }}</p>
+  <div v-else-if="redirectError" class="flex flex-col items-start gap-3">
+    <p role="alert" class="text-stitch-body-sm text-stitch-on-surface">{{ redirectError }}</p>
+    <UButton type="button" variant="outline" @click="completeLoginRedirect">Try again</UButton>
+  </div>
   <p v-else-if="isSignedIn" role="status" class="text-stitch-body-sm text-stitch-text-muted">Redirecting…</p>
   <SignIn
     v-else
@@ -84,7 +107,7 @@ watch([isLoaded, isSignedIn], ([loaded, signedIn]) => {
     :appearance="onLoginPage ? loginAppearance : undefined"
     :with-sign-up="true"
     :transferable="true"
-    :force-redirect-url="redirectUrl"
-    :sign-up-force-redirect-url="redirectUrl"
+    :force-redirect-url="loginResumeUrl"
+    :sign-up-force-redirect-url="loginResumeUrl"
   />
 </template>

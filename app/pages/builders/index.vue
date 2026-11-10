@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { builderFilters, builders, type BuilderSort } from '~/data/builders'
+import { usePageMeta } from '~/composables/usePageMeta'
+import { seo } from '~/config/seo'
 
 const search = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
@@ -42,10 +44,7 @@ function resetFilters() {
   filter.value = 'all'
 }
 
-useSeoMeta({
-  title: 'Meet the Builders',
-  description: 'Discover the people behind the projects crafting in the open.',
-})
+usePageMeta(seo.pages.builders)
 </script>
 
 <template>

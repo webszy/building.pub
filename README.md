@@ -27,17 +27,14 @@ UI 开发先检索 [组件注册表](registry/components.json)，再阅读 [设�
 pnpm install --frozen-lockfile
 ```
 
-首次配置时，复制 `.env.example` 为 `.env.development`，填入自己的值；Wrangler 本地预览需要的 `.dev.vars` 可按需手动创建。本地站点信息示例：
+项目只使用 `.env.development` 和 `.env.production` 两个本地环境文件。开发配置写入 `.env.development`，正式配置写入 `.env.production`。本地环境配置示例：
 
 ```dotenv
-NUXT_PUBLIC_SITE_NAME=building.pub
-NUXT_PUBLIC_SITE_DESCRIPTION="building.pub"
-NUXT_PUBLIC_SITE_URL=http://localhost:3000
 NUXT_CREEM_PAYMENT_ENABLED=false
 NUXT_PUBLIC_CREEM_PAYMENT_ENABLED=false
 ```
 
-在 `.dev.vars` 中另加 `APP_ENVIRONMENT=development`、`APP_URL=http://localhost:3000`。需要登录或支付时，再按下文添加各自密钥。
+在 `.env.development` 中另加 `APP_ENVIRONMENT=development`、`APP_URL=http://localhost:3000`。需要登录或支付时，再按下文添加各自密钥。
 
 ```sh
 pnpm db:deploy-local
@@ -47,7 +44,7 @@ pnpm dev
 
 默认访问 `http://localhost:3000`。不填密钥也可查看首页、定价和法律页面；登录显示不可用，购买按钮禁用。默认 D1 使用占位 ID，仅用于本地模拟，尚未配置 building.pub 的远端数据库。
 
-`pnpm dev` 和 `pnpm typecheck` 读取 `.env.development`；构建、生成、预览及部署前检查读取 `.env.production`。`.dev.vars` 为 Wrangler 本地运行环境。环境文件已加入 Git 忽略规则，生产 Worker secrets 需单独配置。Clerk 模块是否加载是在 Nuxt 启动/构建时确定的，所以配置后必须重启/重新构建。
+`pnpm dev` 和 `pnpm typecheck` 读取 `.env.development`；构建、生成、预览及部署前检查读取 `.env.production`。`pnpm preview:worker` 通过 Wrangler 的 `--env-file .env.production` 显式加载本地 Worker 环境。两个环境文件均被 Git 忽略，`pnpm deploy` 会将 `.env.production` 中的变量同步为 Worker Secrets。Clerk 模块是否加载是在 Nuxt 启动/构建时确定的，所以配置后必须重启/重新构建。
 
 ## Clerk
 
@@ -55,9 +52,11 @@ pnpm dev
 
 这两个变量都配置后，项目才会加载 Clerk 模块并启用登录。填写后需要重启开发服务，正式环境需要重新构建。Secret key 仅供服务端使用，不能放入 `NUXT_PUBLIC_*` 变量或提交到 Git。
 
-Wrangler 本地预览时也需配置 `.dev.vars`，正式 Worker 的密钥按下方部署说明单独设置。在 Clerk 配置允许的应用域名和 OAuth 回调。登录后默认回到 `/`，定价页发起的登录返回 `/pricing`。
+开发环境使用 Clerk 测试 key，`.env.production` 使用正式 key。`pnpm preview:worker` 也读取 `.env.production`，`pnpm deploy` 同步同一文件中的密钥，确保构建和 Worker 运行时使用相同的 Clerk 实例。正式 key 启用前，需按 Clerk 正式实例的 Domains 页面完成 `clerk.building.pub`、`accounts.building.pub` 等 DNS 记录和域名验证。在 Clerk 配置允许的应用域名和 OAuth 回调。登录后默认回到 `/`，定价页发起的登录返回 `/pricing`。
 
-D1 用户通过受保护 API 中的 `ensureLocalUser` 按需同步；`/api/me` 返回基本资料和有效额度。保留原项目 Clerk 2.6.21 的 runtimeConfig 合并 patch，版本已固定，升级 SDK 时应重新检查该 patch。
+Clerk 登录成功后，登录页和弹窗统一经过 `/api/auth/redirect-target`：验证服务端 Clerk session，从 Clerk Backend 取得当前用户资料，按 Clerk 用户 ID 写入或更新 D1，并记录 `lastSeenAt`、`lastLoginAt`。成功后才关闭弹窗、跳转首页或服务端确认的站内返回页；失败停留并提供 Try again。已有用户的本地 ID、角色和创建时间保持原值。OAuth 回跳统一先回 `/login` 继续该流程。
+
+当前用户资料在登录完成接口中同步到 D1，暂不提供账户资料与额度查询接口。`pnpm test:auth` 验证真实登录组件的同步等待、失败重试及账号切换，并在隔离的原生 D1 中检查字段写入、重复登录和异常写入。保留原项目 Clerk 2.6.21 的 runtimeConfig 合并 patch，版本已固定，升级 SDK 时应重新检查该 patch。
 
 当前没有 `/api/webhooks/clerk`，不提供 Clerk 删除用户的自动同步；如需要，应新增独立的验签 webhook 和业务数据处理策略。
 
@@ -71,7 +70,7 @@ D1 用户通过受保护 API 中的 `ensureLocalUser` 按需同步；`/api/me` �
 pnpm exec wrangler d1 execute DB --local --file /absolute/path/to/your-products.sql
 ```
 
-4. `.dev.vars` 设置 `CREEM_API_KEY`、`CREEM_WEBHOOK_SECRET`。仅 `APP_ENVIRONMENT=production` 使用正式 Creem API，其余环境使用测试 API。正式和测试环境应使用不同 D1 数据库及商品 ID。
+4. 在对应的 `.env.development` 或 `.env.production` 设置 `CREEM_API_KEY`、`CREEM_WEBHOOK_SECRET`。仅 `APP_ENVIRONMENT=production` 使用正式 Creem API，其余环境使用测试 API。正式和测试环境应使用不同 D1 数据库及商品 ID。
 5. 对应的 `.env.development` 或 `.env.production` 与 Wrangler 运行配置中同时设置 `NUXT_CREEM_PAYMENT_ENABLED=true` 和 `NUXT_PUBLIC_CREEM_PAYMENT_ENABLED=true`，重启应用。服务端开关控制是否允许创建订单，前端开关控制按钮。
 6. building.pub 上线时，在 Creem 设置 webhook：`https://building.pub/api/webhooks/creem`；本地需要自备可被 Creem 访问的 HTTPS 地址。`APP_URL` 设置为应用可信 origin，不含路径/query/hash；用于服务端生成成功回跳地址。
 
@@ -81,28 +80,44 @@ pnpm exec wrangler d1 execute DB --local --file /absolute/path/to/your-products.
 
 修改示例套餐后运行 `pnpm db:seed:generate` 更新初始化种子。种子对已有记录不会覆盖；上线后商品价格/权益变更请新建数据库迁移，历史订单保持购买时快照。共享商品编码同时用于服务端购买校验与账单摘要。
 
-## GA4 和站点信息
+## GA4 和 SEO
 
 GA4 ID `G-23JP94MQ87` 直接写在 `app/plugins/analytics.client.ts`，不需要 `.env` 或 Worker vars。插件在首次页面就绪和 Nuxt 页面切换完成后发送一次 `page_view`，同一路径的查询参数或 hash 变化不重复计数。页面地址和引荐地址均去掉查询参数及 hash，标题取自更新后的页面；Google Signals 和广告个性化已关闭。
 
 为避免与手动上报重复，在 GA4「管理 → 数据流 → Web 数据流 → 增强型衡量 → 页面浏览 → 显示高级设置」中关闭“基于浏览器历史事件的页面变化”。上线后可通过 GA4 实时报告检查访问。
 
-`.env.development` 和 `.env.production` 用于配置站点名称、描述和 `NUXT_PUBLIC_SITE_URL`，生产运行环境通过 Worker vars 配置这些站点信息。building.pub 的生产配置应使用 `NUXT_PUBLIC_SITE_NAME=building.pub` 和 `NUXT_PUBLIC_SITE_URL=https://building.pub`，描述按实际产品内容填写。`nuxt.config.ts` 的默认名称目前仍为 `SaaS Starter`，需通过环境配置覆盖。
+站点名称、正式网址、默认描述和各页面的 SEO 信息统一维护在 `app/config/seo.ts`。页面通过 `usePageMeta` 设置标题、描述、canonical、Open Graph、Twitter 和 robots 信息：
+
+```vue
+<script setup lang="ts">
+import { usePageMeta } from '~/composables/usePageMeta'
+import { seo } from '~/config/seo'
+
+usePageMeta(seo.pages.home)
+</script>
+```
+
+canonical 使用配置中的正式网址 `https://building.pub`，不包含访问地址中的查询参数或 hash。付款订单页的动态 `noindex` 仍由定价页传入；登录、后台和法律占位页的 robots 规则在 SEO 配置中维护。`APP_URL` 继续用于服务端支付回跳地址，与页面 SEO 分别配置。
+
+产品详情主路由为 `/product/[slug]`，兼容原有 `/products/[slug]` 地址。内容布局参考 `_docs/stitch_design/productInfo/code.html`，沿用现有 header、sidebar、footer。首页整张卡片使用手形光标，主体点击进入详情页；右下角 `Open ↗` 独立在新标签页打开官网。目录中的原有产品链接继续通过兼容路由访问同一详情页。`GET /api/projects/:slug` 只读取已发布项目及关联的公开 builder 信息；不存在、未发布或非法 slug 均返回 404。页面支持缺图回退、失败重试、官网跳转和分享，标题、描述、分享图片及 canonical 随产品更新，分享与 canonical 使用新的单数地址。当前尚无作者简介、许可证名称和技术栈字段，对应内容不填入设计稿的示例数据。可用 `pnpm test:products` 运行详情 API、页面交互和隔离原生 D1 联调测试；本地启动后用实际已发布的 slug 访问页面，并用不存在的 slug 检查空态。
+
+公开 Project DTO 另提供独立的 `claimStatus`。当前没有可信的认领持久化字段，服务统一默认 `unclaimed`；Builder 关联和 Admin 批准发布均不会变成 Claimed。详情卡片的展示条件、数据异常处理、Builder 主页依赖及后续独立 Migration 计划见 [认领状态说明](_docs/building-pub-project-claim-status.md)。站点顶部展示“Test environment — data will not be retained.”提示条；该提示是当前站点阶段的固定文案，不依赖构建模式。
+
+首页 Meet the Builder 暂时只展示 Elena Rostova 一位示例，点击卡片进入 `/builder/elena-rostova`。首页与 Builder 详情页共用 `app/data/builder-profiles.ts` 中的假数据，并保留首页 MOCK 标识；这份展示数据不写入 D1，也不参与 Project 的认领状态或真实 Builder 关联。
 
 `/terms`、`/privacy`、`/refund-policy` 是待发布占位页，上线前填写 building.pub 的实际条款。账号管理使用 Clerk UserButton。
 
 ## building.pub 部署配置
 
-部署前，将 `wrangler.jsonc.example` 和 `.env.example` 文件名末尾的 `.example` 去掉，分别得到 `wrangler.jsonc` 和 `.env`，并将其中的占位配置替换为自己的值。
-
-当前 `package.json` 的正式环境命令读取 `.env.production`，因此填写后还需将 `.env` 另存为 `.env.production`。开发环境使用 `.env.development`，请分别填写各环境对应的配置。首次配置时可执行：
+部署前配置 `wrangler.jsonc` 和 `.env.production`。开发环境单独使用 `.env.development`，分别填写对应环境的配置。首次配置时，如尚无这些文件，可执行：
 
 ```sh
 cp wrangler.jsonc.example wrangler.jsonc
-cp .env.example .env
-# 编辑 wrangler.jsonc 和 .env，填入自己的值
-cp .env .env.production
+touch .env.development .env.production
+# 编辑 wrangler.jsonc 和两个环境文件，填入各环境对应的值
 ```
+
+本机的 `pnpm build` 和 `pnpm deploy` 读取 `.env.production`。Clerk 变量名必须是 `NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY` 和 `NUXT_CLERK_SECRET_KEY`。两个本地环境文件均不提交到 Git；`pnpm deploy` 使用 Wrangler 的 `--secrets-file .env.production`，在上传代码时同步该文件中的变量为 Worker Secrets。仅修改本地文件或单独运行 `wrangler deploy` 不会更新已有的远端 Secrets。
 
 当前源码未配置 building.pub 的正式云资源；以下为待执行步骤，不代表已部署。先登录 Wrangler，创建 building.pub 的 D1：
 
@@ -111,9 +126,9 @@ pnpm exec wrangler login
 pnpm exec wrangler d1 create building-pub-db
 ```
 
-部署前编辑 `wrangler.jsonc`：将 Worker name 从 `nuxt-saas-starter` 改为 `building-pub`，D1 database_name 从 `nuxt-saas-starter-db` 改为 `building-pub-db`，database_id 填入实际创建结果；将 `APP_ENVIRONMENT` 改为 `production`、`APP_URL` 与 `NUXT_PUBLIC_SITE_URL` 设为 `https://building.pub`，添加 `NUXT_PUBLIC_SITE_NAME=building.pub` 及站点描述。按需绑定 building.pub 自定义域名 routes 并配置支付开关。GA ID 当前由插件固定，不通过 Worker vars 配置。
+部署前编辑 `wrangler.jsonc`：将 Worker name 从 `nuxt-saas-starter` 改为 `building-pub`，D1 database_name 从 `nuxt-saas-starter-db` 改为 `building-pub-db`，database_id 填入实际创建结果；将 `APP_ENVIRONMENT` 改为 `production`、`APP_URL` 设为 `https://building.pub`。站点名称、描述和 SEO 正式网址在 `app/config/seo.ts` 中维护。按需绑定 building.pub 自定义域名 routes 并配置支付开关。GA ID 当前由插件固定，不通过 Worker vars 配置。
 
-生产 secrets 使用 Wrangler 独立设置（不要提交到源码）：
+`pnpm deploy` 会同步 `.env.production` 中的 Secrets。若需单独更新某项 Secret，也可使用 Wrangler（不要提交密钥到源码）：
 
 ```sh
 pnpm exec wrangler secret put NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY
@@ -133,7 +148,7 @@ pnpm deploy:check
 pnpm deploy
 ```
 
-`deploy` 包含占位 D1 ID、生产 origin 和 Clerk 构建配置检查。`deploy:check` 仅构建和 dry-run 打包，不验证远端 secrets、Clerk 登录或真实支付。生产部署不会自动上传本地环境文件。
+`deploy` 包含占位 D1 ID、生产 origin 和 Clerk 构建配置检查，并通过 `--secrets-file .env.production` 同步运行时 Secrets。该文件中所有变量都会成为 Worker Secrets，包括公开配置；文件本身不会作为静态资源发布，文件中未列出的既有 Secrets 会被保留。`deploy:check` 仅构建和 dry-run 打包，不验证远端 Secrets、Clerk 登录或真实支付。
 
 ## 验证和开发
 
@@ -146,7 +161,7 @@ pnpm db:check
 pnpm preview:worker
 ```
 
-`db:deploy-local` / `db:seed-local` 只修改本地模拟 D1；无 `local` 的对应命令操作你配置的远端 D1。Worker 预览默认端口 8787，测试支付时将 `.dev.vars` 中的 APP_URL 改成实际访问 origin。
+`db:deploy-local` / `db:seed-local` 只修改本地模拟 D1；无 `local` 的对应命令操作你配置的远端 D1。Worker 预览默认端口 8787，预览时将 `.env.production` 中的 APP_URL 改成实际访问 origin；正式部署前恢复正式地址。
 
 核心文件：`shared/billing-catalog.ts`（商品）、`server/utils/zBilling`（支付核心）、`server/api/webhooks/creem.post.ts`（到账/退款）、`server/database/schema/index.ts`（数据库）、`app/plugins/analytics.client.ts`（GA）、`nuxt.config.ts` / `wrangler.jsonc`（运行配置）。
 

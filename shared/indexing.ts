@@ -1,9 +1,16 @@
 export const INDEXABLE_PATHS = ['/', '/our-vision', '/directory', '/builders', '/submit'] as const
 
 const INDEXABLE_PATH_SET: ReadonlySet<string> = new Set(INDEXABLE_PATHS)
+const INDEXABLE_PREFIXES = ['/builder/', '/product/', '/products/'] as const
 
 export function isIndexablePath(path: string, hasQuery = false): boolean {
-  return !hasQuery && INDEXABLE_PATH_SET.has(path)
+  if (hasQuery) return false
+  if (INDEXABLE_PATH_SET.has(path)) return true
+  return INDEXABLE_PREFIXES.some((prefix) => {
+    if (!path.startsWith(prefix)) return false
+    const slug = path.slice(prefix.length)
+    return slug.length > 0 && !slug.includes('/')
+  })
 }
 
 function absoluteUrl(siteUrl: string, path: string): string {
@@ -20,7 +27,10 @@ function xmlEscape(value: string): string {
 }
 
 export function renderRobotsTxt(siteUrl: string): string {
-  const allows = INDEXABLE_PATHS.map(path => path === '/' ? 'Allow: /$' : `Allow: ${path}$`)
+  const allows = [
+    ...INDEXABLE_PATHS.map(path => path === '/' ? 'Allow: /$' : `Allow: ${path}$`),
+    ...INDEXABLE_PREFIXES.map(prefix => `Allow: ${prefix}`),
+  ]
   return [
     'User-agent: *',
     ...allows,

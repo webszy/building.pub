@@ -10,8 +10,7 @@ export function collectDeploymentIssues(config, env = process.env) {
     const origin = new URL(config.vars.APP_URL)
     if (origin.protocol !== 'https:' || origin.origin !== config.vars.APP_URL || origin.hostname === 'example.com') throw new Error()
   } catch { issues.push('Set APP_URL to your real HTTPS origin without a trailing slash or path.') }
-  if (!env.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY || !env.NUXT_CLERK_SECRET_KEY) issues.push('Set both Clerk keys in the build environment/.env, and separately in Worker secrets.')
-  if (config.vars.NUXT_PUBLIC_SITE_URL !== config.vars.APP_URL) issues.push('NUXT_PUBLIC_SITE_URL must match APP_URL.')
+  if (!env.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY || !env.NUXT_CLERK_SECRET_KEY) issues.push('Set NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY and NUXT_CLERK_SECRET_KEY in .env.production. pnpm deploy synchronizes this file to Worker Secrets.')
   const limiter = Array.isArray(config.ratelimits)
     ? config.ratelimits.find(item => item && item.name === 'METADATA_RATE_LIMITER')
     : undefined

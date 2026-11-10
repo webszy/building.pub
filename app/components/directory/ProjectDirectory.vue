@@ -205,10 +205,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
 })
 
-useSeoMeta({
-  title: 'Project Directory',
-  description: 'Find projects, tools, and the people behind them.',
-})
 </script>
 
 <template>
@@ -338,7 +334,7 @@ useSeoMeta({
                     </div>
                     <div class="flex min-w-0 flex-col pr-2">
                       <div class="flex items-center gap-2">
-                        <a class="truncate font-stitch-headline text-sm font-bold text-stitch-on-surface transition-colors group-hover:text-stitch-primary-container" :href="project.websiteUrl" target="_blank" rel="noopener noreferrer">{{ project.name }}</a>
+                        <NuxtLink class="truncate font-stitch-headline text-sm font-bold text-stitch-on-surface transition-colors group-hover:text-stitch-primary-container" :to="`/products/${project.slug}`">{{ project.name }}</NuxtLink>
                         <span v-if="project.kind" class="rounded bg-zinc-100 px-1.5 py-px text-[10px] font-semibold text-zinc-600 uppercase">{{ project.kind }}</span>
                         <span v-if="project.isOpenSource" class="rounded bg-zinc-100 px-1.5 py-px text-[10px] font-semibold text-zinc-600">Open source</span>
                       </div>

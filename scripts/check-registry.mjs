@@ -2,6 +2,24 @@ import { readFileSync, existsSync, realpathSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse, compileScript } from 'vue/compiler-sfc'
+import { createRequire } from 'node:module'
+
+const { pascalCase, splitByCase } = createRequire(import.meta.resolve('nuxt'))('scule')
+
+// Match the installed Nuxt naming rule: submit/SubmitProcess.vue and
+// submit/submit_begin.vue resolve to SubmitProcess and SubmitBegin.
+function autoImportName(relativePath) {
+  const parts = relativePath.replace(/\.vue$/, '').replace(/\.client$/, '').split(path.sep)
+  const fileParts = splitByCase(parts.pop())
+  const prefixParts = parts.flatMap(part => splitByCase(part))
+  const fileName = fileParts.join('/').toLowerCase()
+  let prefixLength = prefixParts.length
+  for (let index = prefixParts.length - 1; index >= 0; index--) {
+    const suffix = prefixParts.slice(index).join('/').toLowerCase()
+    if (fileName === suffix || fileName.startsWith(`${suffix}/`)) prefixLength = index
+  }
+  return pascalCase([...prefixParts.slice(0, prefixLength), ...fileParts].join('-'))
+}
 
 const defaultRoot = fileURLToPath(new URL('../', import.meta.url))
 const allowedStates = new Set(['ready', 'loading', 'empty', 'error'])
@@ -63,7 +81,7 @@ export function validateRegistry(root = defaultRoot) {
     const source = checkedFile(root, entry.source, '.vue')
     if (sources.has(source)) throw new Error(`Duplicate source: ${entry.source}`)
     sources.add(source)
-    const expectedName = path.relative(path.join(root, 'app/components'), source).replace(/\.vue$/, '').split(path.sep).map(part => part.replace(/\.client$/, '')).map(part => part[0].toUpperCase() + part.slice(1)).join('')
+    const expectedName = autoImportName(path.relative(path.join(root, 'app/components'), source))
     if (entry.name !== expectedName) throw new Error(`Auto-import name mismatch: ${entry.name}; expected ${expectedName}`)
     const documentation = checkedFile(root, entry.docs, '.md')
     const docs = readFileSync(documentation, 'utf8')

@@ -1,16 +1,48 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { projectCategories, projectStages, PROJECT_NAME_MAX, PROJECT_TAGLINE_MAX, PROJECT_DESCRIPTION_MAX } from '~~/shared/projects'
+import { parseHttpUrl, SUBMISSION_URL_MAX, type SubmissionDraft, type SubmissionDraftErrors } from '~~/shared/submissions'
+import type { ExtractionStatus } from '~/utils/submit-session'
+
+const props = defineProps<{
+  draft: SubmissionDraft
+  errors: SubmissionDraftErrors
+  extractionStatus: ExtractionStatus
+  extractionError: string
+  extractionNotice: string
+  submitting: boolean
+  submissionError: string
+}>()
+const emit = defineEmits<{
+  update: [field: keyof SubmissionDraft, value: string]
+  back: []
+  retry: []
+  submit: []
+}>()
+const logoFailed = ref(false)
+const previewFailed = ref(false)
+const logoSource = computed(() => parseHttpUrl(props.draft.logoUrl))
+const previewSource = computed(() => parseHttpUrl(props.draft.previewImageUrl))
+watch(logoSource, () => { logoFailed.value = false })
+watch(previewSource, () => { previewFailed.value = false })
+const inputUi = { base: 'rounded-lg bg-white text-stitch-on-surface ring-stitch-border-subtle' }
+</script>
+
 <template>
   <div class="mx-auto flex w-full min-w-0 max-w-4xl flex-col items-center py-10">
     <div class="mb-4 flex w-full max-w-[720px] items-center justify-between gap-3">
-      <NuxtLink
-        to="/directory"
+      <button
+        type="button"
+        :disabled="submitting"
         class="inline-flex items-center gap-1 text-stitch-label-md font-semibold text-stitch-text-muted transition-colors hover:text-stitch-on-surface"
+        @click="emit('back')"
       >
         <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
-        Back to Directory
-      </NuxtLink>
+        Back
+      </button>
       <div class="inline-flex items-center gap-1 rounded-full bg-[#eae7eb] px-2.5 py-1 text-stitch-label-sm font-medium text-[#584237]">
-        <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-stitch-primary-container" />
-        Step 1 of 2: Inspection
+        <span class="h-1.5 w-1.5 rounded-full bg-stitch-primary-container" />
+        Step 2 of 3: Review Details
       </div>
     </div>
 
@@ -45,187 +77,76 @@
         </div>
       </div>
 
-      <div class="mb-6 w-full">
-        <div class="flex flex-col items-stretch gap-2 md:flex-row">
-          <div class="relative min-w-0 flex-1">
-            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-stitch-text-muted">
-              <span class="material-symbols-outlined text-[20px] text-stitch-primary-container" aria-hidden="true">link</span>
-            </div>
-            <input
-              aria-label="Target Project URL"
-              class="h-11 w-full cursor-not-allowed rounded-lg bg-stitch-surface-container-low pr-24 pl-11 text-[14px] leading-[22px] text-stitch-on-surface opacity-90 shadow-inner select-none"
-              disabled
-              type="url"
-              value="https://hypergrep.dev"
-            >
-            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-              <span class="rounded bg-[#e4e1e6] px-2 py-0.5 text-stitch-label-sm font-medium text-[#584237]">LOCK</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            class="inline-flex h-11 min-w-[140px] cursor-wait items-center justify-center gap-2 rounded-lg bg-stitch-inverse-surface px-6 text-stitch-label-md font-semibold text-stitch-inverse-on-surface shadow-sm"
-            disabled
-          >
-            <svg class="h-4 w-4 animate-spin text-stitch-primary-container" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-              <path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" fill="currentColor" />
-            </svg>
-            <span class="tracking-wide">Fetching...</span>
-          </button>
-        </div>
+      <div class="mb-6 space-y-3 rounded-xl bg-stitch-surface-container-low/70 p-4" aria-live="polite">
+        <p v-if="extractionStatus === 'loading'" role="status" class="text-stitch-body-sm text-stitch-text-muted">
+          Fetching website metadata… Your edits will be kept.
+        </p>
+        <p v-else-if="extractionError" role="alert" class="text-stitch-body-sm text-[#410002]">{{ extractionError }}</p>
+        <p v-else class="text-stitch-body-sm text-stitch-text-muted">{{ extractionNotice }}</p>
+        <UButton color="neutral" variant="outline" :disabled="submitting || extractionStatus === 'loading'" @click="emit('retry')">
+          Retry Extraction
+        </UButton>
       </div>
 
-      <div class="relative w-full overflow-hidden rounded-xl bg-stitch-surface-container-low/70 p-6">
-        <div class="pointer-events-none absolute -top-8 -right-8 h-44 w-44 rounded-full bg-stitch-primary-container/5 blur-2xl" />
-        <div class="pointer-events-none absolute -bottom-6 -left-6 h-36 w-36 rounded-full bg-[#645efb]/5 blur-xl" />
+      <form class="space-y-6" novalidate @submit.prevent="emit('submit')">
+        <fieldset :disabled="submitting" :aria-busy="submitting" class="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
+          <legend class="sr-only">Project details</legend>
+          <UFormField label="Website URL" name="projectUrl" required :error="errors.projectUrl" class="md:col-span-2" help="Your entered website address is kept, including when extraction follows a redirect.">
+            <UInput :model-value="draft.projectUrl" type="url" :maxlength="SUBMISSION_URL_MAX" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'projectUrl', String($event ?? ''))" />
+          </UFormField>
+          <UFormField label="Project Name" name="name" required :error="errors.name" :hint="`${draft.name.length}/${PROJECT_NAME_MAX}`" class="md:col-span-2">
+            <UInput :model-value="draft.name" :maxlength="PROJECT_NAME_MAX" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'name', String($event ?? ''))" />
+          </UFormField>
+          <UFormField label="Tagline" name="tagline" :error="errors.tagline" :hint="`${draft.tagline.length}/${PROJECT_TAGLINE_MAX}`" class="md:col-span-2">
+            <UInput :model-value="draft.tagline" :maxlength="PROJECT_TAGLINE_MAX" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'tagline', String($event ?? ''))" />
+          </UFormField>
+          <UFormField label="Description" name="description" :error="errors.description" :hint="`${draft.description.length}/${PROJECT_DESCRIPTION_MAX}`" class="md:col-span-2">
+            <UTextarea :model-value="draft.description" :maxlength="PROJECT_DESCRIPTION_MAX" :disabled="submitting" :rows="5" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'description', String($event ?? ''))" />
+          </UFormField>
+          <UFormField label="Logo URL" name="logoUrl" :error="errors.logoUrl" help="Optional remote image URL.">
+            <UInput :model-value="draft.logoUrl" type="url" :maxlength="SUBMISSION_URL_MAX" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'logoUrl', String($event ?? ''))" />
+          </UFormField>
+          <UFormField label="Preview Image URL" name="previewImageUrl" :error="errors.previewImageUrl" help="Optional remote image URL.">
+            <UInput :model-value="draft.previewImageUrl" type="url" :maxlength="SUBMISSION_URL_MAX" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'previewImageUrl', String($event ?? ''))" />
+          </UFormField>
+          <UFormField label="Category" name="category" required :error="errors.category">
+            <USelect :model-value="draft.category || undefined" :items="[...projectCategories]" placeholder="Choose a category" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'category', String($event ?? ''))" />
+          </UFormField>
+          <UFormField label="Stage" name="stage" required :error="errors.stage">
+            <USelect :model-value="draft.stage || undefined" :items="[...projectStages]" placeholder="Choose a stage" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'stage', String($event ?? ''))" />
+          </UFormField>
+        </fieldset>
 
-        <div class="relative z-10 flex flex-col gap-4">
-          <div class="flex items-center justify-between gap-4 pb-2">
-            <div class="flex min-w-0 items-center gap-4">
-              <div class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-stitch-surface-card text-stitch-primary-container shadow-sm">
-                <span class="absolute h-full w-full animate-ping rounded-xl bg-stitch-primary-container/20" />
-                <span class="material-symbols-outlined submit-process-icon-22 relative z-10 animate-spin [animation-duration:4s]" aria-hidden="true">radar</span>
-              </div>
+        <section class="overflow-hidden rounded-xl bg-stitch-surface-container-low/70 p-4" aria-label="Project preview">
+          <p class="mb-3 text-stitch-label-sm tracking-wider text-stitch-text-muted uppercase">Project Preview</p>
+          <div class="overflow-hidden rounded-lg bg-stitch-surface-card shadow-sm">
+            <img v-if="previewSource && !previewFailed" :key="previewSource" :src="previewSource" alt="Project preview image" class="aspect-video w-full object-cover" referrerpolicy="no-referrer" @error="previewFailed = true">
+            <div v-else class="flex aspect-video items-center justify-center bg-stitch-surface-container text-stitch-text-muted">
+              <span class="material-symbols-outlined text-[36px]" aria-hidden="true">image</span>
+              <span class="sr-only">No preview image available</span>
+            </div>
+            <div class="flex min-w-0 items-start gap-3 p-4">
+              <img v-if="logoSource && !logoFailed" :key="logoSource" :src="logoSource" alt="Project logo" class="h-10 w-10 shrink-0 rounded-lg object-cover" referrerpolicy="no-referrer" @error="logoFailed = true">
+              <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#ffdbca] text-stitch-primary-container" aria-label="Logo unavailable">{{ draft.name.trim().charAt(0) || '?' }}</span>
               <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="font-stitch-headline text-stitch-headline-sm font-semibold text-stitch-on-surface">
-                    Fetching project information...
-                  </h2>
-                  <span class="inline-flex animate-pulse items-center rounded-full bg-[#ffdbca] px-2 py-0.5 text-stitch-label-sm font-semibold text-[#341100]">
-                    Live Crawl
-                  </span>
-                </div>
-                <p class="mt-0.5 text-stitch-body-sm text-stitch-text-muted">
-                  Reading DOM tags, JSON-LD schema, and Open Graph protocol data.
-                </p>
+                <h2 class="break-words font-stitch-headline text-stitch-headline-sm text-stitch-on-surface">{{ draft.name || 'Project name' }}</h2>
+                <p class="mt-1 break-words text-stitch-body-sm text-stitch-text-muted">{{ draft.tagline || 'Your project tagline' }}</p>
+                <p class="mt-2 text-stitch-label-sm text-stitch-text-muted">{{ draft.category || 'Choose a category' }} · {{ draft.stage || 'Choose a stage' }}</p>
               </div>
-            </div>
-            <div class="hidden shrink-0 flex-col items-end sm:flex">
-              <span class="text-stitch-label-md font-semibold tracking-wider text-stitch-on-surface">64%</span>
-              <span class="text-stitch-label-sm font-medium text-stitch-text-muted">Estimated: 1.2s</span>
             </div>
           </div>
+        </section>
 
-          <div
-            class="h-1.5 w-full overflow-hidden rounded-full bg-[#eae7eb]"
-            role="progressbar"
-            aria-valuenow="64"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-label="Extraction progress"
-          >
-            <div class="h-full w-[64%] rounded-full bg-stitch-primary-container" />
-          </div>
-
-          <div class="mt-1 flex flex-col gap-1">
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-stitch-surface-card px-4 py-2.5 shadow-sm">
-              <div class="flex min-w-0 items-center gap-4">
-                <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stitch-accent-warm-deep/10 text-stitch-accent-warm-deep">
-                  <span class="material-symbols-outlined text-[16px] font-bold" aria-hidden="true">check</span>
-                </div>
-                <span class="text-[14px] leading-[22px] text-stitch-on-surface">
-                  Connecting to <span class="font-medium">hypergrep.dev</span>...
-                </span>
-              </div>
-              <div class="flex items-center gap-1.5 text-stitch-label-sm font-medium text-stitch-accent-warm-deep">
-                <span>DNS 200 OK</span>
-                <span class="material-symbols-outlined submit-process-icon-14" aria-hidden="true">done_all</span>
-              </div>
-            </div>
-
-            <div class="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-lg bg-stitch-surface-card px-4 py-2.5 shadow-sm">
-              <div class="absolute top-0 bottom-0 left-0 w-1 bg-stitch-primary-container" />
-              <div class="flex min-w-0 items-center gap-4 pl-1">
-                <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ffdbca] text-[#341100]">
-                  <span class="material-symbols-outlined animate-spin text-[16px]" aria-hidden="true">sync</span>
-                </div>
-                <div class="flex min-w-0 flex-col">
-                  <span class="text-[14px] leading-[22px] font-medium text-stitch-on-surface">
-                    Extracting Open Graph image &amp; favicon...
-                  </span>
-                  <span class="text-stitch-label-sm font-medium text-stitch-text-muted">
-                    Found og:image: <span class="break-all text-[#584237]">https://hypergrep.dev/og.png</span>
-                  </span>
-                </div>
-              </div>
-              <div class="flex items-center gap-1 text-stitch-label-sm font-medium text-stitch-primary-container">
-                <span class="inline-block h-2 w-2 animate-pulse rounded-full bg-stitch-primary-container" />
-                In progress
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-stitch-surface-card/60 px-4 py-2.5 text-stitch-text-muted">
-              <div class="flex min-w-0 items-center gap-4">
-                <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#eae7eb] text-stitch-text-muted">
-                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">hourglass_empty</span>
-                </div>
-                <span class="text-[14px] leading-[22px]">
-                  Parsing title and project summary...
-                </span>
-              </div>
-              <span class="text-stitch-label-sm font-medium">Queued</span>
-            </div>
-          </div>
-
-          <div class="mt-1 flex items-center justify-between gap-3 pt-2">
-            <div class="flex min-w-0 items-center gap-1 text-stitch-body-sm text-stitch-text-muted">
-              <span class="material-symbols-outlined shrink-0 text-[16px]" aria-hidden="true">info</span>
-              <span>Crawling takes 2-4 seconds on average</span>
-            </div>
-            <button
-              type="button"
-              class="inline-flex shrink-0 items-center gap-1 rounded-lg px-4 py-1.5 text-stitch-label-md font-semibold text-[#584237] transition-colors hover:bg-[#eae7eb] hover:text-stitch-on-surface"
-            >
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
-              Cancel
-            </button>
-          </div>
+        <p v-if="errors.form" role="alert" class="text-stitch-body-sm text-[#410002]">{{ errors.form }}</p>
+        <p v-if="submissionError" role="alert" class="rounded-lg bg-[#ffdad6] p-3 text-stitch-body-sm text-[#410002]">{{ submissionError }}</p>
+        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <UButton color="neutral" variant="outline" size="lg" :disabled="submitting" @click="emit('back')">Back</UButton>
+          <UButton type="submit" size="lg" :loading="submitting" :disabled="extractionStatus === 'loading'" class="justify-center bg-stitch-primary-container text-white hover:bg-stitch-primary-container/90">
+            {{ submitting ? 'Submitting…' : 'Submit for Review' }}
+          </UButton>
         </div>
-      </div>
-
-      <p class="mt-6 text-center text-stitch-body-sm text-stitch-text-muted">
-        Need to add details manually instead?
-        <button type="button" class="inline-flex items-center gap-0.5 text-stitch-label-md font-semibold text-stitch-primary-container hover:underline">
-          Skip automated extraction
-          <span class="material-symbols-outlined submit-process-icon-14" aria-hidden="true">arrow_forward</span>
-        </button>
-      </p>
-    </div>
-
-    <div class="mt-6 grid w-full max-w-[720px] grid-cols-1 gap-4 md:grid-cols-2">
-      <div class="flex items-start gap-2 rounded-xl bg-stitch-surface-card p-4 shadow-sm">
-        <div class="shrink-0 rounded-lg bg-stitch-surface-container p-2 text-[#584237]">
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">psychology</span>
-        </div>
-        <div class="min-w-0">
-          <h4 class="text-stitch-label-md font-semibold text-stitch-on-surface">Auto-tagging Enabled</h4>
-          <p class="mt-0.5 text-stitch-body-sm text-stitch-text-muted">
-            Our pipeline suggests primary stacks (Next.js, Rust, Tailwind) directly from the site headers.
-          </p>
-        </div>
-      </div>
-      <div class="flex items-start gap-2 rounded-xl bg-stitch-surface-card p-4 shadow-sm">
-        <div class="shrink-0 rounded-lg bg-stitch-surface-container p-2 text-[#584237]">
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">format_image_left</span>
-        </div>
-        <div class="min-w-0">
-          <h4 class="text-stitch-label-md font-semibold text-stitch-on-surface">No Spam Guarantee</h4>
-          <p class="mt-0.5 text-stitch-body-sm text-stitch-text-muted">
-            Every submission is quality checked by an editor before publication to the global feed.
-          </p>
-        </div>
-      </div>
+        <p class="text-center text-stitch-body-sm text-stitch-text-muted">Your final details will be saved for human review. Only approved projects appear in the public directory.</p>
+      </form>
     </div>
   </div>
 </template>
-
-<style scoped>
-.material-symbols-outlined.submit-process-icon-14 {
-  font-size: 14px;
-}
-
-.material-symbols-outlined.submit-process-icon-22 {
-  font-size: 22px;
-}
-</style>

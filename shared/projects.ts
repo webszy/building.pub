@@ -20,9 +20,15 @@ export type ProjectKind = (typeof projectKinds)[number]
 export type ProjectSort = (typeof projectSorts)[number]
 export type SubmissionStatus = (typeof submissionStatuses)[number]
 
+/** Ownership verification is independent of publication, stage and builder links. */
+export type ClaimStatus = 'claimed' | 'unclaimed'
+
 export const PROJECT_PAGE_SIZE_DEFAULT = 12
 export const PROJECT_PAGE_SIZE_MAX = 50
 export const PROJECT_SEARCH_MAX = 80
+export const PROJECT_NAME_MAX = 80
+export const PROJECT_TAGLINE_MAX = 140
+export const PROJECT_DESCRIPTION_MAX = 2000
 
 const TRACKING_QUERY_KEYS = new Set([
   'fbclid',
@@ -63,6 +69,8 @@ export interface ProjectPublic {
   stage: ProjectStage
   isOpenSource: boolean
   publishedAt: string
+  /** Server-authoritative; defaults to unclaimed until verified claims are persisted. */
+  claimStatus: ClaimStatus
   builders: ProjectBuilderPublic[]
 }
 
@@ -84,6 +92,10 @@ export interface ProjectListData {
 
 export type ProjectListResponse =
   | { success: true, data: ProjectListData }
+  | { success: false, data: null, code: string }
+
+export type ProjectDetailResponse =
+  | { success: true, data: ProjectPublic }
   | { success: false, data: null, code: string }
 
 export interface ProjectListQuery {

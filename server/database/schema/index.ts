@@ -941,6 +941,14 @@ export const submissions = sqliteTable(
     id: text('id').primaryKey(),
     url: text('url').notNull(),
     normalizedUrl: text('normalized_url').notNull(),
+    // Nullable for URL-only submissions created before the structured form.
+    name: text('name'),
+    tagline: text('tagline'),
+    description: text('description'),
+    logoUrl: text('logo_url'),
+    previewImageUrl: text('preview_image_url'),
+    category: text('category', { enum: projectCategories }),
+    stage: text('stage', { enum: projectStages }),
     status: text('status', {
       enum: submissionStatuses,
     }).notNull(),

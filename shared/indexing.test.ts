@@ -12,6 +12,9 @@ test('robots.txt allows only the five public paths and points at the sitemap', (
     'Allow: /directory$',
     'Allow: /builders$',
     'Allow: /submit$',
+    'Allow: /builder/',
+    'Allow: /product/',
+    'Allow: /products/',
     'Disallow: /',
     '',
     'Sitemap: https://building.pub/sitemap.xml',
@@ -42,12 +45,12 @@ test('sitemap.xml lists only the five public urls', () => {
   assert.equal(xml.includes('/admin'), false)
 })
 
-test('only the five exact paths without a query are indexable', () => {
-  for (const path of INDEXABLE_PATHS) {
+test('public pages and detail paths are indexable only without a query', () => {
+  for (const path of [...INDEXABLE_PATHS, '/builder/ada', '/product/tool', '/products/tool']) {
     assert.equal(isIndexablePath(path), true)
     assert.equal(isIndexablePath(path, true), false)
   }
-  for (const path of ['/login', '/pricing', '/privacy', '/terms', '/refund-policy', '/admin/projects', '/admin/submissions', '/our-vision/', '/builders/', '/directory/']) {
+  for (const path of ['/login', '/pricing', '/privacy', '/terms', '/refund-policy', '/admin/projects', '/admin/submissions', '/our-vision/', '/builders/', '/directory/', '/builder', '/builder/', '/product', '/product/', '/products', '/products/', '/product/tool/extra']) {
     assert.equal(isIndexablePath(path), false)
   }
 })

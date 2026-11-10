@@ -10,7 +10,7 @@
 ## AI 开发 UI 前必须先检索
 
 1. 阅读 `registry/components.json` 和 `docs/design-system/README.md`，按 name、purpose、keywords 查找现有组件；再阅读对应 docs 和源码。
-2. 复用公开领域入口 AuthActions、AuthLoginPanel、AuthLoginModal、BillingPlans、BillingCheckoutButton、BillingPaymentStatus、BillingAccount。Registry 中标记 internal 的 Clerk 实现由这些入口调用，不复制登录或支付流程。
+2. 复用公开领域入口 AuthActions、AuthLoginPanel、AuthLoginModal、BillingPlans、BillingCheckoutButton、BillingPaymentStatus。Registry 中标记 internal 的 Clerk 实现由这些入口调用，不复制登录或支付流程。
 3. 优先直接使用 Nuxt UI 原生组件。按钮、卡片、表单、弹窗、Table、Hero 和 CTA 不需要无意义的转发封装；以实际安装的 `@nuxt/ui` 类型与源码核实 API。
 4. 通用组合组件放在 `app/components/ui/`，Marketing 组合组件放在 `app/components/marketing/`。遵守 Nuxt 目录前缀命名，公开 Props/Slots 和适用状态必须有文档、Registry 和本地示例。
 5. 颜色与默认样式修改 `app/app.config.ts`，圆角等语义 token 修改 `app/assets/css/main.css`；不添加全局 `.card`、`.container`、`.error` 或无作用域的排版规则。

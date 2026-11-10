@@ -61,6 +61,70 @@ async function publishedCatalog(database: Database): Promise<PublishedCatalogSta
   }
 }
 
+async function loadProjectBuilders(database: Database, projectIds: string[]) {
+  const buildersByProject = new Map<string, ProjectBuilderPublic[]>()
+  if (projectIds.length === 0) return buildersByProject
+
+  const links = await database
+    .select({
+      projectId: projectBuilders.projectId,
+      id: builders.id,
+      slug: builders.slug,
+      name: builders.name,
+      avatarUrl: builders.avatarUrl,
+    })
+    .from(projectBuilders)
+    .innerJoin(builders, eq(builders.id, projectBuilders.builderId))
+    .where(inArray(projectBuilders.projectId, projectIds))
+    .orderBy(asc(builders.name), asc(builders.id))
+  for (const link of links) {
+    const list = buildersByProject.get(link.projectId) ?? []
+    list.push({
+      id: link.id,
+      slug: link.slug,
+      name: link.name,
+      avatarUrl: link.avatarUrl,
+    })
+    buildersByProject.set(link.projectId, list)
+  }
+  return buildersByProject
+}
+
+function publicProject(row: typeof projects.$inferSelect, projectBuilders: ProjectBuilderPublic[]): ProjectPublic {
+  if (!row.publishedAt) throw new Error('UNPUBLISHED_PROJECT_IN_PUBLIC_RESPONSE')
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    websiteUrl: row.websiteUrl,
+    tagline: row.tagline,
+    description: row.description,
+    logoUrl: row.logoUrl,
+    previewImageUrl: row.previewImageUrl,
+    category: asCategory(row.category),
+    kind: asKind(row.kind),
+    stage: asStage(row.stage),
+    isOpenSource: row.isOpenSource,
+    publishedAt: row.publishedAt.toISOString(),
+    // There is no persisted ownership verification yet. Associations and
+    // approval only establish directory data, never a verified claim.
+    claimStatus: 'unclaimed',
+    builders: projectBuilders,
+  }
+}
+
+export async function getPublishedProjectBySlug(database: Database, slug: string): Promise<ProjectPublic | null> {
+  const [row] = await database
+    .select()
+    .from(projects)
+    .where(and(eq(projects.slug, slug), isNotNull(projects.publishedAt)))
+    .limit(1)
+  if (!row) return null
+
+  const buildersByProject = await loadProjectBuilders(database, [row.id])
+  return publicProject(row, buildersByProject.get(row.id) ?? [])
+}
+
 export async function listPublishedProjects(database: Database, query: ProjectListQuery): Promise<ProjectListData> {
   const conditions: SQL[] = [isNotNull(projects.publishedAt)]
   if (query.category) conditions.push(eq(projects.category, query.category))
@@ -89,53 +153,10 @@ export async function listPublishedProjects(database: Database, query: ProjectLi
   ])
   const total = Number(totalRows[0]?.total ?? 0)
 
-  const buildersByProject = new Map<string, ProjectBuilderPublic[]>()
-  const projectIds = rows.map(row => row.id)
-  if (projectIds.length > 0) {
-    const links = await database
-      .select({
-        projectId: projectBuilders.projectId,
-        id: builders.id,
-        slug: builders.slug,
-        name: builders.name,
-        avatarUrl: builders.avatarUrl,
-      })
-      .from(projectBuilders)
-      .innerJoin(builders, eq(builders.id, projectBuilders.builderId))
-      .where(inArray(projectBuilders.projectId, projectIds))
-      .orderBy(asc(builders.name), asc(builders.id))
-    for (const link of links) {
-      const list = buildersByProject.get(link.projectId) ?? []
-      list.push({
-        id: link.id,
-        slug: link.slug,
-        name: link.name,
-        avatarUrl: link.avatarUrl,
-      })
-      buildersByProject.set(link.projectId, list)
-    }
-  }
+  const buildersByProject = await loadProjectBuilders(database, rows.map(row => row.id))
 
   return {
-    projects: rows.map((row): ProjectPublic => {
-      if (!row.publishedAt) throw new Error('UNPUBLISHED_PROJECT_IN_PUBLIC_LIST')
-      return {
-        id: row.id,
-        slug: row.slug,
-        name: row.name,
-        websiteUrl: row.websiteUrl,
-        tagline: row.tagline,
-        description: row.description,
-        logoUrl: row.logoUrl,
-        previewImageUrl: row.previewImageUrl,
-        category: asCategory(row.category),
-        kind: asKind(row.kind),
-        stage: asStage(row.stage),
-        isOpenSource: row.isOpenSource,
-        publishedAt: row.publishedAt.toISOString(),
-        builders: buildersByProject.get(row.id) ?? [],
-      }
-    }),
+    projects: rows.map(row => publicProject(row, buildersByProject.get(row.id) ?? [])),
     page: query.page,
     pageSize: query.pageSize,
     total,

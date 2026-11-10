@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import type { ContentStatus } from '~/types/design-system'
+import type { SubmissionDraft } from '~~/shared/submissions'
+import { submissionDraftErrors } from '~~/shared/submissions'
+import { projectCategories, projectStages } from '~~/shared/projects'
 
 definePageMeta({ layout: false })
 useSeoMeta({ title: 'Design system — local development', robots: 'noindex, nofollow' })
@@ -10,6 +13,14 @@ const metrics = [{ id: 'sample', label: 'Example value', value: 0, description: 
 const details = [{ id: 'version', label: 'Nuxt UI', value: '4.10.0' }, { id: 'empty', label: 'Missing value', value: null }]
 const features = [{ id: 'reuse', title: 'Reuse existing UI', description: 'Compose Nuxt UI primitives with documented project recipes.', icon: 'i-lucide-blocks' }]
 const questions = [{ value: 'native', label: 'When should I use Nuxt UI directly?', content: 'For buttons, forms, modals, tables and other primitives. These recipes solve composition and content states.' }]
+const submitExampleStep = ref<'begin' | 'process' | 'done'>('begin')
+const submitExampleDraft = reactive<SubmissionDraft>({ projectUrl: 'https://example.com', name: 'Local fixture', tagline: 'A preview only', description: '', logoUrl: '', previewImageUrl: '', category: 'Developer Tools', stage: 'Building' })
+const submitExampleReceipt = { id: '11111111-2222-4333-8444-555555555555', status: 'pending' as const, submittedAt: '2026-11-07T00:00:00.000Z', name: 'Local fixture', projectUrl: 'https://example.com' }
+function updateSubmitExample(field: keyof SubmissionDraft, value: string) {
+  if (field === 'category') submitExampleDraft.category = projectCategories.find(item => item === value) ?? ''
+  else if (field === 'stage') submitExampleDraft.stage = projectStages.find(item => item === value) ?? ''
+  else submitExampleDraft[field] = value
+}
 </script>
 
 <template>
@@ -59,5 +70,14 @@ const questions = [{ value: 'native', label: 'When should I use Nuxt UI directly
     <MarketingFaqSection title="MarketingFaqSection" :items="questions" :status="status">
       <template #footer><p class="text-sm text-muted">Use the answer slot for rich, trusted content.</p></template>
     </MarketingFaqSection>
+    <section aria-label="Submit components" class="space-y-4">
+      <h2 class="text-xl font-semibold">Submit flow — fixture only, no requests or persistence</h2>
+      <div class="flex gap-2">
+        <UButton v-for="step in (['begin', 'process', 'done'] as const)" :key="step" variant="outline" @click="submitExampleStep = step">{{ step }}</UButton>
+      </div>
+      <SubmitBegin v-if="submitExampleStep === 'begin'" :project-url="submitExampleDraft.projectUrl" :extraction-status="status === 'loading' ? 'loading' : status === 'error' ? 'error' : 'idle'" :error="status === 'error' ? 'Fixture extraction error' : ''" @update-url="submitExampleDraft.projectUrl = $event" @extract="submitExampleStep = 'process'" @manual="submitExampleStep = 'process'" />
+      <SubmitProcess v-else-if="submitExampleStep === 'process'" :draft="submitExampleDraft" :errors="submissionDraftErrors(submitExampleDraft)" :extraction-status="status === 'loading' ? 'loading' : 'success'" :extraction-error="status === 'error' ? 'Fixture extraction error' : ''" extraction-notice="Local fixture; no website has been fetched." :submitting="false" :submission-error="status === 'error' ? 'Fixture submission error' : ''" @update="updateSubmitExample" @back="submitExampleStep = 'begin'" @submit="submitExampleStep = 'done'" />
+      <SubmitDone v-else :submission="submitExampleReceipt" @another="submitExampleStep = 'begin'" />
+    </section>
   </main>
 </template>

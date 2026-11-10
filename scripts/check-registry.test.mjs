@@ -19,7 +19,20 @@ function fixture(t) {
 }
 
 test('project registry covers all existing and new components', () => {
-  assert.equal(validateRegistry().components, 15)
+  assert.equal(validateRegistry().components, 17)
+})
+
+test('Nuxt repeated directory prefixes and underscore component names are recognized', (t) => {
+  for (const filename of ['UiFixture.vue', 'ui_fixture.vue']) {
+    const { root, registry, save } = fixture(t)
+    const original = path.join(root, 'app/components/ui/Fixture.vue')
+    const updated = path.join(root, 'app/components/ui', filename)
+    writeFileSync(updated, '<script setup lang="ts">defineProps<{ title: string }>()</script><template><p>{{ title }}</p></template>')
+    rmSync(original)
+    registry.components[0].source = `app/components/ui/${filename}`
+    save()
+    assert.equal(validateRegistry(root).components, 1)
+  }
 })
 
 test('missing source/documentation fails validation', (t) => {

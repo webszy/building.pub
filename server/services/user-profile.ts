@@ -1,7 +1,4 @@
 import type { users } from '../database/schema'
-import type {
-  PublicUserDto,
-} from '../types/api'
 
 export type LocalUser = typeof users.$inferSelect
 
@@ -239,23 +236,5 @@ export function mapClerkUserToProfile(
     avatarUrl,
     clerkCreatedAt: clerkMsToDate(clerkUser.createdAt),
     clerkUpdatedAt: clerkMsToDate(clerkUser.updatedAt),
-  }
-}
-
-export function toPublicUserDto(user: LocalUser): PublicUserDto {
-  return {
-    id: user.id,
-    email: user.primaryEmail,
-    emailVerified: user.emailVerified,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    displayName: user.displayName,
-    username: user.username,
-    avatarUrl: user.avatarUrl,
-    createdAt: user.createdAt.toISOString(),
-    lastSeenAt: user.lastSeenAt.toISOString(),
-    lastLoginAt: user.lastLoginAt
-      ? user.lastLoginAt.toISOString()
-      : null,
   }
 }

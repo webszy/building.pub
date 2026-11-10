@@ -4,17 +4,10 @@ import FeaturedBuilders from '~/components/home/FeaturedBuilders.vue'
 import HomeStats from '~/components/home/HomeStats.vue'
 import ProjectGrid from '~/components/home/ProjectGrid.vue'
 import HomeScrollIndicator from '~/components/home/HomeScrollIndicator.vue'
+import { usePageMeta } from '~/composables/usePageMeta'
+import { seo } from '~/config/seo'
 
-const config = useRuntimeConfig()
-
-useSeoMeta({
-  title: 'building.pub',
-  description: 'Discover independent projects, meet the people behind them, and explore what they’re building.',
-})
-useHead({
-  titleTemplate: () => 'building.pub',
-  link: [{ rel: 'canonical', href: new URL('/', config.public.siteUrl).href }],
-})
+usePageMeta(seo.pages.home)
 </script>
 
 <template>
