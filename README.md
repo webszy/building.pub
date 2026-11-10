@@ -8,7 +8,7 @@ building.pub 的 Web 项目，基于 Nuxt 4 + Clerk + Creem + GA4 + Cloudflare W
 - `/pricing` 通用定价；支付完成后回到 `/pricing?order=...`，从服务端轮询订单状态。
 - Clerk 会话鉴权、D1 本地用户同步、安全登录返回地址。Clerk 控制台中配置的 OAuth/邮箱登录方式由 Clerk 组件承载。
 - Creem 一次性购买、商品价格校验、幂等订单、HMAC webhook 验签、原子发放额度、退款按比例回收、争议记录。
-- GA4 已接入 `G-SNYP5DWY31`，首次页面就绪及 Nuxt 页面切换后上报 pageview；地址中的查询参数和 hash 不参与上报。
+- GA4 已接入 `G-23JP94MQ87`，首次页面就绪及 Nuxt 页面切换后上报 pageview；地址中的查询参数和 hash 不参与上报。
 - D1 + Drizzle 初始迁移、离线可展示的页面、Worker 本地预览及部署脚本。
 
 当前项目提供首页、登录、定价和支付基础能力；尚未实现 building.pub 的其他业务功能。
@@ -83,7 +83,7 @@ pnpm exec wrangler d1 execute DB --local --file /absolute/path/to/your-products.
 
 ## GA4 和站点信息
 
-GA4 ID `G-SNYP5DWY31` 直接写在 `app/plugins/analytics.client.ts`，不需要 `.env` 或 Worker vars。插件在首次页面就绪和 Nuxt 页面切换完成后发送一次 `page_view`，同一路径的查询参数或 hash 变化不重复计数。页面地址和引荐地址均去掉查询参数及 hash，标题取自更新后的页面；Google Signals 和广告个性化已关闭。
+GA4 ID `G-23JP94MQ87` 直接写在 `app/plugins/analytics.client.ts`，不需要 `.env` 或 Worker vars。插件在首次页面就绪和 Nuxt 页面切换完成后发送一次 `page_view`，同一路径的查询参数或 hash 变化不重复计数。页面地址和引荐地址均去掉查询参数及 hash，标题取自更新后的页面；Google Signals 和广告个性化已关闭。
 
 为避免与手动上报重复，在 GA4「管理 → 数据流 → Web 数据流 → 增强型衡量 → 页面浏览 → 显示高级设置」中关闭“基于浏览器历史事件的页面变化”。上线后可通过 GA4 实时报告检查访问。
 

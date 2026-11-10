@@ -10,7 +10,7 @@ function analyticsUrl(value: string) {
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
-  const measurementId = 'G-SNYP5DWY31'
+  const measurementId = 'G-23JP94MQ87'
   const target = window as AnalyticsWindow
   target.dataLayer ??= []
   target.gtag ??= function () {
