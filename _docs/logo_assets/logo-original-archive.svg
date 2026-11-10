@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="264" height="264" viewBox="0 0 264 264" role="img" aria-label="building.pub modular b logo with builder silhouette">
+<g id="symbol-modular-b">
+<g id="stem"><path d="M18 29 C18 18 25 11 35 11 C39 11 42 12 46 14 L98 40 C104 43 107 47 107 54 L107 73 C107 78 104 82 99 85 L26 126 C22 129 18 127 18 121 Z" fill="#1C2B30" /></g>
+<g id="building-block-left"><path d="M22 137 L101 92 C105 90 108 92 108 98 L108 187 C108 193 105 196 99 196 H27 C21 196 18 192 18 187 V145 C18 142 19 139 22 137 Z" fill="#00BD85" /></g>
+<g id="letter-b-bowl"><path d="M122 78 C122 74 124 72 130 72 H158 C217 72 252 115 252 168 C252 179 250 189 247 197 H189 C196 184 198 171 195 155 C191 135 173 126 151 126 H129 C124 126 122 123 122 118 Z" fill="#00BD85" /></g>
+<g id="building-block-base"><path d="M28 207 H99 C106 207 108 211 108 218 V245 C108 252 104 256 97 256 H40 C27 256 18 246 18 233 V217 C18 211 22 207 28 207 Z" fill="#1C2B30" /></g>
+<g id="building-block-bottom"><path d="M131 207 H196 V247 C196 253 193 256 187 256 H131 C125 256 121 253 121 247 V217 C121 211 125 207 131 207 Z" fill="#00BD85" /></g>
+<g id="building-block-bottom-triangle"><path d="M204 207 H247 C240 231 225 247 204 253 Z" fill="#00BD85" /></g>
+<g id="builder-head"><path d="M157 146 A10 10 0 1 1 157 166 A10 10 0 1 1 157 146 Z" fill="#1C2B30" /></g>
+<g id="builder-body"><path d="M131 192 C132 179 143 174 157 174 C171 174 182 181 183 192 C183 195 182 198 178 198 H135 C132 198 131 196 131 192 Z" fill="#1C2B30" /></g>
+</g>
+</svg>
