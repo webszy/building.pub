@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400">
+  <defs>
+    <linearGradient id="bg" x2=".6" y2="1">
+      <stop stop-color="#e6e8e8"/><stop offset="1" stop-color="#b6bec7"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.6" fill="#526579" opacity=".46"/>
+    </pattern>
+    <filter id="shadow"><feDropShadow dy="8" stdDeviation="10" flood-color="#293648" flood-opacity=".32"/></filter>
+    <g id="window" stroke="#111827" stroke-width="2">
+      <rect width="352" height="209" rx="12"/>
+      <path d="M0 36h352"/>
+      <g fill="#19202a"><circle cx="20" cy="19" r="3"/><circle cx="33" cy="19" r="3"/><circle cx="46" cy="19" r="3"/></g>
+    </g>
+  </defs>
+  <path d="M0 0h860v400H0z" fill="url(#bg)"/><path d="M0 0h860v400H0z" fill="url(#grid)"/>
+  <g font-family="Arial, sans-serif" fill="#171a20">
+    <path d="M66 156h72l-10 21H56Zm0-30h72l-10 21H56Zm0-30h72l-10 21H56Z" transform="translate(0 19)"/>
+    <text x="57" y="265" font-size="68" font-weight="bold" letter-spacing="-4">Tilt Preview</text>
+    <text x="60" y="320" font-family="Menlo, monospace" font-size="25">› tilt deploy <tspan fill="#2d63f6">▉</tspan></text>
+    <g transform="translate(443 179) skewY(-11)" filter="url(#shadow)">
+      <use href="#window" x="41" y="-71" fill="#3e67ff"/>
+      <use href="#window" x="21" y="-36" fill="#dfff59"/>
+      <use href="#window" fill="white"/>
+      <circle cx="176" cy="98" r="32" fill="#c1ff86"/>
+      <path d="m162 99 9 10 19-23" stroke="#132b23" stroke-width="5" stroke-linejoin="round" fill="none"/>
+      <text x="176" y="169" text-anchor="middle" font-size="25" font-weight="bold">Preview ready</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="810" height="380" viewBox="0 0 405 190" fill="none" font-family="Arial, sans-serif">
+  <defs>
+    <linearGradient id="back" x2=".8" y2="1">
+      <stop stop-color="#29223f"/><stop offset=".54" stop-color="#1b182d"/><stop offset="1" stop-color="#141322"/>
+    </linearGradient>
+    <radialGradient id="mist">
+      <stop stop-color="#7353ae" stop-opacity=".22"/><stop offset="1" stop-color="#8265b2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="frame" x2=".75" y2="1">
+      <stop stop-color="#534575"/><stop offset=".47" stop-color="#45395f"/><stop offset="1" stop-color="#675582"/>
+    </linearGradient>
+    <linearGradient id="panel" x2="1" y2=".8">
+      <stop stop-color="#2d2644"/><stop offset=".38" stop-color="#1a162a"/><stop offset="1" stop-color="#221e34"/>
+    </linearGradient>
+    <linearGradient id="toolbar" x2="1" y2="0">
+      <stop stop-color="#31294d"/><stop offset="1" stop-color="#211e35"/>
+    </linearGradient>
+    <linearGradient id="row" x2=".95" y2=".1">
+      <stop stop-color="#2a243e"/><stop offset="1" stop-color="#262038" stop-opacity=".25"/>
+    </linearGradient>
+    <linearGradient id="code" x2=".2" y2="1">
+      <stop stop-color="#40345b"/><stop offset="1" stop-color="#231d38"/>
+    </linearGradient>
+    <linearGradient id="badge" x2=".3" y2="1">
+      <stop stop-color="#a584ff"/><stop offset="1" stop-color="#7246e5"/>
+    </linearGradient>
+    <linearGradient id="trunk" gradientUnits="userSpaceOnUse" x1="57" y1="55" x2="57" y2="190">
+      <stop stop-color="#a068f1"/><stop offset=".5" stop-color="#d176ff"/><stop offset="1" stop-color="#fa9ccf"/>
+    </linearGradient>
+    <linearGradient id="branch" x2="1" y2=".8">
+      <stop stop-color="#c583fe"/><stop offset=".6" stop-color="#9069fa"/><stop offset="1" stop-color="#a6d5ed"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-40%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#080615" flood-opacity=".65"/>
+    </filter>
+    <filter id="drop" x="-50%" y="-50%" width="220%" height="240%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation=".9" flood-color="#060415" flood-opacity=".8"/>
+    </filter>
+    <g id="commit-row">
+      <rect width="210" height="27" rx="3.5" fill="url(#row)" stroke="#3b3253" stroke-width=".8"/>
+      <rect width="32" height="27" rx="3.5" fill="url(#code)"/>
+      <path d="M32 .5v26" stroke="#171323"/>
+    </g>
+  </defs>
+  <path fill="url(#back)" d="M0 0h405v190H0z"/>
+  <ellipse cx="30" cy="191" rx="113" ry="139" fill="url(#mist)"/>
+  <ellipse cx="395" cy="52" rx="146" ry="112" fill="url(#mist)"/>
+  <g filter="url(#drop)" stroke-width="2.1">
+    <path d="M57 55v140" stroke="url(#trunk)"/>
+    <path d="M57 92C63 113 111 96 111 136v59" stroke="url(#branch)"/>
+    <path d="M84.5 158v37" stroke="#86d9fb"/>
+    <g stroke="#fff" stroke-width=".8" stroke-opacity=".38">
+      <circle cx="57" cy="55" r="3.4" fill="#8857d2"/>
+      <circle cx="57" cy="92.5" r="5.7" fill="#be72f9"/>
+      <circle cx="111" cy="136" r="5.7" fill="#f9dc4e"/>
+      <circle cx="84.5" cy="158" r="5.7" fill="#75cdf6"/>
+      <circle cx="57" cy="175" r="5.7" fill="#f48fce"/>
+    </g>
+  </g>
+  <rect x="145.5" y="25.5" width="245.5" height="197" rx="12" fill="url(#panel)" stroke="url(#frame)" filter="url(#shadow)"/>
+  <path d="M146 38a12 12 0 0 1 12-12h220.5a12 12 0 0 1 12 12v20H146z" fill="url(#toolbar)"/>
+  <path d="M146 58.5h245" stroke="#443758"/>
+  <g fill="#fff" filter="url(#drop)">
+    <path d="m159 39 6.5-3.7L172 39l-6.5 3.7zm0 3.6 1.9-1.1 4.6 2.7 4.6-2.7 1.9 1.1-6.5 3.7zm0 3.6 1.9-1.1 4.6 2.7 4.6-2.7 1.9 1.1-6.5 3.7z" fill="#f4edff" stroke="#884bff" stroke-width=".6"/>
+    <text x="180" y="47.5" font-size="12.5" font-weight="bold">Relay</text>
+    <g fill="#a688d4" stroke="#dbc9ff" stroke-width=".5">
+      <circle cx="348" cy="43" r="1.75"/><circle cx="361" cy="43" r="1.75"/><circle cx="374" cy="43" r="1.75"/>
+    </g>
+    <text x="165" y="89" font-size="15.5" font-weight="bold" letter-spacing="-.35">Release notes</text>
+    <rect x="278.5" y="73.5" width="50" height="20" rx="4" fill="url(#badge)" stroke="#b094fd"/>
+    <text x="303.5" y="87.5" text-anchor="middle" font-size="11.5" font-weight="bold">v1.4.0</text>
+  </g>
+  <g transform="translate(165 104)">
+    <use href="#commit-row"/>
+    <use href="#commit-row" y="30.5"/>
+    <use href="#commit-row" y="61"/>
+    <g stroke="#f9f7ff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" filter="url(#drop)">
+      <path d="M11 12v-1q0-2 2-2h5.8l-1.6-1.5m1.6 1.5-1.6 1.7M21 14v1.7q0 2-2 2h-6l1.7-1.7m-1.7 1.7 1.7 1.6"/>
+      <path d="m13 40.5-3.5 3.4 3.5 3.4m6-6.8 3.5 3.4-3.5 3.4M17.4 39l-3 10"/>
+      <path d="M16 69q.7 4.9 5.5 5.5-4.8.5-5.5 5.5-.7-5-5.5-5.5 4.8-.6 5.5-5.5Z" fill="#fff" stroke-width=".8"/>
+      <path d="M21 68v2.5m-1.25-1.25h2.5" stroke-width="1"/>
+    </g>
+    <g fill="#fff" font-size="11.3" filter="url(#drop)">
+      <text x="43" y="17.4">Add team invitation flow</text>
+      <text x="43" y="47.9">Improve build performance</text>
+      <text x="43" y="78.4">Fix editor focus issues</text>
+    </g>
+  </g>
+</svg>

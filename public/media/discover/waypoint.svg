@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400">
+  <defs>
+    <linearGradient id="bg" x2=".9" y2=".45">
+      <stop stop-color="#203b8e"/><stop offset="1" stop-color="#346fe2"/>
+    </linearGradient>
+    <pattern id="dots" width="30" height="30" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.5" fill="#fff" opacity=".22"/>
+    </pattern>
+    <filter id="shadow"><feDropShadow dy="8" stdDeviation="9" flood-color="#152961" flood-opacity=".32"/></filter>
+    <g id="shipped" stroke="white" stroke-width="3">
+      <circle r="18" fill="#10a78c"/><path d="m-8-1 6 7 11-12" stroke-linejoin="round" fill="none"/>
+    </g>
+  </defs>
+  <path d="M0 0h860v400H0z" fill="url(#bg)"/><path d="M0 0h860v400H0z" fill="url(#dots)"/>
+  <g font-family="Arial, sans-serif" font-size="23" fill="white">
+    <text x="811" y="68" text-anchor="end" font-size="32" font-weight="bold" letter-spacing="-1">Waypoint</text>
+    <path d="M-15 318H198C329 318 293 208 431 208H597Q711 208 735 140Q750 111 889 111" fill="none" stroke="#cdddfc" stroke-width="4" stroke-dasharray="11 10"/>
+    <path d="M-15 318H198C329 318 293 208 431 208" fill="none" stroke="#a2ead1" stroke-width="6"/>
+    <g filter="url(#shadow)">
+      <use href="#shipped" x="160" y="318"/>
+      <rect x="48" y="209" width="224" height="74" rx="14" fill="#fff"/>
+      <text x="72" y="240" fill="#192f65" font-weight="bold">Public beta</text>
+      <text x="72" y="265" fill="#347466" font-size="18">Shipped May 9</text>
+      <use href="#shipped" x="431" y="208"/>
+      <rect x="313" y="89" width="236" height="85" rx="14" fill="#fff"/>
+      <text x="338" y="126" fill="#192f65" font-weight="bold">Desktop app</text>
+      <text x="338" y="154" fill="#347466" font-size="18">Shipped June 2</text>
+      <circle cx="694" cy="192" r="16" fill="#315bcc" stroke="white" stroke-width="4"/>
+      <rect x="580" y="226" width="228" height="79" rx="14" fill="#162e71" stroke="#839fff" stroke-width="2"/>
+      <text x="604" y="260" font-weight="bold">Offline mode</text>
+      <text x="604" y="286" font-size="18" fill="#c4dcff">Planned July 15</text>
+    </g>
+    <path d="M0 379h860M48 371v16m190-16v16m190-16v16m190-16v16m190-16v16" stroke="#d0dcff" stroke-width="2" opacity=".5"/>
+  </g>
+</svg>

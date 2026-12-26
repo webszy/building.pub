@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="810" height="380" viewBox="0 0 405 190" font-family="Arial, sans-serif" fill="none">
+  <defs>
+    <linearGradient id="peach" x2=".4" y2="1">
+      <stop stop-color="#ffb9b7"/><stop offset=".6" stop-color="#ffb2bb"/><stop offset="1" stop-color="#ffcf83"/>
+    </linearGradient>
+    <linearGradient id="pink" x2=".7" y2="1">
+      <stop stop-color="#ff8ab6"/><stop offset="1" stop-color="#ff8693"/>
+    </linearGradient>
+    <linearGradient id="orange" x2=".8" y2=".4">
+      <stop stop-color="#ff8e52"/><stop offset="1" stop-color="#ffbd54"/>
+    </linearGradient>
+    <linearGradient id="blue" x2=".8" y2="1">
+      <stop stop-color="#335eff"/><stop offset=".65" stop-color="#4d66ff"/><stop offset="1" stop-color="#be87ff"/>
+    </linearGradient>
+    <linearGradient id="violet" x2=".5" y2="1">
+      <stop stop-color="#8264ff"/><stop offset="1" stop-color="#ea9add"/>
+    </linearGradient>
+    <linearGradient id="window" x2="1" y2=".2">
+      <stop stop-color="#fffefa" stop-opacity=".94"/><stop offset=".55" stop-color="#fffbfb" stop-opacity=".96"/><stop offset="1" stop-color="#fffafb" stop-opacity=".96"/>
+    </linearGradient>
+    <linearGradient id="blush" x2=".95" y2=".2">
+      <stop stop-color="#fff6ee"/><stop offset=".6" stop-color="#ffefe9"/><stop offset="1" stop-color="#fff6ff"/>
+    </linearGradient>
+    <linearGradient id="coral" x2="1" y2=".4">
+      <stop stop-color="#ff756c"/><stop offset="1" stop-color="#ff5e52"/>
+    </linearGradient>
+    <linearGradient id="sun" x2=".7" y2="1">
+      <stop stop-color="#ffba44"/><stop offset="1" stop-color="#ffe189"/>
+    </linearGradient>
+    <linearGradient id="tangerine" x2=".9" y2=".4">
+      <stop stop-color="#ffbb5c"/><stop offset="1" stop-color="#ff9c2b"/>
+    </linearGradient>
+    <linearGradient id="butter" x2=".5" y2=".9">
+      <stop stop-color="#ffe992"/><stop offset="1" stop-color="#ffd678"/>
+    </linearGradient>
+    <linearGradient id="cobalt" x2=".85" y2="1">
+      <stop stop-color="#4264ff"/><stop offset="1" stop-color="#3454ec"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-35%" width="155%" height="190%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#883336" flood-opacity=".22"/>
+    </filter>
+    <filter id="slight" x="-20%" y="-35%" width="155%" height="190%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#623f58" flood-opacity=".14"/>
+    </filter>
+    <clipPath id="art"><rect x="85" y="94.5" width="176.5" height="119" rx="6"/></clipPath>
+  </defs>
+  <path fill="url(#peach)" d="M0 0h405v190H0z"/>
+  <path fill="#ffced3" d="M0 47C44 62 87 98 134 138L69 190H0Z" opacity=".5"/>
+  <path fill="url(#pink)" d="M63 100C100 53 143 44 130-4h81C178 56 134 56 98 125Z"/>
+  <path fill="url(#orange)" d="M0 95c38 4 77 43 114 95H0ZM145 190C146 89 209 43 261 0H405v190Z"/>
+  <path fill="#ffc86a" d="M0 123c25 10 47 33 63 67H0Z"/>
+  <path fill="url(#blue)" d="M206 190C215 108 251 42 329 0h76v190Z"/>
+  <path fill="url(#violet)" d="M267 190c31-38 96-37 138-67v67Z"/>
+  <path fill="#ffa6ce" opacity=".57" d="M367 190q10-28 38-35v35z"/>
+  <rect x="29.5" y="47.5" width="350" height="174" rx="11" fill="url(#window)" stroke="white" filter="url(#shadow)"/>
+  <path fill="url(#blush)" opacity=".8" d="M30 59a11 11 0 0 1 11-11h32v142H30Z"/>
+  <path d="M72.5 48v142" stroke="#e6dde2" opacity=".65"/>
+  <g stroke="white" stroke-width=".9">
+    <circle cx="41.5" cy="59.5" r="3.5" fill="#ff594b"/>
+    <circle cx="52" cy="59.5" r="3.5" fill="#ffb62f"/>
+    <circle cx="62.5" cy="59.5" r="3.5" fill="#2cc846"/>
+  </g>
+  <rect x="36" y="81" width="29" height="27" rx="5.5" fill="#dfe4ff"/>
+  <g stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15">
+    <g stroke="#2654da">
+      <rect x="44.5" y="89.5" width="11.5" height="10.5" rx="1.5"/>
+      <path d="m45 98 3.5-3 2.2 1.5 2.5-3 2.8 2.5"/>
+      <circle cx="48.5" cy="92.5" r=".75"/>
+    </g>
+    <g stroke="#45414e">
+      <path d="M44.5 117.5h11.7m-11.7 4.5h11.7m-11.7 4.5h11.7"/>
+      <g fill="#fff9f8">
+        <circle cx="48.3" cy="117.5" r="1.3"/><circle cx="53.5" cy="122" r="1.3"/><circle cx="49.6" cy="126.5" r="1.3"/>
+      </g>
+      <rect x="45" y="143" width="4" height="4" rx=".6"/>
+      <rect x="52" y="143" width="4" height="4" rx=".6"/>
+      <rect x="45" y="150" width="4" height="4" rx=".6"/>
+      <rect x="52" y="150" width="4" height="4" rx=".6"/>
+    </g>
+  </g>
+  <g transform="translate(96.5 72) rotate(-28)">
+    <path d="M0 0C-10 0-7-7-4-7Q0-7 0 0" fill="#9857f0"/>
+    <path d="M0 0C0-10 7-7 7-4Q7 0 0 0" fill="#ff6173"/>
+    <path d="M0 0C10 0 7 7 4 7Q0 7 0 0" fill="#ffa727"/>
+    <path d="M0 0C0 10-7 7-7 4Q-7 0 0 0" fill="#3489fb"/>
+  </g>
+  <text x="105" y="77" font-size="12.5" font-weight="bold" fill="#16131e" letter-spacing="-.3">Palette Lab</text>
+  <g clip-path="url(#art)">
+    <rect x="85" y="94.5" width="176.5" height="119" fill="url(#peach)"/>
+    <path d="M85 171C119 144 147 111 189 125L207 207H85Z" fill="url(#pink)"/>
+    <path d="M174 189Q184 130 207 94h56v107Z" fill="url(#cobalt)"/>
+    <path d="M85 222c30-35 47-51 88-42l26 26z" fill="url(#cobalt)"/>
+    <path d="M173 180q3-23 16-55c27 13 39 35 51 66Z" fill="url(#coral)"/>
+    <path d="M173 180c66-12 52-58 89-80v102Z" fill="url(#sun)"/>
+    <path d="M150 204q11-20 23-24l15 24Z" fill="url(#orange)"/>
+  </g>
+  <g filter="url(#slight)">
+    <rect x="272" y="81.5" width="96.5" height="136" rx="7" fill="#fffafa" fill-opacity=".72" stroke="#fffbfa"/>
+    <path d="M279 116h84m-84 25h84m-84 26h84" stroke="#eee6e7" stroke-width=".75"/>
+    <g stroke="white" stroke-width="1.3">
+      <rect x="281" y="92" width="30.5" height="20" rx="4.5" fill="url(#coral)"/>
+      <rect x="281" y="117.5" width="30.5" height="20" rx="4.5" fill="url(#tangerine)"/>
+      <rect x="281" y="143" width="30.5" height="20" rx="4.5" fill="url(#butter)"/>
+      <rect x="281" y="169" width="30.5" height="20" rx="4.5" fill="url(#cobalt)"/>
+    </g>
+    <g fill="#282332" font-size="8.8">
+      <text x="319" y="105">#FF6B6B</text>
+      <text x="319" y="130.5">#FFB347</text>
+      <text x="319" y="156">#FFE08A</text>
+      <text x="319" y="182">#4E6BFF</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 42 42">
+  <defs>
+    <linearGradient id="forest" x2=".84" y2="1">
+      <stop stop-color="#397c21"/>
+      <stop offset=".42" stop-color="#5b9c38"/>
+      <stop offset=".68" stop-color="#42842c"/>
+      <stop offset="1" stop-color="#569538"/>
+    </linearGradient>
+    <linearGradient id="snow" x1="0" y1="0" x2=".4" y2="1">
+      <stop stop-color="#d1e9c3"/>
+      <stop offset=".6" stop-color="#fff"/>
+    </linearGradient>
+  </defs>
+  <rect width="42" height="42" rx="11" fill="url(#forest)"/>
+  <path fill="#275716" opacity=".28" d="M9 29.6l6.5-10.5 3.5 4.3 6.3-10.1 8.8 6.9 7.9 8.5v2.1A11.2 11.2 0 0 1 30.8 42h-6.1z"/>
+  <path fill="#fff" d="M8.8 28.7 15 17.6q.9-1.5 1.9 0l1.9 3.6-4.2 7.5z"/>
+  <path fill="url(#snow)" d="m15.8 28.7 8.5-15.5q1.1-2 2.1 0l3.5 6.8 1-1.5q.6-.9 1.2.2l4.6 10z"/>
+</svg>

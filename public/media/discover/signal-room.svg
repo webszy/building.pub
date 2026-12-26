@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400">
+  <defs>
+    <linearGradient id="glow" x2=".9" y2=".4">
+      <stop stop-color="#432aa4"/><stop offset=".52" stop-color="#9371f9"/><stop offset="1" stop-color="#e6c4ef"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#e4d6ff" stop-opacity=".15"/><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#d29cff"/>
+    </linearGradient>
+    <filter id="shade"><feDropShadow dy="12" stdDeviation="15" flood-color="#20065e" flood-opacity=".3"/></filter>
+    <path id="wave" d="M-65 128C95 2 98 330 239 213S327 170 390 189" stroke="url(#beam)" stroke-width="2.5" fill="none"/>
+  </defs>
+  <path fill="url(#glow)" d="M0 0h860v400H0z"/>
+  <g>
+    <use href="#wave" y="-15"/><use href="#wave"/><use href="#wave" y="15"/><use href="#wave" y="30"/>
+    <use href="#wave" y="45"/><use href="#wave" y="60"/><use href="#wave" y="75"/><use href="#wave" y="90"/>
+    <circle cx="127" cy="218" r="57" fill="#442193" stroke="#b7a2ff" stroke-width="3"/>
+    <path d="M94 219v6m13-28v41m13-55v67m13-51v34m13-46v59m13-36v15" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-3 548 200)" filter="url(#shade)" font-family="Arial, sans-serif" fill="#2a1f4c">
+    <rect x="289" y="68" width="498" height="282" rx="23" fill="#dacaed" transform="rotate(8 538 209)"/>
+    <rect x="275" y="52" width="498" height="282" rx="23" fill="#fff"/>
+    <path fill="#7643e5" d="M327 76q1 21 22 22-21 1-22 22-2-21-23-22 21-1 23-22"/>
+    <text x="363" y="107" font-size="25" font-weight="bold">Signal Room</text>
+    <text x="627" y="105" font-size="19" fill="#827695">8:00 AM</text>
+    <path stroke="#e2e0eb" d="M307 142h430"/>
+    <text x="309" y="195" font-size="31" font-weight="bold">Your morning brief</text>
+    <text x="310" y="235" font-size="22" fill="#5f5b77">The new dashboard is ready for review.</text>
+    <rect x="308" y="263" width="157" height="42" rx="21" fill="#eee7fd"/>
+    <text x="328" y="291" font-size="20" fill="#6e42c1">4 threads ↗</text>
+  </g>
+</svg>

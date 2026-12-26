@@ -7,6 +7,7 @@ const sections = [
     label: 'Discover',
     items: [
       { label: 'Home', to: '/', icon: 'i-lucide-house' },
+      { label: 'Discover', to: '/discover', icon: 'i-lucide-compass' },
       { label: 'Directory', to: '/directory', icon: 'i-lucide-grid-2x2' },
       { label: 'Builders', to: '/builders', icon: 'i-lucide-users' },
     ],

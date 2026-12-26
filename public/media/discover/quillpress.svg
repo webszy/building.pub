@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400">
+  <defs>
+    <linearGradient id="sky" x2=".26" y2="1">
+      <stop stop-color="#a79ad8"/><stop offset=".4" stop-color="#f4b8db"/><stop offset=".78" stop-color="#ffe0b3"/><stop offset="1" stop-color="#f59eb1"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fff1d7"/><stop offset=".4" stop-color="#ffaed0"/><stop offset="1" stop-color="#aa83b4"/>
+    </linearGradient>
+    <filter id="mist" x="-15%" y="-45%" width="130%" height="190%">
+      <feTurbulence type="fractalNoise" baseFrequency=".011 .03" numOctaves="5" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="58" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="shade"><feDropShadow dy="12" stdDeviation="16" flood-color="#582864" flood-opacity=".34"/></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h860v400H0z"/>
+  <g filter="url(#mist)" fill="url(#cloud)">
+    <path d="M-20 123Q100 45 235 63Q325 10 380 30Q438-36 525-10Q420 2 372 59Q276 98 165 103L0 159Z"/>
+    <path d="M473 138Q602 94 638 93Q684 32 743 66Q816-5 905 0V174Z"/>
+    <path d="M-40 205Q46 172 71 225Q168 192 214 265Q224 237 258 248L349 420H-40ZM683 361Q775 278 814 306Q857 253 897 256L888 430H609Z"/>
+  </g>
+  <path d="M503 54q9-6 18 3q5-12 15-12m25-20q7-2 11 3q5-7 11-7" fill="none" stroke="#794462" stroke-width="3"/>
+  <g filter="url(#shade)" font-family="Arial, sans-serif" fill="#372939">
+    <rect x="127" y="96" width="606" height="393" rx="22" fill="#fffcfa"/>
+    <path stroke="#e2dfe4" d="M127 157h606"/>
+    <g fill="#bab2ba"><circle cx="157" cy="126" r="6"/><circle cx="177" cy="126" r="6"/><circle cx="197" cy="126" r="6"/></g>
+    <path fill="#b63967" d="M362 135q0-23 30-24l-9 12-8 1 6 2-10 8h-6l-7 8z"/>
+    <text x="397" y="134" font-size="22" font-weight="bold">Quillpress</text>
+    <rect x="618" y="108" width="99" height="36" rx="10" fill="#a5355d"/>
+    <text x="637" y="132" fill="white" font-size="18">Publish</text>
+    <text x="198" y="218" fill="#a5355d" font-size="16" letter-spacing="3">FIELD NOTES　 /　 04</text>
+    <text x="195" y="283" font-family="Georgia, serif" font-size="50" letter-spacing="-2">An afternoon in June</text>
+    <text x="198" y="334" font-family="Georgia, serif" font-size="23" fill="#675466">I left the window open while I wrote. Outside,</text>
+    <text x="198" y="370" font-family="Georgia, serif" font-size="23" fill="#675466">the whole street smelled of honeysuckle.<tspan fill="#b63967">|</tspan></text>
+  </g>
+</svg>

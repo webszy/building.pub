@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400">
+  <defs>
+    <linearGradient id="sea" x2=".7" y2="1">
+      <stop stop-color="#042233"/><stop offset="1" stop-color="#075e66"/>
+    </linearGradient>
+    <pattern id="grid" width="92" height="46" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#88ebe8" stroke-width="1" opacity=".17" d="M0 0l92 46M0 46 92 0"/>
+    </pattern>
+    <g id="tile" stroke="#6ff2d7" stroke-linejoin="round" stroke-width="2">
+      <path d="M-86 0 0 43 86 0v25L0 68l-86-43Z" fill="#073c4d"/>
+      <path d="M-86 0 0-43 86 0 0 43Z" fill="#116167"/>
+      <path d="M0 43v25m-55-21 26 13" fill="none"/>
+    </g>
+    <g id="cube">
+      <use href="#tile" y="28"/><use href="#tile" y="-4"/>
+      <path d="M-86-29 0-72 86-29 0 14Z" fill="#b4ffed"/>
+      <path d="m-86-29 86 43v19l-86-43Z" fill="#4fdbc4"/>
+      <path d="M0 14 86-29v19L0 33Z" fill="#18a89f"/>
+    </g>
+    <path id="arrow" d="m0 0 11 10-11 10m11-20 11 10-11 10" stroke="#83ffcf" fill="none" stroke-width="4" stroke-linejoin="round"/>
+  </defs>
+  <path d="M0 0h860v400H0z" fill="url(#sea)"/><path d="M0 0h860v400H0z" fill="url(#grid)"/>
+  <g fill="#eefffa" font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="430" y="76" font-size="42" font-weight="bold" letter-spacing="-1">Env Ferry</text>
+    <use href="#cube" x="153" y="194"/><use href="#cube" x="430" y="194"/><use href="#cube" x="707" y="194"/>
+    <use href="#arrow" x="280" y="194"/><use href="#arrow" x="557" y="194"/>
+    <g font-family="Menlo, monospace" font-size="27" fill="#064f4d">
+      <text x="153" y="172">.env</text><text x="430" y="172">.env</text><text x="707" y="172">.env</text>
+    </g>
+    <g font-size="25" font-weight="bold">
+      <text x="153" y="344">Local</text><text x="430" y="344">Preview</text><text x="707" y="344">Production</text>
+    </g>
+  </g>
+</svg>

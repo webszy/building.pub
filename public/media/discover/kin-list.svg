@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400">
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".37">
+      <stop stop-color="#ffbdad"/><stop offset="1" stop-color="#ffecdc"/>
+    </linearGradient>
+    <filter id="shade" x="-30%" y="-25%" width="160%" height="170%">
+      <feDropShadow dx="12" dy="12" stdDeviation="14" flood-color="#854035" flood-opacity=".35"/>
+    </filter>
+    <g id="check">
+      <rect width="26" height="26" rx="8" fill="#e34e5f"/>
+      <path d="M6 13l5 5 9-10" stroke="white" stroke-width="3" fill="none"/>
+    </g>
+  </defs>
+  <path d="M0 0h860v400H0z" fill="url(#bg)"/>
+  <g font-family="Arial, sans-serif" fill="#753137">
+    <g transform="rotate(-8 226 212)">
+      <rect x="58" y="123" width="244" height="203" fill="#fff6c2" filter="url(#shade)"/>
+      <path d="M112 104h127v34H112Z" opacity=".68" fill="#fff5ec"/>
+      <text x="85" y="225" font-size="62" letter-spacing="-4" font-weight="bold">Kin List</text>
+      <path fill="none" stroke="#df445c" stroke-width="5" stroke-linecap="round" d="M80 243q100-11 192 0M98 252q78-6 129 1"/>
+      <path fill="#df445c" d="M259 284c-38-13-16-35-5-19 5-21 36-9 5 19Z"/>
+    </g>
+    <g transform="rotate(7 556 230)" fill="#351e24" filter="url(#shade)">
+      <rect x="363" y="28" width="388" height="670" rx="63" fill="#24191f" stroke="#a88173" stroke-width="4"/>
+      <rect x="377" y="42" width="360" height="644" rx="50" fill="#fff9f6"/>
+      <text x="410" y="75" font-size="17" font-weight="bold">9:41</text>
+      <rect x="506" y="53" width="102" height="25" rx="14" fill="#1b1116"/>
+      <path d="M647 74v-5m6 5V64m6 10V59m12 8h19" stroke="#291e22" stroke-width="4"/>
+      <text x="409" y="142" font-size="36" font-weight="bold" letter-spacing="-1">Launch day</text>
+      <text x="410" y="181" font-size="21" fill="#8b6568">2 of 4 complete</text>
+      <path d="M413 205h282" stroke="#f2d9d6" stroke-width="9" stroke-linecap="round"/>
+      <path d="M413 205h141" stroke="#e34e5f" stroke-width="9" stroke-linecap="round"/>
+      <use href="#check" x="408" y="239"/><use href="#check" x="408" y="295"/>
+      <rect x="408" y="351" width="26" height="26" rx="8" fill="none" stroke="#c6aaad" stroke-width="2"/>
+      <g font-size="23">
+        <text x="451" y="261" fill="#927e7f">Test checkout</text>
+        <text x="451" y="317" fill="#927e7f">Publish notes</text>
+        <text x="451" y="373">Send newsletter</text>
+        <path d="M448 253h151m-151 56h146" stroke="#927e7f" stroke-width="2"/>
+      </g>
+      <circle cx="678" cy="252" r="19" fill="#bde1ec"/><circle cx="678" cy="308" r="19" fill="#fbd7a3"/><circle cx="678" cy="364" r="19" fill="#bde1ec"/>
+      <text x="678" y="259" font-size="18" text-anchor="middle">A<tspan x="678" y="315">M</tspan><tspan x="678" y="371">A</tspan></text>
+    </g>
+  </g>
+</svg>

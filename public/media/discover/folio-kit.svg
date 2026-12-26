@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400">
+  <defs>
+    <linearGradient id="sky" x2=".16" y2="1">
+      <stop stop-color="#68aae5"/><stop offset="1" stop-color="#deedf7"/>
+    </linearGradient>
+    <linearGradient id="shade" x2=".1" y2="1">
+      <stop stop-color="#999caa"/><stop offset="1" stop-color="#454954"/>
+    </linearGradient>
+    <pattern id="wood" width="12" height="10" patternUnits="userSpaceOnUse">
+      <path fill="#563931" d="M0 0h12v10H0z"/><path fill="#936141" d="M2 0h7v10H2z"/>
+    </pattern>
+    <filter id="cloud">
+      <feTurbulence type="fractalNoise" baseFrequency=".015 .019" numOctaves="4" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="75"/>
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+  <path d="M0 0h860v400H0z" fill="url(#sky)"/>
+  <g fill="white" opacity=".67" filter="url(#cloud)">
+    <path d="M0 128q108-76 196-43Q258 7 349 61q81-17 195 52L166 96ZM27 310Q140 165 199 206q87-53 125 8l-68 48Z"/>
+  </g>
+  <path d="M339 161 682 19l197 75v306H339Z" fill="#fcf7f0"/>
+  <path d="m682 19 197 75v306H682Z" fill="url(#shade)"/>
+  <path d="m394 195 236-81v227H394Z" fill="#222532"/>
+  <path d="m394 214 183-55v182H394Z" fill="url(#wood)"/>
+  <path d="m585 157 44 19v142h-44Z" fill="#4b525c"/>
+  <path d="M740 143 880 189v198H740Z" fill="#1f2431"/>
+  <path d="M226 305 647 211l235 58v140H226Z" fill="#fffaf2"/>
+  <path d="m647 211 235 58v140H647Z" fill="url(#shade)"/>
+  <path d="m310 370 271-46v90H310Z" fill="#2b2a2a"/>
+  <g fill="none" stroke="#746957" opacity=".22" stroke-width="2">
+    <path d="m339 169 343-141 186 70M371 148v125m110-170v62m123-114v71m132-82v185m89-151v87M277 294v110m113-134v85m149-119v95m230-90v175"/>
+  </g>
+  <g font-family="Arial, sans-serif" fill="#172636">
+    <text x="45" y="163" font-size="18" font-weight="bold" letter-spacing="4">FOLIO KIT</text>
+    <text x="40" y="227" font-size="57" letter-spacing="-3" font-weight="bold">Studio 72</text>
+    <text x="45" y="267" font-size="21">Selected spaces</text>
+    <circle cx="71" cy="345" r="30" fill="#fff"/>
+    <path d="M58 345h25m-11-11 11 11-11 11" stroke="#172636" fill="none" stroke-width="3"/>
+  </g>
+</svg>

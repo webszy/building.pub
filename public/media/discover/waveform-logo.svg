@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="42" height="42" viewBox="0 0 42 42" fill="none">
+  <defs>
+    <linearGradient id="sea" x2=".75" y2="1">
+      <stop stop-color="#00afa3"/><stop offset=".34" stop-color="#13c1b5"/><stop offset=".72" stop-color="#04a59d"/><stop offset="1" stop-color="#11c2b1"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="42" height="42" rx="11"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="42" height="42" fill="url(#sea)"/>
+    <path d="M-2 23Q26 0 45 9v14Q26 11-2 37Z" fill="#5ee5db" opacity=".22"/>
+    <path d="M8.7 22.1c5.1 1.7 4.1-7.7 8.3-7.7 4.8 0 4.8 14 9.1 14 4.2 0 2.7-8.5 7.8-7" stroke="#fff" stroke-width="3.1" stroke-linecap="round"/>
+  </g>
+</svg>

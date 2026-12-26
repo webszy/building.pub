@@ -8,6 +8,7 @@ useSeoMeta({ title: 'Design system — local development', robots: 'noindex, nof
 const status = ref<ContentStatus>('ready')
 const statuses: ContentStatus[] = ['ready', 'loading', 'empty', 'error']
 const retries = ref(0)
+const discover = reactive(useDiscoverFeed())
 const metrics = [{ id: 'sample', label: 'Example value', value: 0, description: 'Fixture data, not a live account.' }]
 const details = [{ id: 'version', label: 'Nuxt UI', value: '4.10.0' }, { id: 'empty', label: 'Missing value', value: null }]
 const features = [{ id: 'reuse', title: 'Reuse existing UI', description: 'Compose Nuxt UI primitives with documented project recipes.', icon: 'i-lucide-blocks' }]
@@ -69,6 +70,21 @@ function updateSubmitExample(field: keyof SubmissionDraft, value: string) {
     <MarketingFaqSection title="MarketingFaqSection" :items="questions" :status="status">
       <template #footer><p class="text-sm text-muted">Use the answer slot for rich, trusted content.</p></template>
     </MarketingFaqSection>
+    <section aria-label="Discover components" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-semibold">Discover feed</h2>
+        <DiscoverFilters :filters="discover.filters" @apply="discover.filters = $event" @reset="discover.resetFilters" />
+      </div>
+      <DiscoverFeed
+        :projects="status === 'empty' ? [] : discover.projects.slice(0, 2)"
+        :liked="discover.liked"
+        :loading="status === 'loading'"
+        :has-more="false"
+        @like="discover.toggleLike"
+        @hide="discover.hide"
+        @reset="discover.resetFilters(); status = 'ready'"
+      />
+    </section>
     <section aria-label="Submit components" class="space-y-4">
       <h2 class="text-xl font-semibold">Submit flow — fixture only, no requests or persistence</h2>
       <div class="flex gap-2">

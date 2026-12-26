@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="0 0 42 42">
+  <defs>
+    <linearGradient id="pine" x1=".2" y1="0" x2=".78" y2="1">
+      <stop stop-color="#4e8b1c"/>
+      <stop offset=".45" stop-color="#396b12"/>
+      <stop offset=".67" stop-color="#4b8617"/>
+      <stop offset="1" stop-color="#477c15"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#97b94f" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#97b94f" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="corners"><rect width="42" height="42" rx="11"/></clipPath>
+  </defs>
+  <g clip-path="url(#corners)">
+    <path fill="url(#pine)" d="M0 0H42V42H0Z"/>
+    <ellipse fill="url(#glow)" cx="38" cy="9" rx="15" ry="12"/>
+    <ellipse fill="url(#glow)" cy="19" rx="14" ry="13"/>
+  </g>
+  <path fill="#fff" d="M8.3 23.4c3.3-2.6 5.3-5.7 9.1-5.7 4.3 0 6.4 4.1 10 4.1 2 0 3.9-1 6-2.7.9-.7 1.6.1.9 1.1-1.8 2.7-4.3 5-7.7 5-4.2 0-6.5-4.2-10.1-4.2-2.6 0-4.5 2.2-7.3 3.5-1.1.5-1.8-.4-.9-1.1Z"/>
+</svg>

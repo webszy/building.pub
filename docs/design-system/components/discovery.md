@@ -116,10 +116,60 @@ import { directoryTool } from '~/data/directory'
 
 ## SiteSidebar
 
-Discover 分组提供 Home、Directory 和 Builders 三个导航入口。下方的 Topics & Stacks 分组展示六个主题及对应的 Lucide 图标。桌面和移动端均为静态列表，不参与路由跳转或选中状态。
+Discover 分组按顺序提供 Home、Discover、Directory 和 Builders 四个导航入口。下方的 Topics & Stacks 分组展示六个主题及对应的 Lucide 图标。主题在桌面和移动端均为静态列表，不参与路由跳转或选中状态。
 
 全站路由导航与移动端菜单。公开入口使用 Lucide 图标，项目和工具详情选中 Directory，开发者详情选中 Builders。后台路由由原有中间件保护，不提供公共入口。桌面端共用展开状态，移动端点击遮罩、按 Esc 或切换页面可关闭菜单。无 Props 或插槽。
 
 ```vue
 <SiteSidebar />
 ```
+
+## DiscoverFeed
+
+`/discover` 的项目网格。必填的 `projects` 是按展示顺序排列的 DiscoverProject 数组，`liked` 是已点赞 ID 的只读集合，`loading` 和 `hasMore` 分别表示正在追加和仍有下一页。无插槽。网格根据自身宽度在 700px、1080px 切换为两列、三列。
+
+组件将卡片操作转成带项目 ID 的 `like`、`hide` 事件。接近布局内滚动区底部或手动加载时发出 `load-more`，追加期间保留已有卡片并展示骨架。空列表显示 Reset filters，点击发出 `reset`。开发模式下可在 `/__dev/design-system` 查看卡片、筛选及 loading、empty 状态。
+
+```vue
+<script setup lang="ts">
+const { projects, liked, loading, hasMore, toggleLike, hide, loadMore, resetFilters } = useDiscoverFeed()
+</script>
+
+<template>
+  <DiscoverFeed
+    :projects="projects" :liked="liked" :loading="loading" :has-more="hasMore"
+    @like="toggleLike" @hide="hide" @load-more="loadMore" @reset="resetFilters"
+  />
+</template>
+```
+
+## DiscoverFilters
+
+必填的 `filters` 是已应用的 DiscoverFilters 对象。分类或阶段为空字符串时不限制该项。弹层打开时复制草稿，关闭时丢弃未应用的编辑。Apply 发出带新对象的 `apply`，Reset 发出 `reset`。无插槽。
+
+```vue
+<script setup lang="ts">
+const { filters, resetFilters } = useDiscoverFeed()
+</script>
+
+<template>
+  <DiscoverFilters :filters="filters" @apply="filters = $event" @reset="resetFilters" />
+</template>
+```
+
+## DiscoverProjectCard
+
+整卡采用 5:4，最小高度 230px。必填的 `project` 是 DiscoverProject，`liked` 是当前用户的点赞状态，可选的 `eager` 仅用于首屏封面。无插槽。按钮分别发出无参数的 `like` 和 `hide`。仅当 claimStatus 为 claimed 且资料有效时展示 Builder，未认领时显示 Unclaimed Builder。仅有已知详情地址时提供链接，其他演示项通过 Toast 提示。
+
+```vue
+<script setup lang="ts">
+const { projects, liked, toggleLike, hide } = useDiscoverFeed()
+const first = computed(() => projects.value[0])
+</script>
+
+<template>
+  <DiscoverProjectCard v-if="first" :project="first" :liked="liked.has(first.id)" eager @like="toggleLike(first.id)" @hide="hide(first.id)" />
+</template>
+```
+
+`app/data/discover-feed.ts` 隔离演示数据。前六个 Logo 和各项目界面为本地绘制，其余 Logo 取自静态目录或使用缺图图标。Harbor Desk 与 Trailbook 界面采用 Unsplash 的[森林](https://images.unsplash.com/photo-1511884642898-4c92249e20b6)与[山谷](https://unsplash.com/photos/snow-capped-mountains-with-valley-and-forest-Bkci_8qcdvQ)背景。头像缩略图来自 `app/data/discover.ts` 和 `app/data/builder-profiles.ts` 的示例肖像。演示中的署名、认领与排序只用于本页面。未来在 `useDiscoverFeed` 中替换本地列表、分页和反馈处理，并把接口数据映射成卡片需要的字段。

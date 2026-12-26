@@ -802,6 +802,118 @@
       ]
     },
     {
+      "name": "DiscoverFeed",
+      "category": "ui",
+      "visibility": "internal",
+      "purpose": "按内容区宽度排列 Discover 项目，管理触底监听、加载骨架和空状态。",
+      "keywords": [
+        "discover",
+        "grid",
+        "infinite scroll",
+        "load more"
+      ],
+      "source": "app/components/discover/Feed.vue",
+      "docs": "docs/design-system/components/discovery.md",
+      "props": [
+        {
+          "name": "projects",
+          "type": "DiscoverProject[]",
+          "required": true,
+          "description": "本页已加载且可见的项目，按展示顺序排列。"
+        },
+        {
+          "name": "liked",
+          "type": "ReadonlySet<string>",
+          "required": true,
+          "description": "本地已点赞项目的 ID 集合。"
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": true,
+          "description": "加载下一页时保留已有卡片并显示骨架。"
+        },
+        {
+          "name": "hasMore",
+          "type": "boolean",
+          "required": true,
+          "description": "还有下一页时启用触底监听和手动加载。"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready",
+        "loading",
+        "empty"
+      ]
+    },
+    {
+      "name": "DiscoverFilters",
+      "category": "ui",
+      "visibility": "internal",
+      "purpose": "在轻量弹层内编辑 Discover 分类和阶段，支持应用和重置。",
+      "keywords": [
+        "discover",
+        "category",
+        "stage",
+        "popover"
+      ],
+      "source": "app/components/discover/Filters.vue",
+      "docs": "docs/design-system/components/discovery.md",
+      "props": [
+        {
+          "name": "filters",
+          "type": "DiscoverFilters",
+          "required": true,
+          "description": "已应用的分类和阶段，空字符串表示不限。"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready"
+      ]
+    },
+    {
+      "name": "DiscoverProjectCard",
+      "category": "ui",
+      "visibility": "internal",
+      "purpose": "展示 Discover 项目、阶段及认领状态，提供独立的点赞和隐藏操作。",
+      "keywords": [
+        "discover",
+        "project",
+        "builder",
+        "like",
+        "hide",
+        "claimStatus"
+      ],
+      "source": "app/components/discover/ProjectCard.vue",
+      "docs": "docs/design-system/components/discovery.md",
+      "props": [
+        {
+          "name": "project",
+          "type": "DiscoverProject",
+          "required": true,
+          "description": "含封面、详情入口和认领状态的项目。"
+        },
+        {
+          "name": "liked",
+          "type": "boolean",
+          "required": true,
+          "description": "当前用户在本页的点赞状态。"
+        },
+        {
+          "name": "eager",
+          "type": "boolean",
+          "required": false,
+          "description": "首屏优先加载封面，默认延迟加载。"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready"
+      ]
+    },
+    {
       "name": "HomeDirectory",
       "category": "ui",
       "visibility": "internal",

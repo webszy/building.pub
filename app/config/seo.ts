@@ -21,6 +21,12 @@ export const seo = {
       description: 'Discover the people behind the projects crafting in the open.',
       path: '/builders',
     },
+    discover: {
+      title: `Discover Projects & Builders | ${site.name}`,
+      description: 'Discover independent projects, hidden gems, and the builders behind them.',
+      path: '/discover',
+      robots: 'noindex, follow',
+    },
     directory: {
       title: `Project Directory · ${site.name}`,
       description: 'Find projects, tools, and the people behind them.',
