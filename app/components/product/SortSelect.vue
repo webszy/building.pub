@@ -31,11 +31,11 @@ function onChange(event: Event) {
     <span class="sr-only">Sort products</span>
     <select
       :value="sort"
-      class="border-border bg-card text-foreground h-8 cursor-pointer appearance-none rounded-lg border pr-8 pl-3 text-sm font-medium"
+      class="border-catalog-border bg-catalog-card text-catalog-foreground h-8 cursor-pointer appearance-none rounded-lg border pr-8 pl-3 text-sm font-medium"
       @change="onChange"
     >
       <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
     </select>
-    <UIcon name="i-lucide-chevron-down" class="text-muted-foreground pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2" aria-hidden="true" />
+    <UIcon name="i-lucide-chevron-down" class="text-catalog-muted-foreground pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2" aria-hidden="true" />
   </label>
 </template>

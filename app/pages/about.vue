@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { siteBrand, sitePages } from '~~/shared/site'
 
+definePageMeta({ layout: 'discovery' })
+
 usePageSeo({
   title: sitePages.about.title,
   description: sitePages.about.description,
@@ -9,7 +11,7 @@ usePageSeo({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Discover', item: siteBrand.canonicalOrigin },
+      { '@type': 'ListItem', position: 1, name: 'Discover', item: `${siteBrand.canonicalOrigin}/discover` },
       { '@type': 'ListItem', position: 2, name: 'Our Mission', item: `${siteBrand.canonicalOrigin}/about` },
     ],
   },

@@ -15,7 +15,7 @@ export const siteBrand = {
 
 export const sitePages = {
   home: {
-    path: '/',
+    path: '/discover',
     title: 'building.pub — Discover What People Are Building',
     description: 'Discover independent projects, meet the builders behind them, and explore what people are creating — from useful tools to open-source experiments.',
   },

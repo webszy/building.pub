@@ -3,7 +3,7 @@ const creemPaymentEnabled = process.env.NUXT_CREEM_PAYMENT_ENABLED === 'true'
 export default defineNuxtConfig({
   compatibilityDate: '2026-07-24',
   devtools: { enabled: true },
-  modules: ['@nuxt/eslint', '@nuxt/ui', ...(clerkConfigured ? ['@clerk/nuxt'] : [])],
+  modules: ['@nuxt/eslint', '@nuxt/ui', './modules/design-system', ...(clerkConfigured ? ['@clerk/nuxt'] : [])],
   build: { transpile: ['@clerk/nuxt'] },
   css: ['~/assets/css/main.css'],
   nitro: { preset: 'cloudflare-module' },
@@ -11,10 +11,9 @@ export default defineNuxtConfig({
     creemPaymentEnabled,
     wrangler: { configPath: './wrangler.jsonc', persistDir: './.wrangler/state/v3' },
     clerk: { secretKey: '' },
+    adminClerkUserIds: '',
     public: {
-      siteName: 'building.pub',
       siteUrl: 'https://building.pub',
-      siteDescription: 'Discover independent projects, meet the builders behind them, and explore what people are creating.',
       clerkConfigured, creemPaymentEnabled,
       clerk: { publishableKey: '', signInUrl: '/login', signUpUrl: '/login', signInFallbackRedirectUrl: '/', signUpFallbackRedirectUrl: '/' },
     },
@@ -23,7 +22,6 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'en' },
       viewport: 'width=device-width, initial-scale=1',
-      meta: [{ name: 'theme-color', content: '#C45A1A' }],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
@@ -31,8 +29,6 @@ export default defineNuxtConfig({
       ],
     },
   },
-  typescript: { strict: true, typeCheck: true },
-  ui: { fonts: false, colorMode: false },
   icon: {
     mode: 'svg',
     serverBundle: 'local',
@@ -74,4 +70,6 @@ export default defineNuxtConfig({
       ],
     },
   },
+  typescript: { strict: true, typeCheck: true },
+  ui: { fonts: false, colorMode: false },
 })

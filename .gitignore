@@ -1,37 +1,38 @@
-# Nuxt / Nitro
-.nuxt
-.output
-.nitro
-.cache
-.data
-dist
-
 # Dependencies
-node_modules
+node_modules/
 
-# Env and secrets
+# Nuxt and build output
+.nuxt/
+.output/
+.data/
+dist/
+*.tsbuildinfo
+
+# Environment files
 .env
 .env.*
-!.env.example
 .dev.vars
+.dev.vars.*
 !.dev.vars.example
+!.dev.vars.*.example
 
-# Cloudflare Wrangler
-.wrangler
+# Cloudflare local state and generated types
+.wrangler/
 
-# Logs and coverage
-logs
+
+# Logs and caches
 *.log
-npm-debug.log*
-pnpm-debug.log*
-coverage
+.cache/
+.temp/
 
-# Editor and OS
-.idea
-.vscode
-*.swp
+# Test and browser artifacts
+coverage/
+.playwright-cli/
+playwright-report/
+test-results/
+blob-report/
+
+# Editor and operating system files
+.idea/
 .DS_Store
-
-# Local tooling
-.playwright-cli
-*.tsbuildinfo
+Thumbs.db

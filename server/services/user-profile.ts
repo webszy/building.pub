@@ -1,7 +1,5 @@
+import type { PublicUserDto } from '../types/api'
 import type { users } from '../database/schema'
-import type {
-  PublicUserDto,
-} from '../types/api'
 
 export type LocalUser = typeof users.$inferSelect
 
@@ -31,8 +29,8 @@ export const LOCAL_USER_IMMUTABLE_KEYS = [
 
 /**
  * Single source of truth for ON CONFLICT DO UPDATE columns.
- * Immutable identity/creation columns
- * must never appear in this object.
+ * Immutable identity/creation columns must never appear in this object.
+ * `role` is omitted on purpose: login sync must not promote or demote anyone.
  */
 export function buildLocalUserConflictUpdate(
   profile: NormalizedClerkProfile,

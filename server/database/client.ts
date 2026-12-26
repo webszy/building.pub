@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/d1'
 import { AppError, CheckoutError } from '../utils/errors'
+import { DirectoryError } from '../utils/directory-error'
 import * as schema from './schema'
 type ServerEvent = Parameters<typeof getRequestURL>[0]
 export function getDatabase(event: ServerEvent) {
@@ -13,7 +14,7 @@ export type Database = ReturnType<typeof getDatabase>
 export async function runDatabaseOperation<T>(event: ServerEvent, operation: (database: Database) => PromiseLike<T>): Promise<T> {
   try { return await operation(getDatabase(event)) }
   catch (error) {
-    if (error instanceof AppError || error instanceof CheckoutError) throw error
+    if (error instanceof AppError || error instanceof CheckoutError || error instanceof DirectoryError) throw error
     throw new AppError('INTERNAL_ERROR', { cause: error })
   }
 }

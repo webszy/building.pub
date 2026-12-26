@@ -2,12 +2,14 @@ import type { ApiResponse, AuthorizationErrorCode, CheckoutErrorCode, CheckoutEr
 type ServerEvent = Parameters<typeof getRequestURL>[0]
 interface CloudflareEnvironmentContext { cloudflare?: { env?: { APP_ENVIRONMENT?: unknown } } }
 const ENVELOPE_ERROR_STATUS: Record<EnvelopeErrorCode, number> = {
+  INVALID_QUERY: 400,
   UNAUTHORIZED: 401,
   SERVICE_UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
 }
 
 const CHECKOUT_ERROR_STATUS: Record<CheckoutErrorCode, number> = {
+  INVALID_QUERY: 400,
   INVALID_IDEMPOTENCY_KEY: 400,
   CHECKOUT_EMAIL_REQUIRED: 409,
   IDEMPOTENCY_KEY_REUSED: 409,

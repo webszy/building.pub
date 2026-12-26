@@ -297,6 +297,7 @@ const TEST_USER: LocalUser = {
   updatedAt: TEST_DATE,
   lastSeenAt: TEST_DATE,
   lastLoginAt: null,
+  role: 'user',
 }
 
 const testGlobals = globalThis as unknown as TestGlobals

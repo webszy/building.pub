@@ -1,13 +1,113 @@
 <script setup lang="ts">
 import { useAuth } from '@clerk/nuxt/composables'
 import { SignIn } from '@clerk/nuxt/components'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { isAllowedLoginDestination } from '~~/shared/login-redirect'
 import { resolveSafeReturnTo } from '~/utils/safe-return-to'
+import { useLoginModal } from '~/composables/useLoginModal'
+
 const props = defineProps<{ destination: string }>()
+const route = useRoute()
 const destination = computed(() => resolveSafeReturnTo(props.destination))
-const { isLoaded, isSignedIn } = useAuth()
+const onLoginPage = computed(() => route.path === '/login')
+const loginResumeUrl = computed(() => {
+  const raw = onLoginPage.value ? route.query.returnTo : destination.value
+  if (typeof raw !== 'string' || raw.length === 0) return '/login'
+  return `/login?${new URLSearchParams({ returnTo: raw }).toString()}`
+})
+const { isLoaded, isSignedIn, userId } = useAuth()
 const { close } = useLoginModal()
-watch([isLoaded, isSignedIn], ([loaded, signedIn]) => {
-  if (loaded && signedIn) { close(); void navigateTo(destination.value) }
+const redirectError = ref('')
+let redirectStarted = false
+let redirectAttempt = 0
+let redirectController: AbortController | undefined
+
+const loginAppearance = {
+  variables: {
+    colorPrimary: '#1b1b1e',
+    colorText: '#1b1b1e',
+    colorTextSecondary: '#71717a',
+    colorBackground: '#fafafa',
+    colorInputBackground: '#ffffff',
+    colorInputText: '#1b1b1e',
+    borderRadius: '0.5rem',
+    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+    fontFamilyButtons: 'Inter, ui-sans-serif, system-ui, sans-serif',
+  },
+  elements: {
+    rootBox: 'w-full',
+    cardBox: 'w-full shadow-none',
+    card: 'w-full gap-4 bg-transparent p-0 shadow-none',
+    header: { display: 'none' },
+    headerTitle: { display: 'none' },
+    headerSubtitle: { display: 'none' },
+  },
+}
+
+async function completeLoginRedirect() {
+  const owner = userId.value
+  if (!isLoaded.value || !isSignedIn.value || !owner || redirectStarted) return
+  const attempt = ++redirectAttempt
+  const controller = new AbortController()
+  redirectController = controller
+  redirectStarted = true
+  redirectError.value = ''
+  const raw = onLoginPage.value ? route.query.returnTo : destination.value
+  const isCurrent = () => attempt === redirectAttempt && isLoaded.value && isSignedIn.value && userId.value === owner
+  try {
+    const result = await $fetch<{ to: string }>('/api/auth/redirect-target', {
+      query: typeof raw === 'string' ? { returnTo: raw } : {},
+      signal: controller.signal,
+    })
+    if (!isCurrent()) return
+    if (!isAllowedLoginDestination(result.to)) {
+      throw new Error('Invalid login destination')
+    }
+    close()
+    await navigateTo(result.to)
+  }
+  catch {
+    if (isCurrent()) redirectError.value = 'Sign-in could not be completed. Please try again.'
+  }
+  finally {
+    if (attempt === redirectAttempt) {
+      redirectController = undefined
+      redirectStarted = false
+    }
+  }
+}
+
+function invalidateRedirect() {
+  redirectAttempt++
+  redirectController?.abort()
+  redirectController = undefined
+  redirectStarted = false
+}
+
+watch([isLoaded, isSignedIn, userId], ([loaded, signedIn, id]) => {
+  invalidateRedirect()
+  redirectError.value = ''
+  if (!loaded || !signedIn || !id) return
+  void completeLoginRedirect()
 }, { immediate: true })
+
+onBeforeUnmount(invalidateRedirect)
 </script>
-<template><p v-if="!isLoaded" role="status">Loading sign in…</p><SignIn v-else-if="!isSignedIn" routing="hash" :with-sign-up="true" :transferable="true" :force-redirect-url="destination" :sign-up-force-redirect-url="destination" /></template>
+
+<template>
+  <p v-if="!isLoaded" role="status" class="text-stitch-body-sm text-stitch-text-muted">Loading sign in…</p>
+  <div v-else-if="redirectError" class="flex flex-col items-start gap-3">
+    <p role="alert" class="text-stitch-body-sm text-stitch-on-surface">{{ redirectError }}</p>
+    <UButton type="button" variant="outline" @click="completeLoginRedirect">Try again</UButton>
+  </div>
+  <p v-else-if="isSignedIn" role="status" class="text-stitch-body-sm text-stitch-text-muted">Redirecting…</p>
+  <SignIn
+    v-else
+    routing="hash"
+    :appearance="onLoginPage ? loginAppearance : undefined"
+    :with-sign-up="true"
+    :transferable="true"
+    :force-redirect-url="loginResumeUrl"
+    :sign-up-force-redirect-url="loginResumeUrl"
+  />
+</template>

@@ -10,3 +10,4 @@ minimumReleaseAgeExclude:
   - '@clerk/vue@2.4.19'
 patchedDependencies:
   '@clerk/nuxt@2.6.21': patches/@clerk__nuxt@2.6.21.patch
+  nitropack@2.13.6: patches/nitropack@2.13.6.patch

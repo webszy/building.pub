@@ -6,11 +6,11 @@ test('Clerk profile sync preserves identity and never reintroduces business enti
   assert.equal(profile.displayName, 'Ada Lovelace')
   assert.equal(profile.emailVerified, true)
   const update = buildLocalUserConflictUpdate(profile, new Date())
-  for (const key of ['id', 'clerkUserId', 'createdAt', 'clerkCreatedAt', 'credits']) assert.equal(key in update, false)
+  for (const key of ['id', 'clerkUserId', 'createdAt', 'clerkCreatedAt', 'credits', 'role']) assert.equal(key in update, false)
 })
 test('public profile excludes Clerk identity and serializes dates', () => {
   const now = new Date('2026-09-20T00:00:00Z')
-  const user: LocalUser = { id: 'local_test', clerkUserId: 'clerk_test', primaryEmail: 'ada@example.com', emailVerified: true, firstName: 'Ada', lastName: null, displayName: 'Ada', username: null, avatarUrl: null, clerkCreatedAt: now, clerkUpdatedAt: now, createdAt: now, updatedAt: now, lastSeenAt: now, lastLoginAt: null }
+  const user: LocalUser = { id: 'local_test', role: 'user', clerkUserId: 'clerk_test', primaryEmail: 'ada@example.com', emailVerified: true, firstName: 'Ada', lastName: null, displayName: 'Ada', username: null, avatarUrl: null, clerkCreatedAt: now, clerkUpdatedAt: now, createdAt: now, updatedAt: now, lastSeenAt: now, lastLoginAt: null }
   const dto = toPublicUserDto(user)
   assert.equal(dto.email, 'ada@example.com')
   assert.equal(dto.createdAt, now.toISOString())

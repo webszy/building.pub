@@ -28,7 +28,8 @@ export function useSiteChrome() {
 
   function applyTheme(value: 'light' | 'dark') {
     if (!import.meta.client) return
-    const root = document.documentElement
+    const root = document.querySelector<HTMLElement>('.discovery-shell')
+    if (!root) return
     root.classList.remove('light', 'dark')
     root.classList.add(value)
     root.style.colorScheme = value

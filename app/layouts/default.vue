@@ -1,57 +1,32 @@
 <script setup lang="ts">
 const route = useRoute()
-const mainEl = ref<HTMLElement | null>(null)
-const { mobileOpen, closeMobileSidebar, searchOpen, restoreTheme } = useSiteChrome()
+const sidebarOpen = ref(false)
 
-watch(() => route.fullPath, async () => {
-  closeMobileSidebar()
-  await nextTick()
-  mainEl.value?.scrollTo({ top: 0 })
+watch(() => route.fullPath, () => {
+  sidebarOpen.value = false
 })
 
-function onKeydown(event: KeyboardEvent) {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-    event.preventDefault()
-    searchOpen.value = true
-  }
-  if (event.key === 'Escape') {
-    searchOpen.value = false
-    closeMobileSidebar()
-  }
-}
-
-watch(mobileOpen, (open) => {
-  if (!import.meta.client) return
-  document.body.style.overflow = open ? 'hidden' : ''
-})
-
-onMounted(() => {
-  restoreTheme()
-  window.addEventListener('keydown', onKeydown)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
+useHead({
+  link: [
+    { key: 'stitch-font-preconnect', rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+    { key: 'stitch-font-gstatic', rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' },
+    { key: 'stitch-font-families', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap' },
+    { key: 'stitch-font-icons', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap' },
+  ],
 })
 </script>
 
 <template>
-  <div class="bg-background text-foreground flex h-dvh overflow-hidden [--banner-h:0px] has-[[data-top-banner]]:[--banner-h:2.75rem]">
-    <SiteSidebar />
-    <div class="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-      <SiteHeader />
-      <main ref="mainEl" class="min-h-0 flex-1 overflow-y-auto">
-        <slot />
+  <div class="min-h-screen bg-stitch-surface-canvas font-stitch-body text-stitch-on-surface antialiased">
+    <LayoutAppHeader :open="sidebarOpen" @toggle="sidebarOpen = !sidebarOpen" />
+    <LayoutAppSidebar :open="sidebarOpen" @close="sidebarOpen = false" />
+    <div class="min-w-0 lg:pl-[var(--stitch-sidebar)]">
+      <main class="flex min-h-screen w-full min-w-0 flex-col justify-between bg-stitch-surface-canvas px-6 pt-[var(--stitch-header-height)] pb-10">
+        <div class="w-full min-w-0 flex-1">
+          <slot />
+        </div>
+        <LayoutAppFooter />
       </main>
     </div>
-    <button
-      v-if="mobileOpen"
-      type="button"
-      class="fixed inset-0 z-30 bg-black/40 lg:hidden"
-      aria-label="Close sidebar"
-      @click="closeMobileSidebar"
-    />
-    <SiteSearchDialog />
   </div>
 </template>

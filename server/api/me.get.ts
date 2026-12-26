@@ -8,7 +8,7 @@ import type { MeResponse } from '../types/api'
 export default defineEventHandler(async (event): Promise<MeResponse> => {
   setResponseHeader(event, 'cache-control', 'no-store')
   try {
-    const user = await ensureLocalUser(event, { recordLoginAt: true })
+    const user = await ensureLocalUser(event)
     const now = new Date()
     const rows = await runDatabaseOperation(event, db => db.select({ total: sum(entitlementGrants.remainingQuantity) }).from(entitlementGrants).where(and(
       eq(entitlementGrants.userId, user.id), eq(entitlementGrants.entitlementKey, 'credits'), eq(entitlementGrants.status, 'active'),

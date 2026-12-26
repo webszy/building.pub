@@ -40,7 +40,7 @@ watch(() => props.active, async () => {
     <button
       type="button"
       class="inline-flex h-8 shrink-0 items-center rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors"
-      :class="active === 'all' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-secondary'"
+      :class="active === 'all' ? 'border-catalog-primary bg-catalog-primary text-catalog-primary-foreground' : 'border-catalog-border bg-catalog-card text-catalog-foreground hover:bg-catalog-secondary'"
       :aria-pressed="active === 'all'"
       @click="emit('select', 'all')"
     >
@@ -51,7 +51,7 @@ watch(() => props.active, async () => {
       :key="category.slug"
       type="button"
       class="inline-flex h-8 shrink-0 items-center rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors"
-      :class="active === category.slug ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-secondary'"
+      :class="active === category.slug ? 'border-catalog-primary bg-catalog-primary text-catalog-primary-foreground' : 'border-catalog-border bg-catalog-card text-catalog-foreground hover:bg-catalog-secondary'"
       :aria-pressed="active === category.slug"
       @click="emit('select', category.slug)"
     >

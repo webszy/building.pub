@@ -1,7 +1,8 @@
 import type { BillingOrderStatus } from './billing'
 export type InfrastructureErrorCode = 'SERVICE_UNAVAILABLE' | 'INTERNAL_ERROR'
 export type AuthorizationErrorCode = 'UNAUTHORIZED'
-export type EnvelopeErrorCode = AuthorizationErrorCode | InfrastructureErrorCode
+export type QueryErrorCode = 'INVALID_QUERY'
+export type EnvelopeErrorCode = AuthorizationErrorCode | InfrastructureErrorCode | QueryErrorCode
 export type ApiResponse<TData, TCode extends string = EnvelopeErrorCode> =
   | { success: true, data: TData }
   | { success: false, data: null, code: TCode }
@@ -130,7 +131,7 @@ export interface BillingAccountSummaryLatestPurchase {
 }
 
 /**
- * Billing-only Account Summary details. Balance stays on /api/me.
+ * Billing-only Account Summary details without an aggregate balance.
  * Never includes order IDs, provider fields, customer data, or snapshots.
  */
 export interface BillingAccountSummaryData {

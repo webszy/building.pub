@@ -9,6 +9,7 @@ export function usePageSeo(options: {
   robots?: string | (() => string | undefined)
   jsonLd?: Record<string, unknown> | Record<string, unknown>[]
 }) {
+  const route = useRoute()
   const config = useRuntimeConfig()
   const origin = String(config.public.siteUrl || siteBrand.canonicalOrigin)
   const canonical = absoluteSiteUrl(options.path, origin)
@@ -29,11 +30,11 @@ export function usePageSeo(options: {
     twitterTitle: options.title,
     twitterDescription: options.description,
     twitterImage: image,
-    robots: options.robots,
+    robots: options.robots ?? (() => Object.keys(route.query).length ? 'noindex' : undefined),
   })
 
   useHead({
-    link: [{ rel: 'canonical', href: canonical }],
+    link: [{ key: 'canonical', rel: 'canonical', href: canonical }],
     script: options.jsonLd
       ? [{ type: 'application/ld+json', innerHTML: JSON.stringify(options.jsonLd) }]
       : undefined,

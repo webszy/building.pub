@@ -1,8 +1,9 @@
-import { sql } from 'drizzle-orm'
+import { sql, type SQLWrapper } from 'drizzle-orm'
 import {
   check,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
   uniqueIndex,
@@ -25,6 +26,15 @@ import {
   expirationPolicies,
   grantCadences,
 } from '../../types/billing'
+import {
+  projectCategories,
+  projectKinds,
+  projectStages,
+  submissionStatuses,
+} from '../../../shared/projects'
+
+export const userRoles = ['user', 'admin'] as const
+export type UserRole = (typeof userRoles)[number]
 
 export const users = sqliteTable(
   'users',
@@ -58,9 +68,16 @@ export const users = sqliteTable(
     lastLoginAt: integer('last_login_at', {
       mode: 'timestamp',
     }),
+    role: text('role', {
+      enum: userRoles,
+    }).notNull().default('user'),
   },
   table => [
     uniqueIndex('users_clerk_user_id_unique').on(table.clerkUserId),
+    check(
+      'users_role_check',
+      sql`${table.role} in ('user', 'admin')`,
+    ),
   ],
 )
 
@@ -823,6 +840,220 @@ export const billingDisputes = sqliteTable(
       sql`${table.currency} is null
         or (length(${table.currency}) = 3 and ${table.currency} = upper(${table.currency}))`,
     ),
+  ],
+)
+
+const slugCheck = (column: SQLWrapper) => sql`length(${column}) between 1 and 80
+  and ${column} not glob '*[^a-z0-9-]*'
+  and ${column} not like '-%'
+  and ${column} not like '%-'
+  and ${column} not like '%--%'`
+
+/**
+ * Published directory projects. A null published_at stays out of public reads.
+ * stage is the product's build stage and does not control visibility.
+ */
+export const projects = sqliteTable(
+  'projects',
+  {
+    id: text('id').primaryKey(),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    websiteUrl: text('website_url').notNull(),
+    normalizedUrl: text('normalized_url').notNull(),
+    tagline: text('tagline'),
+    description: text('description'),
+    logoUrl: text('logo_url'),
+    previewImageUrl: text('preview_image_url'),
+    category: text('category', {
+      enum: projectCategories,
+    }).notNull(),
+    kind: text('kind', {
+      enum: projectKinds,
+    }),
+    stage: text('stage', {
+      enum: projectStages,
+    }).notNull(),
+    isOpenSource: integer('is_open_source', {
+      mode: 'boolean',
+    }).notNull().default(false),
+    publishedAt: integer('published_at', {
+      mode: 'timestamp',
+    }),
+    createdAt: integer('created_at', {
+      mode: 'timestamp',
+    }).notNull(),
+    updatedAt: integer('updated_at', {
+      mode: 'timestamp',
+    }).notNull(),
+  },
+  table => [
+    uniqueIndex('projects_slug_unique').on(table.slug),
+    uniqueIndex('projects_normalized_url_unique').on(table.normalizedUrl),
+    index('projects_published_at_idx').on(table.publishedAt),
+    index('projects_category_idx').on(table.category),
+    index('projects_stage_idx').on(table.stage),
+    check('projects_slug_check', slugCheck(table.slug)),
+    check('projects_name_check', sql`length(${table.name}) between 1 and 80`),
+    check(
+      'projects_tagline_check',
+      sql`${table.tagline} is null or length(${table.tagline}) between 1 and 140`,
+    ),
+    check(
+      'projects_description_check',
+      sql`${table.description} is null or length(${table.description}) between 1 and 2000`,
+    ),
+    check(
+      'projects_website_url_check',
+      sql`length(${table.websiteUrl}) between 1 and 2000`,
+    ),
+    check(
+      'projects_normalized_url_check',
+      sql`length(${table.normalizedUrl}) between 1 and 2000`,
+    ),
+    check(
+      'projects_logo_url_check',
+      sql`${table.logoUrl} is null or length(${table.logoUrl}) between 1 and 2000`,
+    ),
+    check(
+      'projects_preview_image_url_check',
+      sql`${table.previewImageUrl} is null or length(${table.previewImageUrl}) between 1 and 2000`,
+    ),
+    check(
+      'projects_category_check',
+      sql`${table.category} in ('Developer Tools', 'AI & Agents', 'Web Apps', 'Mobile Apps', 'Design')`,
+    ),
+    check(
+      'projects_kind_check',
+      sql`${table.kind} is null or ${table.kind} in ('SaaS', 'Web App', 'CLI', 'Extension', 'Desktop')`,
+    ),
+    check(
+      'projects_stage_check',
+      sql`${table.stage} in ('Building', 'Launched', 'Experiment')`,
+    ),
+  ],
+)
+
+/** Anonymous submission inbox. Public project lists do not read this table. */
+export const submissions = sqliteTable(
+  'submissions',
+  {
+    id: text('id').primaryKey(),
+    url: text('url').notNull(),
+    normalizedUrl: text('normalized_url').notNull(),
+    // Nullable for URL-only submissions created before the structured form.
+    name: text('name'),
+    tagline: text('tagline'),
+    description: text('description'),
+    logoUrl: text('logo_url'),
+    previewImageUrl: text('preview_image_url'),
+    category: text('category', { enum: projectCategories }),
+    stage: text('stage', { enum: projectStages }),
+    status: text('status', {
+      enum: submissionStatuses,
+    }).notNull(),
+    projectId: text('project_id')
+      .references(() => projects.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    reviewedBy: text('reviewed_by'),
+    reviewNote: text('review_note'),
+    submittedAt: integer('submitted_at', {
+      mode: 'timestamp',
+    }).notNull(),
+    reviewedAt: integer('reviewed_at', {
+      mode: 'timestamp',
+    }),
+  },
+  table => [
+    uniqueIndex('submissions_pending_normalized_url_unique')
+      .on(table.normalizedUrl)
+      .where(sql`${table.status} = 'pending'`),
+    index('submissions_normalized_url_idx').on(table.normalizedUrl),
+    index('submissions_status_idx').on(table.status),
+    index('submissions_project_id_idx').on(table.projectId),
+    check(
+      'submissions_url_check',
+      sql`length(${table.url}) between 1 and 2000`,
+    ),
+    check(
+      'submissions_normalized_url_check',
+      sql`length(${table.normalizedUrl}) between 1 and 2000`,
+    ),
+    check(
+      'submissions_status_check',
+      sql`${table.status} in ('pending', 'approved', 'rejected')`,
+    ),
+    check(
+      'submissions_reviewed_by_check',
+      sql`${table.reviewedBy} is null or length(${table.reviewedBy}) between 1 and 200`,
+    ),
+    check(
+      'submissions_review_note_check',
+      sql`${table.reviewNote} is null or length(${table.reviewNote}) between 1 and 2000`,
+    ),
+  ],
+)
+
+/** Per-client submission window. The key is a hash, not a raw address. */
+export const submissionRateLimits = sqliteTable(
+  'submission_rate_limits',
+  {
+    bucketKey: text('bucket_key').primaryKey(),
+    windowStartedAt: integer('window_started_at').notNull(),
+    attemptCount: integer('attempt_count').notNull(),
+  },
+  table => [
+    check(
+      'submission_rate_limits_count_check',
+      sql`${table.attemptCount} >= 0`,
+    ),
+  ],
+)
+
+/** Public builder profile. Not a Clerk user. */
+export const builders = sqliteTable(
+  'builders',
+  {
+    id: text('id').primaryKey(),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    avatarUrl: text('avatar_url'),
+    createdAt: integer('created_at', {
+      mode: 'timestamp',
+    }).notNull(),
+  },
+  table => [
+    uniqueIndex('builders_slug_unique').on(table.slug),
+    check('builders_slug_check', slugCheck(table.slug)),
+    check('builders_name_check', sql`length(${table.name}) between 1 and 80`),
+    check(
+      'builders_avatar_url_check',
+      sql`${table.avatarUrl} is null or length(${table.avatarUrl}) between 1 and 2000`,
+    ),
+  ],
+)
+
+export const projectBuilders = sqliteTable(
+  'project_builders',
+  {
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    builderId: text('builder_id')
+      .notNull()
+      .references(() => builders.id, {
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+  },
+  table => [
+    primaryKey({ columns: [table.projectId, table.builderId] }),
+    index('project_builders_builder_id_idx').on(table.builderId),
   ],
 )
 

@@ -6,7 +6,8 @@ const sections = [
   {
     label: 'Discover',
     items: [
-      { label: 'Discover', to: '/', icon: 'i-lucide-compass', exact: true },
+      { label: 'Home', to: '/', icon: 'i-lucide-house', exact: true },
+      { label: 'Discover', to: '/discover', icon: 'i-lucide-compass', exact: true },
       { label: 'Products', to: '/products', icon: 'i-lucide-grid-2x2' },
       { label: 'Categories', to: '/categories', icon: 'i-lucide-layout-grid' },
     ],
@@ -25,8 +26,8 @@ function isActive(item: { to: string, exact?: boolean }) {
 }
 
 const itemClass = 'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition'
-const activeClass = 'bg-sidebar-accent text-sidebar-accent-foreground'
-const idleClass = 'text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground'
+const activeClass = 'bg-catalog-sidebar-accent text-catalog-sidebar-accent-foreground'
+const idleClass = 'text-catalog-sidebar-foreground/75 hover:bg-catalog-sidebar-accent/60 hover:text-catalog-sidebar-foreground'
 
 const asideClass = computed(() => {
   const pinned = 'h-full min-h-0 w-[240px] shrink-0'
@@ -38,7 +39,7 @@ const asideClass = computed(() => {
 
 <template>
   <aside
-    class="border-sidebar-border bg-sidebar text-sidebar-foreground flex-col border-r px-3 py-4"
+    class="border-catalog-sidebar-border bg-catalog-sidebar text-catalog-sidebar-foreground flex-col border-r px-3 py-4"
     :class="asideClass"
   >
     <div class="mb-6 px-3">
@@ -47,7 +48,7 @@ const asideClass = computed(() => {
     <div class="flex min-h-0 flex-1 flex-col">
       <nav class="flex-1 space-y-5 overflow-y-auto" aria-label="Sidebar">
         <div v-for="section in sections" :key="section.label">
-          <p class="text-sidebar-foreground/55 mb-1.5 px-3 text-[11px] font-semibold tracking-[0.14em] uppercase">{{ section.label }}</p>
+          <p class="text-catalog-sidebar-foreground/55 mb-1.5 px-3 text-[11px] font-semibold tracking-[0.14em] uppercase">{{ section.label }}</p>
           <ul class="space-y-0.5">
             <li v-for="item in section.items" :key="item.label">
               <NuxtLink
@@ -63,12 +64,12 @@ const asideClass = computed(() => {
           </ul>
         </div>
       </nav>
-      <div class="border-sidebar-border bg-sidebar-accent/40 mt-4 shrink-0 rounded-lg border p-3.5">
-        <p class="text-sidebar-foreground text-sm leading-snug font-semibold">Every builder deserves to be seen.</p>
-        <p class="text-sidebar-foreground/65 mt-2 text-xs leading-relaxed">Not just what you built. What you're building.</p>
+      <div class="border-catalog-sidebar-border bg-catalog-sidebar-accent/40 mt-4 shrink-0 rounded-lg border p-3.5">
+        <p class="text-catalog-sidebar-foreground text-sm leading-snug font-semibold">Every builder deserves to be seen.</p>
+        <p class="text-catalog-sidebar-foreground/65 mt-2 text-xs leading-relaxed">Not just what you built. What you're building.</p>
         <NuxtLink
           to="/about"
-          class="text-primary mt-3 inline-flex items-center gap-1 text-sm font-medium"
+          class="text-catalog-primary mt-3 inline-flex items-center gap-1 text-sm font-medium"
           @click="closeMobileSidebar"
         >
           Why building.pub

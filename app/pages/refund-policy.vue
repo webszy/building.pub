@@ -1,13 +1,7 @@
-<script setup lang="ts">usePageSeo({ title: 'Refund policy', description: 'Refund policy for building.pub. This page has not been published yet.', path: '/refund-policy', robots: 'noindex' })
+<script setup lang="ts">
+import { usePageMeta } from '~/composables/usePageMeta'
+import { seo } from '~/config/seo'
+
+usePageMeta(seo.pages.refundPolicy)
 </script>
-<template>
-  <div>
-    <div class="page-sheet mx-auto w-full max-w-[1320px] px-4 py-8 sm:px-6 lg:px-8">
-      <article class="card">
-        <h1>Refund policy</h1>
-        <p>This policy has not been published yet.</p>
-      </article>
-    </div>
-    <SiteFooter />
-  </div>
-</template>
+<template><article class="bp-card"><h1 class="bp-title">Refund policy</h1><p class="bp-copy">This policy has not been published yet.</p></article></template>

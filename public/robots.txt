@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /login
-Disallow: /api/
-
-Sitemap: https://building.pub/sitemap.xml

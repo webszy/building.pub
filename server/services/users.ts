@@ -1,4 +1,5 @@
 import { clerkClient } from '@clerk/nuxt/server'
+import { eq } from 'drizzle-orm'
 import { runDatabaseOperation } from '../database/client'
 import { users } from '../database/schema'
 import { AppError } from '../utils/errors'
@@ -22,7 +23,6 @@ export {
   normalizeBlankString,
   resolveDisplayName,
   selectPrimaryEmail,
-  toPublicUserDto,
 } from './user-profile'
 
 type ServerEvent = Parameters<typeof getRequestURL>[0]
@@ -44,8 +44,23 @@ function getSessionAuth(event: ServerEvent) {
     throw new AppError('UNAUTHORIZED')
   }
 
-  // Restrict to Clerk session tokens only for /api/me identity.
+  // Local user identity must come from a Clerk session token.
   return authFn({ acceptsToken: 'session_token' })
+}
+
+export async function findLocalUserByClerkId(
+  event: ServerEvent,
+  clerkUserId: string,
+): Promise<LocalUser | null> {
+  const rows = await runDatabaseOperation(event, database =>
+    database
+      .select()
+      .from(users)
+      .where(eq(users.clerkUserId, clerkUserId))
+      .limit(1),
+  )
+
+  return rows[0] ?? null
 }
 
 export async function ensureLocalUser(
@@ -78,6 +93,10 @@ export async function ensureLocalUser(
   }
 
   const profile = mapClerkUserToProfile(clerkUser)
+  if (profile.clerkUserId !== auth.userId) {
+    console.error('[users] Clerk backend returned a mismatched user')
+    throw new AppError('INTERNAL_ERROR')
+  }
   const now = new Date()
   const conflictUpdate = mergeLocalUserConflictUpdate(profile, now, options)
 
@@ -100,6 +119,7 @@ export async function ensureLocalUser(
         updatedAt: now,
         lastSeenAt: now,
         lastLoginAt: lastLoginAtInsertValue(now, options),
+        role: 'user',
       })
       .onConflictDoUpdate({
         target: users.clerkUserId,
