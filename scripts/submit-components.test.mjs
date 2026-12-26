@@ -22,6 +22,7 @@ const Done = await load('SubmitDone')
 
 async function render(component, props = {}, inspect = () => {}) {
   const app = createSSRApp({ render: () => h(component, props) })
+  app.component('UIcon', defineComponent({ props: ['name'], setup: props => () => h('span', { 'data-icon': props.name }) }))
   app.component('UButton', defineComponent({ props: ['to', 'disabled', 'loading', 'type'], setup: (props, { attrs, slots }) => () => {
     inspect('button', { ...props, ...attrs })
     return h(props.to ? 'a' : 'button', { ...attrs, href: props.to, disabled: props.disabled, type: props.type }, slots.default?.())
@@ -98,7 +99,7 @@ test('Done renders the real receipt and reset event with no mock promises or uns
   assert.match(html, /Actual &amp; &lt;Project&gt;/)
   assert.match(html, /https:\/\/actual.example/)
   assert.match(html, /href="\/directory"/)
-  assert.doesNotMatch(html, /HyperGrep|hypergrep|24h|SUB-7704|claim|\/products|Priority|Normal Volume|4 Detected/i)
+  assert.doesNotMatch(html, /HyperGrep|hypergrep|24h|SUB-7704|claim|\/discover|Priority|Normal Volume|4 Detected/i)
   controls.find(([, props]) => props.onClick)[1].onClick()
   assert.equal(reset, 1)
 })

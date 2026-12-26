@@ -3,7 +3,7 @@ export type BuilderSort = 'recent' | 'name-asc' | 'name-desc' | 'projects'
 export interface BuilderProfileLink {
   href: string
   title: string
-  icon: 'language' | 'code' | 'alternate_email'
+  icon: 'i-lucide-globe' | 'i-lucide-github' | 'i-lucide-at-sign'
 }
 
 export interface BuilderRecord {
@@ -37,9 +37,9 @@ export const builders: BuilderRecord[] = [
     projects: 4,
     projectsHref: '#maya-projects',
     profiles: [
-      { href: '#maya-site', title: 'Personal Website', icon: 'language' },
-      { href: '#maya-github', title: 'GitHub', icon: 'code' },
-      { href: '#maya-x', title: 'X Profile', icon: 'alternate_email' },
+      { href: '#maya-site', title: 'Personal Website', icon: 'i-lucide-globe' },
+      { href: '#maya-github', title: 'GitHub', icon: 'i-lucide-github' },
+      { href: '#maya-x', title: 'X Profile', icon: 'i-lucide-at-sign' },
     ],
     joined: 'Sep 2024',
     profileHref: '#profile-maya-lin',
@@ -52,8 +52,8 @@ export const builders: BuilderRecord[] = [
     projects: 6,
     projectsHref: '#julian-projects',
     profiles: [
-      { href: '#julian-site', title: 'Personal Website', icon: 'language' },
-      { href: '#julian-x', title: 'X Profile', icon: 'alternate_email' },
+      { href: '#julian-site', title: 'Personal Website', icon: 'i-lucide-globe' },
+      { href: '#julian-x', title: 'X Profile', icon: 'i-lucide-at-sign' },
     ],
     joined: 'Aug 2024',
     profileHref: '#profile-julian-vance',
@@ -66,8 +66,8 @@ export const builders: BuilderRecord[] = [
     projects: 3,
     projectsHref: '#elena-projects',
     profiles: [
-      { href: '#elena-site', title: 'Personal Website', icon: 'language' },
-      { href: '#elena-github', title: 'GitHub', icon: 'code' },
+      { href: '#elena-site', title: 'Personal Website', icon: 'i-lucide-globe' },
+      { href: '#elena-github', title: 'GitHub', icon: 'i-lucide-github' },
     ],
     joined: 'Jul 2024',
     profileHref: '#profile-elena-rostova',
@@ -80,9 +80,9 @@ export const builders: BuilderRecord[] = [
     projects: 2,
     projectsHref: '#sara-projects',
     profiles: [
-      { href: '#sara-site', title: 'Personal Website', icon: 'language' },
-      { href: '#sara-github', title: 'GitHub', icon: 'code' },
-      { href: '#sara-x', title: 'X Profile', icon: 'alternate_email' },
+      { href: '#sara-site', title: 'Personal Website', icon: 'i-lucide-globe' },
+      { href: '#sara-github', title: 'GitHub', icon: 'i-lucide-github' },
+      { href: '#sara-x', title: 'X Profile', icon: 'i-lucide-at-sign' },
     ],
     joined: 'Jun 2024',
     profileHref: '#profile-sara-ortiz',
@@ -95,8 +95,8 @@ export const builders: BuilderRecord[] = [
     projects: 5,
     projectsHref: '#liam-projects',
     profiles: [
-      { href: '#liam-github', title: 'GitHub', icon: 'code' },
-      { href: '#liam-x', title: 'X Profile', icon: 'alternate_email' },
+      { href: '#liam-github', title: 'GitHub', icon: 'i-lucide-github' },
+      { href: '#liam-x', title: 'X Profile', icon: 'i-lucide-at-sign' },
     ],
     joined: 'May 2024',
     profileHref: '#profile-liam-chen',
@@ -109,7 +109,7 @@ export const builders: BuilderRecord[] = [
     projects: 1,
     projectsHref: '#marcus-projects',
     profiles: [
-      { href: '#marcus-site', title: 'Personal Website', icon: 'language' },
+      { href: '#marcus-site', title: 'Personal Website', icon: 'i-lucide-globe' },
     ],
     joined: 'May 2024',
     profileHref: '#profile-marcus-wei',
@@ -122,9 +122,9 @@ export const builders: BuilderRecord[] = [
     projects: 7,
     projectsHref: '#kenji-projects',
     profiles: [
-      { href: '#kenji-site', title: 'Personal Website', icon: 'language' },
-      { href: '#kenji-github', title: 'GitHub', icon: 'code' },
-      { href: '#kenji-x', title: 'X Profile', icon: 'alternate_email' },
+      { href: '#kenji-site', title: 'Personal Website', icon: 'i-lucide-globe' },
+      { href: '#kenji-github', title: 'GitHub', icon: 'i-lucide-github' },
+      { href: '#kenji-x', title: 'X Profile', icon: 'i-lucide-at-sign' },
     ],
     joined: 'Apr 2024',
     profileHref: '#profile-kenji-sato',
@@ -137,8 +137,8 @@ export const builders: BuilderRecord[] = [
     projects: 3,
     projectsHref: '#chloe-projects',
     profiles: [
-      { href: '#chloe-site', title: 'Personal Website', icon: 'language' },
-      { href: '#chloe-x', title: 'X Profile', icon: 'alternate_email' },
+      { href: '#chloe-site', title: 'Personal Website', icon: 'i-lucide-globe' },
+      { href: '#chloe-x', title: 'X Profile', icon: 'i-lucide-at-sign' },
     ],
     joined: 'Mar 2024',
     profileHref: '#profile-chloe-bernard',
@@ -151,7 +151,7 @@ export const builders: BuilderRecord[] = [
     projects: 8,
     projectsHref: '#david-projects',
     profiles: [
-      { href: '#david-github', title: 'GitHub', icon: 'code' },
+      { href: '#david-github', title: 'GitHub', icon: 'i-lucide-github' },
     ],
     joined: 'Mar 2024',
     profileHref: '#profile-david-k',
@@ -164,8 +164,8 @@ export const builders: BuilderRecord[] = [
     projects: 2,
     projectsHref: '#alex-projects',
     profiles: [
-      { href: '#alex-site', title: 'Personal Website', icon: 'language' },
-      { href: '#alex-x', title: 'X Profile', icon: 'alternate_email' },
+      { href: '#alex-site', title: 'Personal Website', icon: 'i-lucide-globe' },
+      { href: '#alex-x', title: 'X Profile', icon: 'i-lucide-at-sign' },
     ],
     joined: 'Feb 2024',
     profileHref: '#profile-alex-rivera',
@@ -178,8 +178,8 @@ export const builders: BuilderRecord[] = [
     projects: 4,
     projectsHref: '#sophia-projects',
     profiles: [
-      { href: '#sophia-site', title: 'Personal Website', icon: 'language' },
-      { href: '#sophia-github', title: 'GitHub', icon: 'code' },
+      { href: '#sophia-site', title: 'Personal Website', icon: 'i-lucide-globe' },
+      { href: '#sophia-github', title: 'GitHub', icon: 'i-lucide-github' },
     ],
     joined: 'Jan 2024',
     profileHref: '#profile-sophia-thorne',
@@ -192,9 +192,9 @@ export const builders: BuilderRecord[] = [
     projects: 5,
     projectsHref: '#tariq-projects',
     profiles: [
-      { href: '#tariq-site', title: 'Personal Website', icon: 'language' },
-      { href: '#tariq-github', title: 'GitHub', icon: 'code' },
-      { href: '#tariq-x', title: 'X Profile', icon: 'alternate_email' },
+      { href: '#tariq-site', title: 'Personal Website', icon: 'i-lucide-globe' },
+      { href: '#tariq-github', title: 'GitHub', icon: 'i-lucide-github' },
+      { href: '#tariq-x', title: 'X Profile', icon: 'i-lucide-at-sign' },
     ],
     joined: 'Jan 2024',
     profileHref: '#profile-tariq-mansoor',

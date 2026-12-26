@@ -9,11 +9,6 @@ const site = {
 export const seo = {
   site,
   pages: {
-    home: {
-      title: site.name,
-      description: 'Discover independent projects, meet the people behind them, and explore what they’re building.',
-      path: '/',
-    },
     ourVision: {
       title: `Our Vision — Every Builder Deserves to Be Seen | ${site.name}`,
       description: 'Discover the vision behind building.pub. A place where every builder deserves to be seen, and every project has a chance to be discovered.',
@@ -31,7 +26,7 @@ export const seo = {
       description: 'Find projects, tools, and the people behind them.',
       path: '/directory',
     },
-    product: (project: ProjectPublic | null) => ({
+    product: (project: Pick<ProjectPublic, 'slug' | 'name' | 'tagline' | 'description' | 'previewImageUrl'> | null) => ({
       title: project ? `${project.name} · ${site.name}` : `Project · ${site.name}`,
       description: project?.tagline || project?.description || 'Explore independent projects and the people behind them.',
       path: project ? `/product/${project.slug}` : undefined,
@@ -43,9 +38,10 @@ export const seo = {
       path: '/login',
       robots: 'noindex, nofollow',
     },
-    pricing: {
-      title: `Pricing · ${site.name}`,
+    paymentStatus: {
+      title: `Payment status · ${site.name}`,
       path: '/pricing',
+      robots: 'noindex, nofollow',
     },
     submit: {
       title: `Submit a Project · ${site.name}`,

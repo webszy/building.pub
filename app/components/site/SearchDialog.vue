@@ -14,7 +14,7 @@ watch(searchOpen, async (open) => {
 
 function openProduct(slug: string) {
   closeSearch()
-  return navigateTo(`/tools/${slug}`)
+  return navigateTo(`/product/${slug}`)
 }
 </script>
 

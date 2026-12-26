@@ -114,7 +114,7 @@ export const faqs = [
   },
   {
     question: 'How are projects ordered?',
-    answer: 'The products page defaults to recently added. Featured marks projects we are highlighting; it is not a popularity score, rating, or paid ranking.',
+    answer: 'The directory defaults to recently added. Featured marks projects we are highlighting; it is not a popularity score, rating, or paid ranking.',
   },
   {
     question: 'Can I submit a project?',

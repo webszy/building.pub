@@ -6,6 +6,6 @@ await navigateTo('/admin/projects', { replace: true })
 
 <template>
   <section class="w-full pt-4 pb-4">
-    <p class="text-sm text-stitch-text-muted">Opening project review…</p>
+    <p class="text-sm text-catalog-muted-foreground">Opening project review…</p>
   </section>
 </template>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { projectCategoryIcon, stageStyles } from '~/data/project-presentation'
+import { categoryLabel } from '~~/shared/directory-products'
 import {
   formatProjectPublishedAt,
   projectCategories,
   projectStages,
   projectSorts,
-  type ProjectCategory,
   type ProjectListResponse,
   type ProjectPublic,
   type ProjectSort,
@@ -15,25 +16,11 @@ const route = useRoute()
 const router = useRouter()
 const searchInput = ref<HTMLInputElement | null>(null)
 
-const categoryPresentation: Record<ProjectCategory, { icon: string, chip: string }> = {
-  'Developer Tools': { icon: 'terminal', chip: 'bg-zinc-100 text-zinc-700' },
-  'AI & Agents': { icon: 'smart_toy', chip: 'bg-blue-50 text-blue-800' },
-  'Web Apps': { icon: 'web', chip: 'bg-zinc-100 text-zinc-700' },
-  'Mobile Apps': { icon: 'smartphone', chip: 'bg-zinc-100 text-zinc-700' },
-  Design: { icon: 'draw', chip: 'bg-purple-50 text-purple-700' },
-}
-
-const stagePresentation: Record<ProjectStage, { badge: string, dot: string }> = {
-  Launched: { badge: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-600' },
-  Building: { badge: 'bg-amber-50 text-amber-800', dot: 'bg-amber-500' },
-  Experiment: { badge: 'bg-purple-50 text-purple-700', dot: 'bg-purple-500' },
-}
-
 const categoryChips = [
-  { label: 'All', icon: 'apps', value: '' },
+  { label: 'All', icon: 'i-lucide-layout-grid', value: '' },
   ...projectCategories.map(category => ({
     label: category,
-    icon: categoryPresentation[category].icon,
+    icon: projectCategoryIcon(category),
     value: category,
   })),
 ]
@@ -51,8 +38,8 @@ function parsePage(value: unknown): number {
 
 const page = computed(() => parsePage(route.query.page))
 const category = computed(() => {
-  const value = queryString(route.query.category)
-  return (projectCategories as readonly string[]).includes(value) ? value as ProjectCategory : ''
+  const label = categoryLabel(queryString(route.query.category))
+  return projectCategories.find(category => category === label) ?? ''
 })
 const stage = computed(() => {
   const value = queryString(route.query.stage)
@@ -131,7 +118,7 @@ function linkQuery(patch: Record<string, string | undefined>) {
   for (const [key, value] of Object.entries(next)) {
     if (value) query[key] = value
   }
-  return { path: '/directory', query }
+  return { path: route.path, query }
 }
 
 function updateQuery(patch: Record<string, string | undefined>) {
@@ -208,86 +195,86 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mx-auto flex w-full min-w-0 max-w-[1400px] flex-col">
-    <div class="pt-4 pb-4">
-      <h1 class="font-stitch-headline text-2xl font-bold tracking-tight text-stitch-on-surface">Project Directory</h1>
-      <p class="mt-0.5 text-sm text-stitch-text-muted">Find projects, tools, and the people behind them.</p>
+  <div class="flex w-full min-w-0 flex-col">
+    <div class="pb-4">
+      <h1 class="text-2xl font-bold tracking-tight text-catalog-foreground">Project Directory</h1>
+      <p class="mt-0.5 text-sm text-catalog-muted-foreground">Find projects, tools, and the people behind them.</p>
     </div>
 
-    <div class="stitch-scroll flex items-center gap-2 overflow-x-auto pb-3 text-stitch-body-sm">
+    <div class="scrollbar-none flex items-center gap-2 overflow-x-auto pb-3 text-[13px]">
       <button
         v-for="chip in categoryChips"
         :key="chip.label"
         type="button"
-        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors"
         :class="category === chip.value
-          ? 'bg-stitch-primary-container font-semibold text-white shadow-xs'
-          : 'border border-stitch-border-subtle bg-stitch-surface-card font-medium text-stitch-on-surface hover:bg-stitch-surface-container-low'"
+          ? 'bg-catalog-primary font-semibold text-catalog-primary-foreground shadow-xs'
+          : 'border border-catalog-border bg-catalog-card font-medium text-catalog-foreground hover:bg-catalog-muted'"
         :aria-pressed="category === chip.value"
         @click="updateQuery({ category: chip.value || undefined, page: undefined })"
       >
-        <span class="material-symbols-outlined text-base" aria-hidden="true">{{ chip.icon }}</span>
+        <UIcon :name="chip.icon" class="size-4" aria-hidden="true" />
         <span>{{ chip.label }}</span>
       </button>
     </div>
 
-    <div class="mb-8 flex flex-col overflow-hidden rounded-xl border border-zinc-200/80 bg-white shadow-xs">
-      <div class="flex flex-col justify-between gap-2.5 bg-stitch-surface-card p-3 xl:flex-row xl:items-center">
+    <div class="mb-8 flex flex-col overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card">
+      <div class="flex flex-col justify-between gap-2.5 bg-catalog-card p-3 xl:flex-row xl:items-center">
         <div class="flex flex-1 flex-wrap items-center gap-2">
           <div class="relative min-w-[280px] flex-1">
-            <span class="material-symbols-outlined pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-lg text-stitch-text-muted" aria-hidden="true">search</span>
+            <UIcon name="i-lucide-search" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 size-[18px] text-catalog-muted-foreground" aria-hidden="true" />
             <input
               id="project-search-input"
               ref="searchInput"
               v-model="searchDraft"
               type="text"
-              class="h-9 w-full rounded-lg border border-stitch-border-subtle bg-stitch-surface-canvas pr-14 pl-9 text-xs text-stitch-on-surface outline-none transition-colors placeholder:text-stitch-text-muted/70 focus:border-zinc-400"
+              class="h-9 w-full rounded-lg border border-catalog-border bg-catalog-background pr-14 pl-9 text-xs text-catalog-foreground outline-none transition-colors placeholder:text-catalog-muted-foreground/70 focus:border-catalog-ring"
               placeholder="Search projects"
               aria-label="Search projects"
             >
-            <span class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-zinc-100 bg-stitch-surface-card px-1 py-0.5 font-mono text-[10px] text-stitch-text-muted/60">⌘K</span>
+            <span class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-catalog-border bg-catalog-card px-1 py-0.5 font-mono text-[10px] text-catalog-muted-foreground/60">⌘K</span>
           </div>
           <div class="relative">
-            <select class="h-9 cursor-pointer appearance-none rounded-lg border border-stitch-border-subtle bg-stitch-surface-canvas pr-7 pl-3 text-xs font-medium text-stitch-on-surface focus:border-zinc-400 focus:ring-0" aria-label="Status" :value="stage || 'all'" @change="onStageChange">
+            <select class="h-9 cursor-pointer appearance-none rounded-lg border border-catalog-border bg-catalog-background pr-7 pl-3 text-xs font-medium text-catalog-foreground focus:border-catalog-ring focus:ring-0" aria-label="Status" :value="stage || 'all'" @change="onStageChange">
               <option value="all">Status: All</option>
               <option value="Building">Building</option>
               <option value="Launched">Launched</option>
               <option value="Experiment">Experiment</option>
             </select>
-            <span class="material-symbols-outlined pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 text-base text-stitch-text-muted" aria-hidden="true">expand_more</span>
+            <UIcon name="i-lucide-chevron-down" class="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 size-4 text-catalog-muted-foreground" aria-hidden="true" />
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <div class="relative">
-            <select class="h-9 cursor-pointer appearance-none rounded-lg border border-stitch-border-subtle bg-stitch-surface-canvas pr-7 pl-3 text-xs font-semibold text-stitch-on-surface focus:border-zinc-400 focus:ring-0" aria-label="Sort" :value="sort" @change="onSortChange">
+            <select class="h-9 cursor-pointer appearance-none rounded-lg border border-catalog-border bg-catalog-background pr-7 pl-3 text-xs font-semibold text-catalog-foreground focus:border-catalog-ring focus:ring-0" aria-label="Sort" :value="sort" @change="onSortChange">
               <option value="published">Sort: Recently Published</option>
               <option value="name">Name A–Z</option>
               <option value="name_desc">Name Z–A</option>
             </select>
-            <span class="material-symbols-outlined pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 text-base text-stitch-text-muted" aria-hidden="true">sort</span>
+            <UIcon name="i-lucide-arrow-up-down" class="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 size-4 text-catalog-muted-foreground" aria-hidden="true" />
           </div>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 bg-stitch-surface-canvas/60 px-3 py-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-catalog-border bg-catalog-background/60 px-3 py-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="font-medium text-stitch-text-muted">Showing <strong class="font-semibold text-stitch-on-surface">{{ contentStatus === 'error' ? '—' : total }}</strong> matching projects</span>
+          <span class="font-medium text-catalog-muted-foreground">Showing <strong class="font-semibold text-catalog-foreground">{{ contentStatus === 'error' ? '—' : total }}</strong> matching projects</span>
           <template v-if="activeFilters.length">
-            <span class="mx-1 hidden h-3.5 w-px bg-zinc-300 sm:inline" />
+            <span class="mx-1 hidden h-3.5 w-px bg-catalog-border sm:inline" />
             <div class="flex flex-wrap items-center gap-1.5">
               <span
                 v-for="filter in activeFilters"
                 :key="`${filter.key}-${filter.label}`"
-                class="inline-flex items-center gap-1 rounded-md border border-stitch-border-subtle bg-white py-0.5 pr-1.5 pl-2 text-[11px] font-medium text-stitch-on-surface shadow-2xs"
+                class="inline-flex items-center gap-1 rounded-md border border-catalog-border bg-catalog-card py-0.5 pr-1.5 pl-2 text-[11px] font-medium text-catalog-foreground shadow-2xs"
               >
                 <span>{{ filter.label }}</span>
-                <button type="button" class="cursor-pointer p-0.5 leading-none text-stitch-text-muted hover:text-stitch-on-surface" :aria-label="`Remove ${filter.label}`" @click="updateQuery({ [filter.key]: undefined, page: undefined })">×</button>
+                <button type="button" class="cursor-pointer p-0.5 leading-none text-catalog-muted-foreground hover:text-catalog-foreground" :aria-label="`Remove ${filter.label}`" @click="updateQuery({ [filter.key]: undefined, page: undefined })">×</button>
               </span>
             </div>
           </template>
         </div>
-        <button type="button" class="inline-flex items-center gap-1 text-[11px] font-medium text-stitch-text-muted transition-colors hover:text-stitch-primary-container" @click="clearAll">
-          <span class="material-symbols-outlined text-sm" aria-hidden="true">restart_alt</span>
+        <button type="button" class="inline-flex items-center gap-1 text-[11px] font-medium text-catalog-muted-foreground transition-colors hover:text-catalog-primary" @click="clearAll">
+          <UIcon name="i-lucide-rotate-ccw" class="size-3.5" aria-hidden="true" />
           <span>Clear All</span>
         </button>
       </div>
@@ -302,17 +289,17 @@ onBeforeUnmount(() => {
         @retry="refresh()"
       >
         <template #loading>
-          <div class="border-t border-zinc-200/80 px-4 py-8" aria-hidden="true">
-            <div class="h-24 rounded-lg bg-stitch-surface-container-low" />
+          <div class="border-t border-catalog-border px-4 py-8" aria-hidden="true">
+            <div class="h-24 rounded-lg bg-catalog-muted" />
           </div>
         </template>
       </UiAsyncState>
 
       <template v-else>
-        <div class="w-full overflow-x-auto border-t border-zinc-200/80">
+        <div class="w-full overflow-x-auto border-t border-catalog-border">
           <table class="w-full min-w-[960px] border-collapse text-left">
             <thead>
-              <tr class="border-b border-zinc-200/80 bg-stitch-surface-canvas/90 text-[11px] tracking-wider text-stitch-text-muted uppercase select-none">
+              <tr class="border-b border-catalog-border bg-catalog-background/90 text-[11px] tracking-wider text-catalog-muted-foreground uppercase select-none">
                 <th class="w-[38%] px-4 py-2.5 font-semibold" scope="col">Project</th>
                 <th class="w-[18%] px-4 py-2.5 font-semibold" scope="col">Builder</th>
                 <th class="w-[14%] px-4 py-2.5 font-semibold" scope="col">Category</th>
@@ -321,48 +308,48 @@ onBeforeUnmount(() => {
                 <th class="w-[6%] px-4 py-2.5 text-right font-semibold" scope="col">Action</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-zinc-100 text-stitch-body-sm">
+            <tbody class="divide-y divide-catalog-border text-[13px]">
               <tr v-if="projects.length === 0">
-                <td class="px-4 py-10 text-center text-sm text-stitch-text-muted" colspan="6">{{ emptyMessage }}</td>
+                <td class="px-4 py-10 text-center text-sm text-catalog-muted-foreground" colspan="6">{{ emptyMessage }}</td>
               </tr>
-              <tr v-for="project in projects" :key="project.id" class="group transition-colors hover:bg-zinc-50/70">
+              <tr v-for="project in projects" :key="project.id" class="group transition-colors hover:bg-catalog-muted/70">
                 <td class="px-4 py-3 align-middle">
                   <div class="flex items-center gap-3">
-                    <div class="flex h-[34px] w-[34px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-stitch-border-subtle" :class="project.logoUrl ? 'bg-white' : categoryPresentation[project.category].chip">
+                    <div class="flex h-[34px] w-[34px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-catalog-border" :class="project.logoUrl ? 'bg-catalog-card' : 'bg-catalog-accent text-catalog-primary'">
                       <img v-if="project.logoUrl" :src="project.logoUrl" :alt="`${project.name} logo`" class="h-full w-full object-cover">
-                      <span v-else class="material-symbols-outlined text-lg" aria-hidden="true">{{ categoryPresentation[project.category].icon }}</span>
+                      <UIcon v-else :name="projectCategoryIcon(project.category)" class="size-[18px]" aria-hidden="true" />
                     </div>
                     <div class="flex min-w-0 flex-col pr-2">
                       <div class="flex items-center gap-2">
-                        <NuxtLink class="truncate font-stitch-headline text-sm font-bold text-stitch-on-surface transition-colors group-hover:text-stitch-primary-container" :to="`/products/${project.slug}`">{{ project.name }}</NuxtLink>
-                        <span v-if="project.kind" class="rounded bg-zinc-100 px-1.5 py-px text-[10px] font-semibold text-zinc-600 uppercase">{{ project.kind }}</span>
-                        <span v-if="project.isOpenSource" class="rounded bg-zinc-100 px-1.5 py-px text-[10px] font-semibold text-zinc-600">Open source</span>
+                        <NuxtLink class="truncate text-sm font-bold text-catalog-foreground transition-colors group-hover:text-catalog-primary" :to="`/product/${project.slug}`">{{ project.name }}</NuxtLink>
+                        <span v-if="project.kind" class="rounded bg-catalog-muted px-1.5 py-px text-[10px] font-semibold text-catalog-muted-foreground uppercase">{{ project.kind }}</span>
+                        <span v-if="project.isOpenSource" class="rounded bg-catalog-muted px-1.5 py-px text-[10px] font-semibold text-catalog-muted-foreground">Open source</span>
                       </div>
-                      <p class="max-w-[380px] truncate text-xs text-stitch-text-muted">{{ summary(project) }}</p>
+                      <p class="max-w-[380px] truncate text-xs text-catalog-muted-foreground">{{ summary(project) }}</p>
                     </div>
                   </div>
                 </td>
                 <td class="px-4 py-3 align-middle">
                   <div v-if="project.builders.length" class="flex w-fit items-center gap-2">
-                    <img v-if="project.builders[0]?.avatarUrl" :src="project.builders[0].avatarUrl" :alt="project.builders[0].name" class="h-7 w-7 shrink-0 rounded-full border border-zinc-200 object-cover">
-                    <span v-else class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-stitch-surface-container-low text-[11px] font-semibold text-stitch-text-muted" aria-hidden="true">{{ project.builders[0]?.name.slice(0, 1) }}</span>
-                    <span class="max-w-[130px] truncate text-xs font-medium text-stitch-on-surface">{{ builderLabel(project) }}</span>
+                    <img v-if="project.builders[0]?.avatarUrl" :src="project.builders[0].avatarUrl" :alt="project.builders[0].name" class="h-7 w-7 shrink-0 rounded-full border border-catalog-border object-cover">
+                    <span v-else class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-catalog-border bg-catalog-muted text-[11px] font-semibold text-catalog-muted-foreground" aria-hidden="true">{{ project.builders[0]?.name.slice(0, 1) }}</span>
+                    <span class="max-w-[130px] truncate text-xs font-medium text-catalog-foreground">{{ builderLabel(project) }}</span>
                   </div>
-                  <span v-else class="text-xs font-medium text-stitch-text-muted">Not listed</span>
+                  <span v-else class="text-xs font-medium text-catalog-muted-foreground">Not listed</span>
                 </td>
                 <td class="px-4 py-3 align-middle">
-                  <span class="inline-flex items-center rounded px-2 py-0.5 text-[11px] font-medium" :class="categoryPresentation[project.category].chip">{{ project.category }}</span>
+                  <span class="inline-flex items-center rounded-full bg-catalog-muted px-2 py-0.5 text-[11px] font-medium text-catalog-foreground">{{ project.category }}</span>
                 </td>
                 <td class="px-4 py-3 align-middle">
-                  <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stagePresentation[project.stage].badge">
-                    <span class="mr-1.5 h-1.5 w-1.5 rounded-full" :class="stagePresentation[project.stage].dot" />
+                  <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageStyles[project.stage].badge">
+                    <span class="mr-1.5 h-1.5 w-1.5 rounded-full" :class="stageStyles[project.stage].dot" />
                     {{ project.stage }}
                   </span>
                 </td>
-                <td class="px-4 py-3 align-middle text-xs whitespace-nowrap text-stitch-text-muted">{{ formatProjectPublishedAt(project.publishedAt) }}</td>
+                <td class="px-4 py-3 align-middle text-xs whitespace-nowrap text-catalog-muted-foreground">{{ formatProjectPublishedAt(project.publishedAt) }}</td>
                 <td class="px-4 py-3 text-right align-middle">
-                  <a class="inline-flex h-7 w-7 items-center justify-center rounded-md text-stitch-text-muted transition-colors group-hover:text-stitch-on-surface hover:bg-stitch-surface-canvas" :href="project.websiteUrl" target="_blank" rel="noopener noreferrer" :title="`Visit ${project.name}`" :aria-label="`Visit ${project.name}`">
-                    <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_outward</span>
+                  <a class="inline-flex h-7 w-7 items-center justify-center rounded-md text-catalog-muted-foreground transition-colors group-hover:text-catalog-foreground hover:bg-catalog-background" :href="project.websiteUrl" target="_blank" rel="noopener noreferrer" :title="`Visit ${project.name}`" :aria-label="`Visit ${project.name}`">
+                    <UIcon name="i-lucide-arrow-up-right" class="size-4" aria-hidden="true" />
                   </a>
                 </td>
               </tr>
@@ -370,39 +357,39 @@ onBeforeUnmount(() => {
           </table>
         </div>
 
-        <div class="flex flex-col items-center justify-between gap-3 border-t border-zinc-200/80 bg-stitch-surface-canvas/60 px-4 py-3 text-xs sm:flex-row">
-          <div class="text-xs text-stitch-text-muted">
-            Showing <span class="font-semibold text-stitch-on-surface">{{ rangeLabel }}</span> of <span class="font-semibold text-stitch-on-surface">{{ total }}</span> projects
+        <div class="flex flex-col items-center justify-between gap-3 border-t border-catalog-border bg-catalog-background/60 px-4 py-3 text-xs sm:flex-row">
+          <div class="text-xs text-catalog-muted-foreground">
+            Showing <span class="font-semibold text-catalog-foreground">{{ rangeLabel }}</span> of <span class="font-semibold text-catalog-foreground">{{ total }}</span> projects
           </div>
           <nav class="flex items-center gap-1 select-none" aria-label="Pagination">
-            <span v-if="page <= 1" class="flex cursor-not-allowed items-center gap-1 rounded-md px-2.5 py-1 text-xs text-stitch-text-muted/40">
-              <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_back</span>
+            <span v-if="page <= 1" class="flex cursor-not-allowed items-center gap-1 rounded-md px-2.5 py-1 text-xs text-catalog-muted-foreground/40">
+              <UIcon name="i-lucide-arrow-left" class="size-3.5" aria-hidden="true" />
               Previous
             </span>
-            <NuxtLink v-else class="flex items-center gap-1 rounded-md border border-stitch-border-subtle bg-white px-2.5 py-1 text-xs font-medium text-stitch-on-surface shadow-2xs transition-colors hover:bg-stitch-surface-canvas" :to="linkQuery({ page: page === 2 ? undefined : String(page - 1) })">
-              <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_back</span>
+            <NuxtLink v-else class="flex items-center gap-1 rounded-md border border-catalog-border bg-catalog-card px-2.5 py-1 text-xs font-medium text-catalog-foreground shadow-2xs transition-colors hover:bg-catalog-background" :to="linkQuery({ page: page === 2 ? undefined : String(page - 1) })">
+              <UIcon name="i-lucide-arrow-left" class="size-3.5" aria-hidden="true" />
               Previous
             </NuxtLink>
             <template v-for="(item, index) in pages" :key="item === 'gap' ? `gap-${index}` : item">
-              <span v-if="item === 'gap'" class="flex h-7 w-6 items-center justify-center text-xs text-stitch-text-muted">…</span>
+              <span v-if="item === 'gap'" class="flex h-7 w-6 items-center justify-center text-xs text-catalog-muted-foreground">…</span>
               <span
                 v-else-if="item === page"
-                class="flex h-7 w-7 items-center justify-center rounded-md bg-stitch-on-surface text-xs font-semibold text-stitch-surface-bright shadow-2xs"
+                class="flex h-7 w-7 items-center justify-center rounded-md bg-catalog-primary text-xs font-semibold text-catalog-primary-foreground shadow-2xs"
                 aria-current="page"
               >{{ item }}</span>
               <NuxtLink
                 v-else
-                class="flex h-7 w-7 items-center justify-center rounded-md border border-stitch-border-subtle bg-white text-xs font-medium text-stitch-on-surface transition-colors hover:bg-stitch-surface-canvas"
+                class="flex h-7 w-7 items-center justify-center rounded-md border border-catalog-border bg-catalog-card text-xs font-medium text-catalog-foreground transition-colors hover:bg-catalog-background"
                 :to="linkQuery({ page: item === 1 ? undefined : String(item) })"
               >{{ item }}</NuxtLink>
             </template>
-            <span v-if="pageCount === 0 || page >= pageCount" class="flex cursor-not-allowed items-center gap-1 rounded-md px-2.5 py-1 text-xs text-stitch-text-muted/40">
+            <span v-if="pageCount === 0 || page >= pageCount" class="flex cursor-not-allowed items-center gap-1 rounded-md px-2.5 py-1 text-xs text-catalog-muted-foreground/40">
               Next
-              <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+              <UIcon name="i-lucide-arrow-right" class="size-3.5" aria-hidden="true" />
             </span>
-            <NuxtLink v-else class="flex items-center gap-1 rounded-md border border-stitch-border-subtle bg-white px-2.5 py-1 text-xs font-medium text-stitch-on-surface shadow-2xs transition-colors hover:bg-stitch-surface-canvas" :to="linkQuery({ page: String(page + 1) })">
+            <NuxtLink v-else class="flex items-center gap-1 rounded-md border border-catalog-border bg-catalog-card px-2.5 py-1 text-xs font-medium text-catalog-foreground shadow-2xs transition-colors hover:bg-catalog-background" :to="linkQuery({ page: String(page + 1) })">
               Next
-              <span class="material-symbols-outlined text-sm" aria-hidden="true">arrow_forward</span>
+              <UIcon name="i-lucide-arrow-right" class="size-3.5" aria-hidden="true" />
             </NuxtLink>
           </nav>
         </div>

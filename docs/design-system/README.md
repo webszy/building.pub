@@ -79,7 +79,7 @@ pnpm design-system:check-production
 pnpm exec wrangler deploy --dry-run --outdir /tmp/building-pub-worker-check
 ```
 
-最后一条仅在本地打包，不部署或迁移数据库。`pnpm preview:worker` 会先构建再启动本地 Worker；按需使用它检查首页、定价、法律页和开发展示页 404。`pnpm deploy` 不属于此验证流程。
+最后一条仅在本地打包，不部署或迁移数据库。`pnpm preview:worker` 会先构建再启动本地 Worker；按需使用它检查首页、`/pricing` 跳回首页、法律页和开发展示页 404。`pnpm deploy` 不属于此验证流程。
 
 组件测试编译真实 SFC 并在 Vue SSR 中隔离 Nuxt UI primitives，检查自己的状态和 slots；不会把 mock 测试当作 Nuxt UI 的真实浏览器兼容性证据。Registry 测试包含缺失文件、路径越界／符号链接、重复名称、Props/Slots 漂移和漏登。完整应用集成以 typecheck、实际构建和本地运行检查为准。
 

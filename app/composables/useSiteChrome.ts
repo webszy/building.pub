@@ -1,16 +1,14 @@
 export function useSiteChrome() {
   const desktopOpen = useState('site-sidebar-desktop', () => true)
   const mobileOpen = useState('site-sidebar-mobile', () => false)
+  const isDesktop = useState('site-sidebar-wide', () => true)
+  const sidebarOpen = computed(() => isDesktop.value ? desktopOpen.value : mobileOpen.value)
   const searchOpen = useState('site-search-open', () => false)
   const searchQuery = useState('site-search-query', () => '')
   const theme = useState<'light' | 'dark'>('site-theme', () => 'light')
 
-  function isDesktop() {
-    return import.meta.client && window.matchMedia('(min-width: 1024px)').matches
-  }
-
   function toggleSidebar() {
-    if (isDesktop()) desktopOpen.value = !desktopOpen.value
+    if (isDesktop.value) desktopOpen.value = !desktopOpen.value
     else mobileOpen.value = !mobileOpen.value
   }
 
@@ -50,6 +48,8 @@ export function useSiteChrome() {
   return {
     desktopOpen,
     mobileOpen,
+    isDesktop,
+    sidebarOpen,
     searchOpen,
     searchQuery,
     theme,

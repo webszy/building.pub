@@ -4,14 +4,14 @@ building.pub 的 Web 项目，基于 Nuxt 4 + Clerk + Creem + GA4 + Cloudflare W
 
 ## 当前功能
 
-- `/` 通用首页、`/login` 登录/注册与全局登录弹窗。
-- `/pricing` 通用定价；支付完成后回到 `/pricing?order=...`，从服务端轮询订单状态。
+- `/` 首页、`/directory` 已发布项目目录、`/login` 登录/注册与全局登录弹窗。
+- 定价页暂时下线，访问 `/pricing` 会跳回首页。支付回跳地址 `/pricing?order=...` 保留，仅展示订单状态。
 - Clerk 会话鉴权、D1 本地用户同步、安全登录返回地址。Clerk 控制台中配置的 OAuth/邮箱登录方式由 Clerk 组件承载。
 - Creem 一次性购买、商品价格校验、幂等订单、HMAC webhook 验签、原子发放额度、退款按比例回收、争议记录。
 - GA4 已接入 `G-23JP94MQ87`，首次页面就绪及 Nuxt 页面切换后上报 pageview；地址中的查询参数和 hash 不参与上报。
 - D1 + Drizzle 初始迁移、离线可展示的页面、Worker 本地预览及部署脚本。
 
-当前项目提供首页、登录、定价和支付基础能力；尚未实现 building.pub 的其他业务功能。
+当前项目提供首页、登录和支付基础能力；尚未实现 building.pub 的其他业务功能。
 
 ## AI-Ready Design System
 
@@ -42,7 +42,7 @@ pnpm db:seed-local
 pnpm dev
 ```
 
-默认访问 `http://localhost:3000`。不填密钥也可查看首页、定价和法律页面；登录显示不可用，购买按钮禁用。默认 D1 使用占位 ID，仅用于本地模拟，尚未配置 building.pub 的远端数据库。
+默认访问 `http://localhost:3000`。不填密钥也可查看首页和法律页面，登录显示不可用。默认 D1 使用占位 ID，仅用于本地模拟，尚未配置 building.pub 的远端数据库。
 
 `pnpm dev` 和 `pnpm typecheck` 读取 `.env.development`；构建、生成、预览及部署前检查读取 `.env.production`。`pnpm preview:worker` 通过 Wrangler 的 `--env-file .env.production` 显式加载本地 Worker 环境。两个环境文件均被 Git 忽略，`pnpm deploy` 会将 `.env.production` 中的变量同步为 Worker Secrets。Clerk 模块是否加载是在 Nuxt 启动/构建时确定的，所以配置后必须重启/重新构建。
 
@@ -52,7 +52,7 @@ pnpm dev
 
 这两个变量都配置后，项目才会加载 Clerk 模块并启用登录。填写后需要重启开发服务，正式环境需要重新构建。Secret key 仅供服务端使用，不能放入 `NUXT_PUBLIC_*` 变量或提交到 Git。
 
-开发环境使用 Clerk 测试 key，`.env.production` 使用正式 key。`pnpm preview:worker` 也读取 `.env.production`，`pnpm deploy` 同步同一文件中的密钥，确保构建和 Worker 运行时使用相同的 Clerk 实例。正式 key 启用前，需按 Clerk 正式实例的 Domains 页面完成 `clerk.building.pub`、`accounts.building.pub` 等 DNS 记录和域名验证。在 Clerk 配置允许的应用域名和 OAuth 回调。登录后默认回到 `/`，定价页发起的登录返回 `/pricing`。
+开发环境使用 Clerk 测试 key，`.env.production` 使用正式 key。`pnpm preview:worker` 也读取 `.env.production`，`pnpm deploy` 同步同一文件中的密钥，确保构建和 Worker 运行时使用相同的 Clerk 实例。正式 key 启用前，需按 Clerk 正式实例的 Domains 页面完成 `clerk.building.pub`、`accounts.building.pub` 等 DNS 记录和域名验证。在 Clerk 配置允许的应用域名和 OAuth 回调。登录后默认回到 `/`。
 
 Clerk 登录成功后，登录页和弹窗统一经过 `/api/auth/redirect-target`：验证服务端 Clerk session，从 Clerk Backend 取得当前用户资料，按 Clerk 用户 ID 写入或更新 D1，并记录 `lastSeenAt`、`lastLoginAt`。成功后才关闭弹窗、跳转首页或服务端确认的站内返回页；失败停留并提供 Try again。已有用户的本地 ID、角色和创建时间保持原值。OAuth 回跳统一先回 `/login` 继续该流程。
 
@@ -86,24 +86,24 @@ GA4 ID `G-23JP94MQ87` 直接写在 `app/plugins/analytics.client.ts`，不需要
 
 为避免与手动上报重复，在 GA4「管理 → 数据流 → Web 数据流 → 增强型衡量 → 页面浏览 → 显示高级设置」中关闭“基于浏览器历史事件的页面变化”。上线后可通过 GA4 实时报告检查访问。
 
-站点名称、正式网址、默认描述和各页面的 SEO 信息统一维护在 `app/config/seo.ts`。页面通过 `usePageMeta` 设置标题、描述、canonical、Open Graph、Twitter 和 robots 信息：
+首页使用 `shared/site.ts` 中的 `sitePages.home` 和 `usePageSeo`，canonical 指向 `/`。已发布项目目录通过 `app/config/seo.ts` 与 `usePageMeta` 设置页面信息，canonical 指向 `/directory`。
 
 ```vue
 <script setup lang="ts">
 import { usePageMeta } from '~/composables/usePageMeta'
 import { seo } from '~/config/seo'
 
-usePageMeta(seo.pages.home)
+usePageMeta(seo.pages.directory)
 </script>
 ```
 
-canonical 使用配置中的正式网址 `https://building.pub`，不包含访问地址中的查询参数或 hash。付款订单页的动态 `noindex` 仍由定价页传入；登录、后台和法律占位页的 robots 规则在 SEO 配置中维护。`APP_URL` 继续用于服务端支付回跳地址，与页面 SEO 分别配置。
+canonical 使用配置中的正式网址 `https://building.pub`，不包含访问地址中的查询参数或 hash。支付状态页设置 `noindex, nofollow`。登录、后台和法律占位页的 robots 规则在 SEO 配置中维护。`APP_URL` 继续用于服务端支付回跳地址，与页面 SEO 分别配置。
 
-产品详情主路由为 `/product/[slug]`，兼容原有 `/products/[slug]` 地址。内容布局参考 `_docs/stitch_design/productInfo/code.html`，沿用现有 header、sidebar、footer。首页整张卡片使用手形光标，主体点击进入详情页；右下角 `Open ↗` 独立在新标签页打开官网。目录中的原有产品链接继续通过兼容路由访问同一详情页。`GET /api/projects/:slug` 只读取已发布项目及关联的公开 builder 信息；不存在、未发布或非法 slug 均返回 404。页面支持缺图回退、失败重试、官网跳转和分享，标题、描述、分享图片及 canonical 随产品更新，分享与 canonical 使用新的单数地址。当前尚无作者简介、许可证名称和技术栈字段，对应内容不填入设计稿的示例数据。可用 `pnpm test:products` 运行详情 API、页面交互和隔离原生 D1 联调测试；本地启动后用实际已发布的 slug 访问页面，并用不存在的 slug 检查空态。
+站内项目详情统一使用 `/product/[slug]`。旧地址 `/products/[slug]` 和 `/tools/[slug]` 通过 301 重定向到新地址。`GET /api/projects/:slug` 只读取已发布项目及关联的公开 builder 信息；不存在、未发布或非法 slug 均返回 404。若 API 未返回可用项目，页面仅对 `shared/directory-products.ts` 中完全匹配的 slug 展示精选项目的公开静态资料。已发布数据优先。页面支持缺图回退、失败重试、官网跳转和分享，标题、描述、分享图片及 canonical 随产品更新，分享与 canonical 使用新的单数地址。当前尚无作者简介、许可证名称和技术栈字段，对应内容不填入设计稿的示例数据。可用 `pnpm test:products` 运行详情 API、页面交互和隔离原生 D1 联调测试；本地启动后用实际已发布的 slug 访问页面，并用不存在的 slug 检查空态。
 
-公开 Project DTO 另提供独立的 `claimStatus`。当前没有可信的认领持久化字段，服务统一默认 `unclaimed`；Builder 关联和 Admin 批准发布均不会变成 Claimed。详情卡片的展示条件、数据异常处理、Builder 主页依赖及后续独立 Migration 计划见 [认领状态说明](_docs/building-pub-project-claim-status.md)。站点顶部展示“Test environment — data will not be retained.”提示条；该提示是当前站点阶段的固定文案，不依赖构建模式。
+公开 Project DTO 另提供独立的 `claimStatus`。当前没有可信的认领持久化字段，服务统一默认 `unclaimed`；Builder 关联和 Admin 批准发布均不会变成 Claimed。详情卡片的展示条件、数据异常处理、Builder 主页依赖及后续独立 Migration 计划见 [认领状态说明](_docs/building-pub-project-claim-status.md)。
 
-首页 Meet the Builder 暂时只展示 Elena Rostova 一位示例，点击卡片进入 `/builder/elena-rostova`。首页与 Builder 详情页共用 `app/data/builder-profiles.ts` 中的假数据，并保留首页 MOCK 标识；这份展示数据不写入 D1，也不参与 Project 的认领状态或真实 Builder 关联。
+全站固定使用 `app/layouts/default.vue` 的页头、侧栏、页脚和主内容区间距，页面无需单独引入布局组件。首页使用 `app/data/discover-home.ts` 中的示例开发者、项目关联和相对时间。已发布项目从 `/directory` 进入。
 
 `/terms`、`/privacy`、`/refund-policy` 是待发布占位页，上线前填写 building.pub 的实际条款。账号管理使用 Clerk UserButton。
 

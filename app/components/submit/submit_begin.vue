@@ -13,64 +13,61 @@ const emit = defineEmits<{
 }>()
 
 const sources = [
-  { label: 'Website', icon: 'public', soon: false },
-  { label: 'GitHub', icon: 'terminal', soon: false },
-  { label: 'App Store', icon: 'brand_awareness', soon: false },
-  { label: 'Google Play', icon: 'shop', soon: true },
+  { label: 'Website', icon: 'i-lucide-globe', soon: false },
+  { label: 'GitHub', icon: 'i-lucide-github', soon: false },
+  { label: 'App Store', icon: 'i-lucide-smartphone', soon: false },
+  { label: 'Google Play', icon: 'i-lucide-play', soon: true },
 ]
 </script>
 
 <template>
   <div class="mx-auto flex w-full min-w-0 max-w-4xl flex-col items-center py-10">
     <div class="mb-4 flex items-center gap-2">
-      <span class="inline-flex items-center gap-1.5 rounded-full bg-[#ffdbca] px-3 py-1 text-stitch-label-sm tracking-wide text-[#341100] uppercase">
-        <span class="h-1.5 w-1.5 rounded-full bg-stitch-primary-container" />
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-catalog-accent px-3 py-1 text-[11px] tracking-wide text-catalog-accent-foreground uppercase">
+        <span class="h-1.5 w-1.5 rounded-full bg-catalog-primary" />
         Step 1 of 3
       </span>
-      <span class="text-stitch-label-sm font-medium text-stitch-text-muted">Link Extraction</span>
+      <span class="text-[11px] font-medium text-catalog-muted-foreground">Link Extraction</span>
     </div>
 
-    <div class="relative w-full max-w-[720px] overflow-hidden rounded-xl bg-stitch-surface-card p-6 shadow-sm md:p-10">
-      <div class="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full bg-[#ffdbca]/25 blur-3xl" />
-      <div class="pointer-events-none absolute -bottom-24 -left-24 h-56 w-56 rounded-full bg-[#e2dfff]/20 blur-3xl" />
-
-      <div class="relative z-10 flex flex-col">
+    <div class="w-full max-w-[720px] overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card p-5 md:p-10">
+      <div class="flex flex-col">
         <div class="mb-10 text-center">
-          <div class="mb-2 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-stitch-surface-container-low text-stitch-primary-container shadow-sm">
-            <span class="material-symbols-outlined text-[26px]" aria-hidden="true">add_link</span>
+          <div class="mb-2 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-catalog-muted text-catalog-primary shadow-sm">
+            <UIcon name="i-lucide-link" class="size-[26px]" aria-hidden="true" />
           </div>
-          <h1 class="mb-2 font-stitch-headline text-[32px] leading-10 font-semibold tracking-tight text-stitch-on-surface">
+          <h1 class="mb-2 text-[32px] leading-10 font-semibold tracking-tight text-catalog-foreground">
             Submit a Project
           </h1>
-          <p class="mx-auto max-w-md text-stitch-body-lg text-[#584237]">
+          <p class="mx-auto max-w-md text-base text-catalog-muted-foreground">
             Found something worth sharing? Help more people discover it.
           </p>
-          <div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-stitch-label-md text-stitch-text-muted">
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-catalog-muted-foreground">
             <div class="flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px] text-stitch-accent-warm-deep" aria-hidden="true">verified_user</span>
+              <UIcon name="i-lucide-shield-check" class="size-4 text-catalog-primary" aria-hidden="true" />
               <span>No account required</span>
             </div>
-            <span class="h-1 w-1 rounded-full bg-[#e4e1e6]" />
+            <span class="hidden size-1 rounded-full bg-catalog-border sm:block" />
             <div class="flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px] text-stitch-primary-container" aria-hidden="true">rate_review</span>
+              <UIcon name="i-lucide-message-square-text" class="size-4 text-catalog-primary" aria-hidden="true" />
               <span>Human reviewed</span>
             </div>
-            <span class="h-1 w-1 rounded-full bg-[#e4e1e6]" />
+            <span class="hidden size-1 rounded-full bg-catalog-border sm:block" />
             <div class="flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[16px] text-stitch-accent-warm-deep" aria-hidden="true">lock_open</span>
+              <UIcon name="i-lucide-lock-open" class="size-4 text-catalog-primary" aria-hidden="true" />
               <span>Free to submit</span>
             </div>
           </div>
         </div>
 
         <form class="mb-6 flex flex-col gap-2" @submit.prevent="emit('extract')">
-          <div class="flex items-center justify-between gap-3">
-            <label class="text-stitch-label-md text-stitch-on-surface" for="project-url">Project URL</label>
-            <span class="text-stitch-label-sm text-stitch-text-muted">Direct product or repository link</span>
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <label class="text-xs text-catalog-foreground" for="project-url">Project URL</label>
+            <span class="text-[11px] text-catalog-muted-foreground">Direct product or repository link</span>
           </div>
-          <div class="flex items-center rounded-xl bg-white p-1.5 shadow-sm transition-all duration-200 hover:shadow-md">
-            <div class="pointer-events-none flex items-center pr-2 pl-3.5 text-stitch-text-muted">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">language</span>
+          <div class="flex flex-wrap items-center gap-y-1 rounded-xl border border-catalog-input bg-catalog-card p-1.5 transition-colors hover:border-catalog-muted-foreground/50 focus-within:border-catalog-ring">
+            <div class="pointer-events-none flex items-center pr-2 pl-3.5 text-catalog-muted-foreground">
+              <UIcon name="i-lucide-globe" class="size-5" aria-hidden="true" />
             </div>
             <input
               id="project-url"
@@ -80,66 +77,66 @@ const sources = [
               maxlength="2000"
               autocomplete="off"
               placeholder="https://yourproject.com"
-              class="h-11 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm leading-[22px] text-stitch-on-surface outline-none placeholder:text-stitch-text-muted/60 focus:ring-0 disabled:opacity-70"
+              class="h-11 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm leading-[22px] text-catalog-foreground outline-none placeholder:text-catalog-muted-foreground/60 focus:ring-0 disabled:opacity-70"
               @input="emit('updateUrl', ($event.target as HTMLInputElement).value)"
             >
             <button
               type="submit"
               :disabled="extractionStatus === 'loading'"
-              class="ml-1 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-stitch-primary-container px-5 text-stitch-label-md whitespace-nowrap text-white shadow-sm transition-all duration-150 hover:opacity-95 hover:shadow-[0_4px_14px_rgba(249,115,22,0.28)] active:scale-[0.99] disabled:cursor-wait disabled:opacity-70"
+              class="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-catalog-primary px-5 text-xs font-semibold whitespace-nowrap text-catalog-primary-foreground transition-colors hover:bg-catalog-primary/90 disabled:cursor-wait disabled:opacity-70 sm:ml-1 sm:w-auto"
             >
               <template v-if="extractionStatus === 'loading'">
-                <span class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <span class="h-4 w-4 animate-spin rounded-full border-2 border-catalog-primary-foreground border-t-transparent" />
                 <span>Extracting...</span>
               </template>
               <template v-else>
                 <span>{{ extractionStatus === 'error' ? 'Retry Extraction' : 'Extract Metadata' }}</span>
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+                <UIcon name="i-lucide-arrow-right" class="size-[18px]" aria-hidden="true" />
               </template>
             </button>
           </div>
-          <p v-if="extractionStatus === 'loading'" role="status" class="mt-2 text-stitch-body-sm text-stitch-text-muted">
+          <p v-if="extractionStatus === 'loading'" role="status" class="mt-2 text-[13px] text-catalog-muted-foreground">
             Fetching website metadata. You can edit the URL or continue manually.
           </p>
-          <div v-if="error" role="alert" class="mt-2 rounded-lg bg-[#ffdad6] px-3 py-2 text-stitch-body-sm text-[#410002]">
+          <div v-if="error" role="alert" class="mt-2 rounded-lg bg-catalog-destructive/10 px-3 py-2 text-[13px] text-catalog-foreground">
             {{ error }}
           </div>
           <button
             type="button"
-            class="mt-2 self-start text-stitch-label-md font-semibold text-stitch-primary-container hover:underline"
+            class="mt-2 self-start text-xs font-semibold text-catalog-primary hover:underline"
             @click="emit('manual')"
           >
             Continue Manually
           </button>
         </form>
 
-        <div class="flex flex-col gap-3 rounded-xl bg-stitch-surface-container-low/70 p-4">
+        <div class="flex flex-col gap-3 rounded-xl bg-catalog-muted/70 p-4">
           <div class="flex items-center justify-between gap-3">
-            <span class="text-stitch-label-sm tracking-wider text-stitch-text-muted uppercase">Supported Sources</span>
-            <span class="text-stitch-label-sm text-[#584237]">Public http(s) links</span>
+            <span class="text-[11px] tracking-wider text-catalog-muted-foreground uppercase">Supported Sources</span>
+            <span class="text-[11px] text-catalog-muted-foreground">Public http(s) links</span>
           </div>
-          <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div class="grid grid-cols-2 gap-2 md:grid-cols-4">
             <div
               v-for="source in sources"
               :key="source.label"
-              class="flex items-center justify-between rounded-lg p-2.5"
-              :class="source.soon ? 'cursor-not-allowed bg-[#eae7eb] opacity-60' : 'bg-stitch-surface-card shadow-sm'"
+              class="flex flex-wrap items-center justify-between gap-1 rounded-lg p-2.5"
+              :class="source.soon ? 'cursor-not-allowed bg-catalog-secondary opacity-60' : 'bg-catalog-card border border-catalog-border'"
             >
-              <div class="flex min-w-0 items-center gap-2">
-                <span class="material-symbols-outlined text-[18px]" :class="source.soon ? 'text-stitch-text-muted' : 'text-stitch-on-surface'" aria-hidden="true">{{ source.icon }}</span>
-                <span class="truncate text-stitch-label-md" :class="source.soon ? 'text-stitch-text-muted' : 'text-stitch-on-surface'">{{ source.label }}</span>
+              <div class="flex min-w-0 items-center gap-1.5">
+                <UIcon :name="source.icon" class="size-[18px]" :class="source.soon ? 'text-catalog-muted-foreground' : 'text-catalog-foreground'" aria-hidden="true" />
+                <span class="truncate text-xs" :class="source.soon ? 'text-catalog-muted-foreground' : 'text-catalog-foreground'">{{ source.label }}</span>
               </div>
-              <span v-if="source.soon" class="shrink-0 rounded bg-stitch-surface-container px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-stitch-text-muted uppercase">Soon</span>
+              <span v-if="source.soon" class="shrink-0 rounded bg-catalog-secondary px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-catalog-muted-foreground uppercase">Soon</span>
             </div>
           </div>
-          <p class="pt-1 text-stitch-body-sm leading-relaxed text-stitch-text-muted">
+          <p class="pt-1 text-[13px] leading-relaxed text-catalog-muted-foreground">
             Paste the public project link. We suggest details from website metadata; you can edit everything before submitting. Google Play submissions are coming soon — submit the official website instead.
           </p>
         </div>
 
         <div class="mt-6 flex items-start gap-2 pt-4">
-          <span class="material-symbols-outlined mt-0.5 shrink-0 text-[20px] text-stitch-primary-container" aria-hidden="true">verified</span>
-          <p class="text-stitch-body-sm leading-relaxed text-[#584237]">
+          <UIcon name="i-lucide-badge-check" class="mt-0.5 shrink-0 size-5 text-catalog-primary" aria-hidden="true" />
+          <p class="text-[13px] leading-relaxed text-catalog-muted-foreground">
             Every submission is manually reviewed before appearing in the public directory. A successful submission stays pending until an admin approves it.
           </p>
         </div>
@@ -147,21 +144,21 @@ const sources = [
     </div>
 
     <div class="mt-6 grid w-full max-w-[720px] grid-cols-1 gap-4 md:grid-cols-2">
-      <div class="flex flex-col justify-between rounded-xl bg-stitch-surface-card p-4 shadow-sm">
-        <div class="mb-1 flex items-center gap-2 font-stitch-headline text-stitch-headline-sm text-stitch-on-surface">
-          <span class="material-symbols-outlined text-[20px] text-stitch-primary-container" aria-hidden="true">rate_review</span>
+      <div class="flex flex-col justify-between rounded-[20px] border border-catalog-border bg-catalog-card p-4">
+        <div class="mb-1 flex items-center gap-2 text-lg text-catalog-foreground">
+          <UIcon name="i-lucide-message-square-text" class="size-5 text-catalog-primary" aria-hidden="true" />
           What happens next?
         </div>
-        <p class="text-stitch-body-sm leading-relaxed text-stitch-text-muted">
+        <p class="text-[13px] leading-relaxed text-catalog-muted-foreground">
           Review the suggested project details, make your edits, then submit for human review. Nothing is published until an admin approves it.
         </p>
       </div>
-      <div class="flex flex-col justify-between rounded-xl bg-stitch-surface-card p-4 shadow-sm">
-        <div class="mb-1 flex items-center gap-2 font-stitch-headline text-stitch-headline-sm text-stitch-on-surface">
-          <span class="material-symbols-outlined text-[20px] text-stitch-primary-container" aria-hidden="true">badge</span>
+      <div class="flex flex-col justify-between rounded-[20px] border border-catalog-border bg-catalog-card p-4">
+        <div class="mb-1 flex items-center gap-2 text-lg text-catalog-foreground">
+          <UIcon name="i-lucide-contact" class="size-5 text-catalog-primary" aria-hidden="true" />
           Not your project?
         </div>
-        <p class="text-stitch-body-sm leading-relaxed text-stitch-text-muted">
+        <p class="text-[13px] leading-relaxed text-catalog-muted-foreground">
           Found an incredible solo-built product or open-source repo? You can share the link without claiming ownership.
         </p>
       </div>

@@ -24,15 +24,16 @@ let redirectController: AbortController | undefined
 
 const loginAppearance = {
   variables: {
-    colorPrimary: '#1b1b1e',
-    colorText: '#1b1b1e',
-    colorTextSecondary: '#71717a',
-    colorBackground: '#fafafa',
-    colorInputBackground: '#ffffff',
-    colorInputText: '#1b1b1e',
+    colorPrimary: 'var(--primary)',
+    colorPrimaryForeground: 'var(--primary-foreground)',
+    colorText: 'var(--foreground)',
+    colorTextSecondary: 'var(--muted-foreground)',
+    colorBackground: 'var(--background)',
+    colorInputBackground: 'var(--card)',
+    colorInputText: 'var(--foreground)',
     borderRadius: '0.5rem',
-    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
-    fontFamilyButtons: 'Inter, ui-sans-serif, system-ui, sans-serif',
+    fontFamily: 'var(--font-catalog-sans)',
+    fontFamilyButtons: 'var(--font-catalog-sans)',
   },
   elements: {
     rootBox: 'w-full',
@@ -95,12 +96,12 @@ onBeforeUnmount(invalidateRedirect)
 </script>
 
 <template>
-  <p v-if="!isLoaded" role="status" class="text-stitch-body-sm text-stitch-text-muted">Loading sign in…</p>
+  <p v-if="!isLoaded" role="status" class="text-[13px] text-muted">Loading sign in…</p>
   <div v-else-if="redirectError" class="flex flex-col items-start gap-3">
-    <p role="alert" class="text-stitch-body-sm text-stitch-on-surface">{{ redirectError }}</p>
+    <p role="alert" class="text-[13px] text-default">{{ redirectError }}</p>
     <UButton type="button" variant="outline" @click="completeLoginRedirect">Try again</UButton>
   </div>
-  <p v-else-if="isSignedIn" role="status" class="text-stitch-body-sm text-stitch-text-muted">Redirecting…</p>
+  <p v-else-if="isSignedIn" role="status" class="text-[13px] text-muted">Redirecting…</p>
   <SignIn
     v-else
     routing="hash"

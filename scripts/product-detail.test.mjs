@@ -44,9 +44,9 @@ async function load(file, ssr, dev = true) {
     .replaceAll('import.meta.dev', String(dev))
   return (await import(moduleUrl(imports(source)))).default
 }
-const Page = await load('pages/products/[slug]', false)
-const PageSSR = await load('pages/products/[slug]', true)
-const PageProduction = await load('pages/products/[slug]', true, false)
+const Page = await load('pages/product/[slug]', false)
+const PageSSR = await load('pages/product/[slug]', true)
+const PageProduction = await load('pages/product/[slug]', true, false)
 const State = await load('components/ui/AsyncState', false)
 
 const project = {
@@ -58,9 +58,9 @@ const project = {
   claimStatus: 'unclaimed',
   builders: [{ id: 'builder-id', slug: 'real-builder', name: 'Real Builder', avatarUrl: null }],
 }
-function scope({ item = project, status = 'success', error = null } = {}) {
+function scope({ item = project, slug = item?.slug ?? 'unknown-project', status = 'success', error = null } = {}) {
   const context = {
-    route: reactive({ params: { slug: item?.slug ?? 'unknown-project' }, path: `/product/${item?.slug ?? 'unknown-project'}`, query: { ref: 'test' }, hash: '#about' }),
+    route: reactive({ params: { slug }, path: `/product/${slug}`, query: { ref: 'test' }, hash: '#about' }),
     event: { node: { res: { statusCode: 200 } } }, retries: 0,
     request: { data: shallowRef(item ? { success: true, data: item } : null), status: ref(status), error: shallowRef(error) },
   }
@@ -140,6 +140,25 @@ const textOf = root => root.type === '#comment' ? '' : root.text + root.children
 const value = input => typeof input === 'function' ? input() : input
 const shareButton = root => find(root, item => item.props['aria-label'] === 'Share project')
 
+test('curated entries use the product page without fabricated publication or ownership data', async () => {
+  for (const statusCode of [404, 500]) {
+    const { html, context } = await render({ slug: 'harbor-desk', item: null, status: 'error', error: { statusCode } })
+    assert.equal(context.event.node.res.statusCode, 200)
+    assert.equal(context.head().link[0].href, 'https://building.pub/product/harbor-desk')
+    assert.match(html, /Harbor Desk/)
+    assert.match(html, /Web Apps/)
+    assert.match(html, /A quiet writing desk/)
+    assert.doesNotMatch(html, /Visit Website|Official Website|Claim This Project|Unclaimed Project|Meet the Builder|No preview image|Project not found/)
+  }
+})
+
+test('a published project wins over a curated entry with the same slug', async () => {
+  const { html } = await render({ item: { ...project, slug: 'harbor-desk' } })
+  assert.match(html, /Real project tagline/)
+  assert.match(html, /Visit Website/)
+  assert.doesNotMatch(html, /Harbor Desk|A quiet writing desk/)
+})
+
 test('SSR renders real product content and metadata, escaped paragraphs and working destinations', async () => {
   const { context, html } = await render()
   for (const label of ['About This Project', 'Unclaimed Project', 'No verified Builder yet', 'Claim This Project', 'Coming soon', 'Project Details', 'Open Source', 'Not specified', 'Not listed', '8 Nov 2026']) assert.ok(html.includes(label), label)
@@ -204,11 +223,11 @@ test('explicit claimed state renders only valid linked builder data and each pro
   const { html } = await render({ item })
   for (const label of ['Meet the Builder', 'Claimed', 'Real Builder', '@real-builder', 'View Builder Profile']) assert.ok(html.includes(label), label)
   assert.match(html, /src="https:\/\/example.com\/actual-avatar.png"/)
-  assert.match(html, /href="\/builders\/real-builder"/)
+  assert.match(html, /href="\/builder\/real-builder"/)
   assert.doesNotMatch(html, /Unclaimed|Browse Builders|Not listed yet|Claim This Project|Elena Rostova|Systems Engineer|VectorFlow|https:\/\/(?:github\.com|x\.com)|Active builder/)
   const multiple = await render({ item: { ...item, builders: [...item.builders, { id: 'second-id', slug: 'second-builder', name: 'Second Builder', avatarUrl: null }] } })
   assert.match(multiple.html, /Second Builder/)
-  assert.match(multiple.html, /href="\/builders\/second-builder"/)
+  assert.match(multiple.html, /href="\/builder\/second-builder"/)
   assert.equal(multiple.html.match(/View Builder Profile/g)?.length, 2)
 })
 

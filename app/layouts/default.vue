@@ -1,32 +1,69 @@
 <script setup lang="ts">
 const route = useRoute()
-const sidebarOpen = ref(false)
+const scrollEl = ref<HTMLElement | null>(null)
+const { searchOpen, closeSearch } = useSiteChrome()
 
-watch(() => route.fullPath, () => {
-  sidebarOpen.value = false
+watch(() => route.path, async () => {
+  closeSearch()
+  await nextTick()
+  scrollEl.value?.scrollTo({ top: 0 })
 })
 
-useHead({
-  link: [
-    { key: 'stitch-font-preconnect', rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-    { key: 'stitch-font-gstatic', rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' },
-    { key: 'stitch-font-families', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap' },
-    { key: 'stitch-font-icons', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap' },
-  ],
+function onKeydown(event: KeyboardEvent) {
+  // The directory reserves this shortcut for its project filter.
+  if (route.name !== 'directory' && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    searchOpen.value = true
+  }
+  if (event.key === 'Escape') closeSearch()
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  closeSearch()
+  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
 <template>
-  <div class="min-h-screen bg-stitch-surface-canvas font-stitch-body text-stitch-on-surface antialiased">
-    <LayoutAppHeader :open="sidebarOpen" @toggle="sidebarOpen = !sidebarOpen" />
-    <LayoutAppSidebar :open="sidebarOpen" @close="sidebarOpen = false" />
-    <div class="min-w-0 lg:pl-[var(--stitch-sidebar)]">
-      <main class="flex min-h-screen w-full min-w-0 flex-col justify-between bg-stitch-surface-canvas px-6 pt-[var(--stitch-header-height)] pb-10">
-        <div class="w-full min-w-0 flex-1">
-          <slot />
+  <div class="discovery-shell bg-catalog-background text-catalog-foreground flex h-dvh overflow-hidden">
+    <SiteSidebar />
+    <div class="site-content flex h-full min-h-0 min-w-0 flex-1 flex-col">
+      <SiteHeader />
+      <div ref="scrollEl" class="min-h-0 flex-1 overflow-y-auto">
+        <div class="flex min-h-full flex-col">
+          <main class="w-full min-w-0 grow pt-6 sm:pt-8">
+            <slot />
+          </main>
+          <SiteFooter />
         </div>
-        <LayoutAppFooter />
-      </main>
+      </div>
     </div>
+    <SiteSearchDialog />
   </div>
 </template>
+
+<style scoped>
+.site-content {
+  container-type: inline-size;
+  --page-width: 1320px;
+  --page-inset: 0.5rem;
+}
+
+@media (min-width: 40rem) {
+  .site-content {
+    --page-inset: 0.75rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .site-content {
+    /* Half the original padding plus half the centered page's left margin. */
+    --page-inset: calc(1rem + max(0px, 100cqi - var(--page-width)) / 4);
+  }
+}
+
+.site-content main {
+  padding-inline: var(--page-inset) calc(2 * var(--page-inset));
+}
+</style>

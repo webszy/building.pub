@@ -1,6 +1,6 @@
 export interface BuilderProfileTag {
   label: string
-  icon: 'terminal' | 'code_blocks'
+  icon: 'i-lucide-terminal' | 'i-lucide-code-xml'
 }
 
 export interface BuilderProfileLink {
@@ -45,8 +45,8 @@ const profiles: BuilderProfile[] = [
     active: true,
     role: 'Systems Engineer & Solo Builder',
     tags: [
-      { label: 'Developer Tools', icon: 'terminal' },
-      { label: 'Open Source', icon: 'code_blocks' },
+      { label: 'Developer Tools', icon: 'i-lucide-terminal' },
+      { label: 'Open Source', icon: 'i-lucide-code-xml' },
     ],
     bio: 'Building high-performance dev tools and minimalist developer utilities. Previously infrastructure lead at VectorFlow. Obsessed with low-level systems and developer experience.',
     links: [

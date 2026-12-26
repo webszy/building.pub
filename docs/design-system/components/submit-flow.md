@@ -1,6 +1,8 @@
 # SubmitBegin、SubmitProcess、SubmitDone
 
-保留 Stitch 的 Submit 三阶段布局、颜色和排版。组件通过 Props/Events 共享页面拥有的草稿，不自行发请求、不创建回执、不读取 Query 或 Storage。真实调用入口为 `app/pages/submit.vue`，请求及乱序保护使用 `app/utils/submit-session.ts`。
+投稿的三个阶段共用全站布局、catalog 配色和 Lucide 图标。窄屏下提取按钮放在项目地址输入框下方。组件通过 Props/Events 共享页面拥有的草稿，不自行发请求、不创建回执、不读取 Query 或 Storage。真实调用入口为 `app/pages/submit.vue`，请求及乱序保护使用 `app/utils/submit-session.ts`。
+
+`/submit` 页面初始化时从 `projectUrl` 查询参数预填可编辑的项目地址，忽略重复或超长参数。预填不会自动提取信息或提交，后续编辑也不会写回地址栏。
 
 `SubmitBegin` 对应 `submit/submit_begin.vue`，Nuxt 自动导入名称为 SubmitBegin。
 

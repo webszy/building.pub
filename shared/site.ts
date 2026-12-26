@@ -15,24 +15,14 @@ export const siteBrand = {
 
 export const sitePages = {
   home: {
-    path: '/discover',
+    path: '/',
     title: 'building.pub — Discover What People Are Building',
     description: 'Discover independent projects, meet the builders behind them, and explore what people are creating — from useful tools to open-source experiments.',
   },
   products: {
-    path: '/products',
+    path: '/directory',
     title: 'Discover Independent Projects | building.pub',
     description: 'Explore web apps, mobile apps, developer tools, AI agents, open-source projects, and experiments built by independent makers.',
-  },
-  categories: {
-    path: '/categories',
-    title: 'Explore Project Categories | building.pub',
-    description: 'Browse independent projects by category. Discover web apps, developer tools, mobile apps, open-source software, games, and more.',
-  },
-  about: {
-    path: '/about',
-    title: 'Our Mission | building.pub',
-    description: "Every builder deserves to be seen. Learn why building.pub exists and how we're helping independent creators get discovered.",
   },
 } as const
 

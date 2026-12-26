@@ -781,31 +781,6 @@
       ]
     },
     {
-      "name": "CategoryCard",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "分类产品数与筛选入口",
-      "keywords": [
-        "Category",
-        "CategoryCard",
-        "分类产品数与筛选入口"
-      ],
-      "source": "app/components/category/Card.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [
-        {
-          "name": "category",
-          "type": "DirectoryCategoryCard",
-          "required": true,
-          "description": "分类与产品数"
-        }
-      ],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
       "name": "DirectoryProjectDirectory",
       "category": "ui",
       "visibility": "internal",
@@ -830,110 +805,44 @@
       "name": "HomeDirectory",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "精选工具、分类与常见问题",
+      "purpose": "Discover 首页的提交入口、开发者、项目筛选与最近收录",
       "keywords": [
         "Home",
         "HomeDirectory",
-        "精选工具、分类与常见问题"
+        "discover",
+        "builders",
+        "projects",
+        "categories",
+        "recently added"
       ],
       "source": "app/components/home/Directory.vue",
       "docs": "docs/design-system/components/discovery.md",
       "props": [],
       "slots": [],
       "states": [
-        "ready"
+        "ready",
+        "empty"
       ]
     },
     {
-      "name": "HomeFeaturedBuilders",
+      "name": "HomeBuilderAvatar",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "推荐开发者",
+      "purpose": "Discover 首页开发者头像、裁切与首字母回退",
       "keywords": [
-        "Home",
-        "HomeFeaturedBuilders",
-        "推荐开发者"
+        "HomeBuilderAvatar",
+        "discover",
+        "avatar",
+        "builder"
       ],
-      "source": "app/components/home/FeaturedBuilders.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "HomeHero",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "首页介绍与提交入口",
-      "keywords": [
-        "Home",
-        "HomeHero",
-        "首页介绍与提交入口"
-      ],
-      "source": "app/components/home/HomeHero.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "HomeScrollIndicator",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "向下滚动提示",
-      "keywords": [
-        "Home",
-        "HomeScrollIndicator",
-        "向下滚动提示"
-      ],
-      "source": "app/components/home/HomeScrollIndicator.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "HomeStats",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "项目目录统计",
-      "keywords": [
-        "Home",
-        "HomeStats",
-        "项目目录统计"
-      ],
-      "source": "app/components/home/HomeStats.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "HomeProjectCard",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "已发布项目摘要与链接",
-      "keywords": [
-        "Home",
-        "HomeProjectCard",
-        "已发布项目摘要与链接"
-      ],
-      "source": "app/components/home/ProjectCard.vue",
+      "source": "app/components/home/BuilderAvatar.vue",
       "docs": "docs/design-system/components/discovery.md",
       "props": [
         {
-          "name": "project",
-          "type": "ProjectPublic",
+          "name": "builder",
+          "type": "HomeProjectBuilder",
           "required": true,
-          "description": "已发布项目"
+          "description": "作者名称、头像地址及裁切样式"
         }
       ],
       "slots": [],
@@ -942,35 +851,36 @@
       ]
     },
     {
-      "name": "HomeProjectGrid",
+      "name": "HomeSubmissionCard",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "首页最新项目列表",
+      "purpose": "首页项目地址输入、跳转到 /submit 预填项目 URL 和 Builder 输入预览",
       "keywords": [
-        "Home",
-        "HomeProjectGrid",
-        "首页最新项目列表"
+        "HomeSubmissionCard",
+        "discover",
+        "get started",
+        "submit",
+        "url"
       ],
-      "source": "app/components/home/ProjectGrid.vue",
+      "source": "app/components/home/SubmissionCard.vue",
       "docs": "docs/design-system/components/discovery.md",
       "props": [],
       "slots": [],
       "states": [
-        "ready",
-        "loading",
-        "empty",
-        "error"
+        "ready"
       ]
     },
     {
       "name": "HomeToolCard",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "精选工具摘要",
+      "purpose": "Discover 首页的项目摘要、可选作者和分类标签",
       "keywords": [
         "Home",
         "HomeToolCard",
-        "精选工具摘要"
+        "discover",
+        "project",
+        "builder"
       ],
       "source": "app/components/home/ToolCard.vue",
       "docs": "docs/design-system/components/discovery.md",
@@ -979,199 +889,13 @@
           "name": "tool",
           "type": "DirectoryTool",
           "required": true,
-          "description": "精选工具"
-        }
-      ],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "LayoutAppFooter",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "站点页脚与协议链接",
-      "keywords": [
-        "Layout",
-        "LayoutAppFooter",
-        "站点页脚与协议链接"
-      ],
-      "source": "app/components/layout/AppFooter.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "LayoutAppHeader",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "站点导航与侧栏开关",
-      "keywords": [
-        "Layout",
-        "LayoutAppHeader",
-        "站点导航与侧栏开关"
-      ],
-      "source": "app/components/layout/AppHeader.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [
-        {
-          "name": "open",
-          "type": "boolean",
-          "required": true,
-          "description": "侧栏是否展开"
-        }
-      ],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "LayoutAppSidebar",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "项目与工具目录导航",
-      "keywords": [
-        "Layout",
-        "LayoutAppSidebar",
-        "项目与工具目录导航"
-      ],
-      "source": "app/components/layout/AppSidebar.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [
-        {
-          "name": "open",
-          "type": "boolean",
-          "required": true,
-          "description": "侧栏是否展开"
-        }
-      ],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "ProductCard",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "工具介绍与分类",
-      "keywords": [
-        "Product",
-        "ProductCard",
-        "工具介绍与分类"
-      ],
-      "source": "app/components/product/Card.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [
-        {
-          "name": "product",
-          "type": "DirectoryProduct",
-          "required": true,
-          "description": "目录工具"
+          "description": "链接至 /product/:slug 的目录项目"
         },
         {
-          "name": "categoryLabel",
-          "type": "string",
-          "required": true,
-          "description": "分类名称"
-        }
-      ],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "ProductCategoryFilter",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "按分类筛选工具",
-      "keywords": [
-        "Product",
-        "ProductCategoryFilter",
-        "按分类筛选工具"
-      ],
-      "source": "app/components/product/CategoryFilter.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [
-        {
-          "name": "categories",
-          "type": "DirectoryCategory[]",
-          "required": true,
-          "description": "可用分类"
-        },
-        {
-          "name": "active",
-          "type": "string",
-          "required": true,
-          "description": "当前分类标识"
-        }
-      ],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "ProductGrid",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "工具卡片网格",
-      "keywords": [
-        "Product",
-        "ProductGrid",
-        "工具卡片网格"
-      ],
-      "source": "app/components/product/Grid.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [
-        {
-          "name": "products",
-          "type": "DirectoryProduct[]",
-          "required": true,
-          "description": "筛选后的工具"
-        },
-        {
-          "name": "categories",
-          "type": "DirectoryCategory[]",
-          "required": true,
-          "description": "可用分类"
-        }
-      ],
-      "slots": [],
-      "states": [
-        "ready"
-      ]
-    },
-    {
-      "name": "ProductSortSelect",
-      "category": "ui",
-      "visibility": "internal",
-      "purpose": "选择工具排序方式",
-      "keywords": [
-        "Product",
-        "ProductSortSelect",
-        "选择工具排序方式"
-      ],
-      "source": "app/components/product/SortSelect.vue",
-      "docs": "docs/design-system/components/discovery.md",
-      "props": [
-        {
-          "name": "sort",
-          "type": "ProductSort",
-          "required": true,
-          "description": "当前排序方式"
-        },
-        {
-          "name": "featuredAvailable",
-          "type": "boolean",
-          "required": true,
-          "description": "是否允许精选排序"
+          "name": "builder",
+          "type": "HomeProjectBuilder",
+          "required": false,
+          "description": "首页展示用的作者名称和头像"
         }
       ],
       "slots": [],
@@ -1201,11 +925,13 @@
       "name": "SiteFooter",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "工具目录页脚",
+      "purpose": "全站品牌页脚、导航与协议链接",
       "keywords": [
         "Site",
         "SiteFooter",
-        "工具目录页脚"
+        "页脚",
+        "Legal",
+        "协议链接"
       ],
       "source": "app/components/site/Footer.vue",
       "docs": "docs/design-system/components/discovery.md",
@@ -1219,11 +945,11 @@
       "name": "SiteHeader",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "工具搜索与主题开关",
+      "purpose": "全站搜索、主题、侧栏开关和账户入口",
       "keywords": [
         "Site",
         "SiteHeader",
-        "工具搜索与主题开关"
+        "全站搜索、主题、侧栏开关和账户入口"
       ],
       "source": "app/components/site/Header.vue",
       "docs": "docs/design-system/components/discovery.md",
@@ -1237,11 +963,12 @@
       "name": "SiteSearchDialog",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "按关键词查找工具",
+      "purpose": "按关键词查找精选目录项目并进入项目详情页",
       "keywords": [
         "Site",
         "SiteSearchDialog",
-        "按关键词查找工具"
+        "搜索",
+        "项目详情"
       ],
       "source": "app/components/site/SearchDialog.vue",
       "docs": "docs/design-system/components/discovery.md",
@@ -1255,11 +982,13 @@
       "name": "SiteSidebar",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "工具目录与使命页导航",
+      "purpose": "全站路由导航与移动端菜单",
       "keywords": [
         "Site",
         "SiteSidebar",
-        "工具目录与使命页导航"
+        "侧边栏",
+        "Topics & Stacks",
+        "移动端导航"
       ],
       "source": "app/components/site/Sidebar.vue",
       "docs": "docs/design-system/components/discovery.md",

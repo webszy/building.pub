@@ -3,6 +3,13 @@ import { usePageMeta } from '~/composables/usePageMeta'
 
 usePageMeta()
 </script>
+
 <template>
-  <UApp><NuxtRouteAnnouncer /><AuthLoginModal /><NuxtLayout><NuxtPage /></NuxtLayout></UApp>
+  <UApp>
+    <NuxtRouteAnnouncer />
+    <AuthLoginModal />
+    <NuxtLayout name="default">
+      <NuxtPage />
+    </NuxtLayout>
+  </UApp>
 </template>

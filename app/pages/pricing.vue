@@ -2,10 +2,23 @@
 import { usePageMeta } from '~/composables/usePageMeta'
 import { seo } from '~/config/seo'
 
+// Existing checkout sessions still return to /pricing?order=…
+definePageMeta({
+  middleware: (to) => {
+    if (typeof to.query.order !== 'string' || !to.query.order.trim()) {
+      return navigateTo('/', { replace: true })
+    }
+  },
+})
+
 const route = useRoute()
 const order = computed(() => typeof route.query.order === 'string' ? route.query.order : '')
-usePageMeta({ ...seo.pages.pricing, robots: () => order.value ? 'noindex, nofollow' : undefined })
+usePageMeta(seo.pages.paymentStatus)
 </script>
+
 <template>
-  <div><h1 class="bp-title">Simple, flexible pricing.</h1><p class="bp-copy">One-time credit packs. Choose what works for you.</p><BillingPaymentStatus v-if="order" :key="order" :order="order" /><BillingPlans />  </div>
+  <div>
+    <h1 class="bp-title">Payment status</h1>
+    <BillingPaymentStatus :key="order" :order="order" />
+  </div>
 </template>

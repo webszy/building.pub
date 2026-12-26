@@ -4,7 +4,6 @@ import type { SubmissionDraft } from '~~/shared/submissions'
 import { submissionDraftErrors } from '~~/shared/submissions'
 import { projectCategories, projectStages } from '~~/shared/projects'
 
-definePageMeta({ layout: false })
 useSeoMeta({ title: 'Design system — local development', robots: 'noindex, nofollow' })
 const status = ref<ContentStatus>('ready')
 const statuses: ContentStatus[] = ['ready', 'loading', 'empty', 'error']
@@ -24,7 +23,7 @@ function updateSubmitExample(field: keyof SubmissionDraft, value: string) {
 </script>
 
 <template>
-  <main class="mx-auto max-w-5xl space-y-12 px-5 py-12">
+  <div class="mx-auto max-w-5xl space-y-12 pb-12">
     <header class="space-y-4">
       <p class="text-sm font-semibold text-primary">Local component workbench</p>
       <h1 class="text-3xl font-bold text-highlighted">AI-ready design system</h1>
@@ -79,5 +78,5 @@ function updateSubmitExample(field: keyof SubmissionDraft, value: string) {
       <SubmitProcess v-else-if="submitExampleStep === 'process'" :draft="submitExampleDraft" :errors="submissionDraftErrors(submitExampleDraft)" :extraction-status="status === 'loading' ? 'loading' : 'success'" :extraction-error="status === 'error' ? 'Fixture extraction error' : ''" extraction-notice="Local fixture; no website has been fetched." :submitting="false" :submission-error="status === 'error' ? 'Fixture submission error' : ''" @update="updateSubmitExample" @back="submitExampleStep = 'begin'" @submit="submitExampleStep = 'done'" />
       <SubmitDone v-else :submission="submitExampleReceipt" @another="submitExampleStep = 'begin'" />
     </section>
-  </main>
+  </div>
 </template>

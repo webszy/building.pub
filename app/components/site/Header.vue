@@ -1,23 +1,31 @@
 <script setup lang="ts">
-const { desktopOpen, toggleSidebar, openSearch, toggleTheme, theme } = useSiteChrome()
+const route = useRoute()
+const { desktopOpen, sidebarOpen, toggleSidebar, openSearch, toggleTheme, theme } = useSiteChrome()
 </script>
 
 <template>
-  <header class="border-catalog-border bg-catalog-background/85 sticky top-(--banner-h) z-30 border-b backdrop-blur">
-    <div class="flex h-14 items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
+  <header class="border-catalog-border bg-catalog-background/85 z-30 shrink-0 border-b backdrop-blur">
+    <div
+      class="flex h-14 items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:pr-8"
+      :class="desktopOpen ? 'lg:pl-0' : 'lg:pl-8'"
+    >
+      <!-- With the sidebar expanded, offset the toggle by its width plus the desktop gap. -->
       <button
         type="button"
         aria-label="Toggle sidebar"
+        aria-controls="app-sidebar"
+        :aria-expanded="sidebarOpen"
         title="Toggle sidebar"
         class="hover:bg-catalog-secondary text-catalog-muted-foreground hover:text-catalog-foreground -ml-1.5 grid size-9 shrink-0 place-items-center rounded-md transition-colors"
+        :class="{ 'lg:-ml-12': desktopOpen }"
         @click="toggleSidebar"
       >
         <UIcon name="i-lucide-panel-left" class="size-[18px]" aria-hidden="true" />
       </button>
-      <div :class="desktopOpen ? 'hidden shrink-0 sm:block lg:hidden' : 'hidden shrink-0 sm:block'">
+      <div class="hidden shrink-0 sm:block" :class="{ 'lg:hidden': desktopOpen }">
         <SiteBrand />
       </div>
-      <div class="max-w-md min-w-0 flex-1">
+      <div class="max-w-md min-w-0 flex-1" :class="{ 'lg:ml-(--page-inset)': desktopOpen }">
         <button
           type="button"
           aria-label="Search products…"
@@ -26,7 +34,7 @@ const { desktopOpen, toggleSidebar, openSearch, toggleTheme, theme } = useSiteCh
         >
           <UIcon name="i-lucide-search" class="size-4 shrink-0" aria-hidden="true" />
           <span class="text-catalog-muted-foreground/80 min-w-0 flex-1 truncate">Search products…</span>
-          <kbd class="border-catalog-border bg-catalog-card hidden shrink-0 rounded border px-1.5 py-0.5 font-catalog-sans text-[11px] sm:inline-block">⌘K</kbd>
+          <kbd v-if="route.name !== 'directory'" class="border-catalog-border bg-catalog-card hidden shrink-0 rounded border px-1.5 py-0.5 font-catalog-sans text-[11px] sm:inline-block">⌘K</kbd>
         </button>
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-1">
@@ -47,6 +55,7 @@ const { desktopOpen, toggleSidebar, openSearch, toggleTheme, theme } = useSiteCh
             <UIcon :name="theme === 'dark' ? 'i-lucide-moon' : 'i-lucide-sun'" class="size-4" aria-hidden="true" />
           </button>
         </div>
+        <AuthActions v-if="route.path !== '/login'" />
       </div>
     </div>
   </header>

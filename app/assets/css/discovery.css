@@ -43,6 +43,19 @@
   --sidebar-accent-foreground: oklch(43% 0.12 45);
   --sidebar-border: oklch(92% 0 0);
   --sidebar-ring: oklch(56% 0.17 48);
+  --ui-primary: var(--primary);
+  --ui-bg: var(--card);
+  --ui-bg-muted: var(--muted);
+  --ui-bg-elevated: var(--secondary);
+  --ui-bg-accented: var(--accent);
+  --ui-border: var(--border);
+  --ui-border-accented: var(--input);
+  --ui-text: var(--foreground);
+  --ui-text-muted: var(--muted-foreground);
+  --ui-text-dimmed: var(--muted-foreground);
+  --ui-text-toned: var(--foreground);
+  --ui-text-highlighted: var(--foreground);
+  --ui-text-inverted: var(--primary-foreground);
   color-scheme: light;
 }
 

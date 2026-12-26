@@ -1,65 +1,111 @@
 <script setup lang="ts">
 const route = useRoute()
-const { desktopOpen, mobileOpen, closeMobileSidebar } = useSiteChrome()
+const { desktopOpen, mobileOpen, isDesktop, closeMobileSidebar, restoreTheme } = useSiteChrome()
 
 const sections = [
   {
     label: 'Discover',
     items: [
-      { label: 'Home', to: '/', icon: 'i-lucide-house', exact: true },
-      { label: 'Discover', to: '/discover', icon: 'i-lucide-compass', exact: true },
-      { label: 'Products', to: '/products', icon: 'i-lucide-grid-2x2' },
-      { label: 'Categories', to: '/categories', icon: 'i-lucide-layout-grid' },
+      { label: 'Home', to: '/', icon: 'i-lucide-house' },
+      { label: 'Directory', to: '/directory', icon: 'i-lucide-grid-2x2' },
+      { label: 'Builders', to: '/builders', icon: 'i-lucide-users' },
     ],
   },
   {
-    label: 'About',
+    label: 'Topics & Stacks',
     items: [
-      { label: 'Our Mission', to: '/about', icon: 'i-lucide-heart-handshake' },
+      { label: 'AI & Agents', icon: 'i-lucide-bot' },
+      { label: 'Developer Tools', icon: 'i-lucide-square-terminal' },
+      { label: 'Web Apps', icon: 'i-lucide-panels-right-bottom' },
+      { label: 'Mobile Apps', icon: 'i-lucide-smartphone' },
+      { label: 'Design', icon: 'i-lucide-pencil-line' },
+      { label: 'Open Source', icon: 'i-lucide-square-code' },
     ],
   },
 ]
 
-function isActive(item: { to: string, exact?: boolean }) {
-  if (!item.to) return false
-  return item.exact ? route.path === item.to : route.path === item.to || route.path.startsWith(`${item.to}/`)
-}
+const activePath = computed(() => {
+  const path = route.path.replace(/\/$/, '') || '/'
+  if (path.startsWith('/builder/')) return '/builders'
+  if (path.startsWith('/product/')) return '/directory'
+  return path
+})
 
 const itemClass = 'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition'
 const activeClass = 'bg-catalog-sidebar-accent text-catalog-sidebar-accent-foreground'
 const idleClass = 'text-catalog-sidebar-foreground/75 hover:bg-catalog-sidebar-accent/60 hover:text-catalog-sidebar-foreground'
 
-const asideClass = computed(() => {
-  const pinned = 'h-full min-h-0 w-[240px] shrink-0'
-  if (mobileOpen.value) return `fixed inset-y-0 left-0 z-40 flex h-dvh lg:static lg:z-auto lg:flex ${pinned}`
-  if (desktopOpen.value) return `hidden lg:flex ${pinned}`
-  return 'hidden'
+watch(() => route.fullPath, closeMobileSidebar)
+
+watch(mobileOpen, (open, _, onCleanup) => {
+  if (!open || !import.meta.client) return
+  const { overflow } = document.body.style
+  document.body.style.overflow = 'hidden'
+  onCleanup(() => { document.body.style.overflow = overflow })
+})
+
+let desktopQuery: MediaQueryList
+
+function syncViewport() {
+  isDesktop.value = desktopQuery.matches
+  if (isDesktop.value) closeMobileSidebar()
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeMobileSidebar()
+}
+
+onMounted(() => {
+  desktopQuery = window.matchMedia('(min-width: 1024px)')
+  syncViewport()
+  desktopQuery.addEventListener('change', syncViewport)
+  window.addEventListener('keydown', onKeydown)
+  restoreTheme()
+})
+
+onBeforeUnmount(() => {
+  desktopQuery.removeEventListener('change', syncViewport)
+  window.removeEventListener('keydown', onKeydown)
+  closeMobileSidebar()
 })
 </script>
 
 <template>
+  <button
+    v-if="mobileOpen"
+    type="button"
+    class="fixed inset-0 z-40 bg-black/40 lg:hidden"
+    aria-label="Close sidebar"
+    @click="closeMobileSidebar"
+  />
   <aside
-    class="border-catalog-sidebar-border bg-catalog-sidebar text-catalog-sidebar-foreground flex-col border-r px-3 py-4"
-    :class="asideClass"
+    id="app-sidebar"
+    class="border-catalog-sidebar-border bg-catalog-sidebar text-catalog-sidebar-foreground fixed top-0 left-0 z-40 h-dvh min-h-0 w-[240px] shrink-0 flex-col border-r px-3 py-4 lg:sticky lg:z-auto"
+    :class="[mobileOpen ? 'flex' : 'hidden', desktopOpen ? 'lg:flex' : 'lg:hidden']"
   >
     <div class="mb-6 px-3">
-      <SiteBrand />
+      <SiteBrand class="lg:w-fit" @click="closeMobileSidebar" />
     </div>
-    <div class="flex min-h-0 flex-1 flex-col">
-      <nav class="flex-1 space-y-5 overflow-y-auto" aria-label="Sidebar">
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <nav class="grow space-y-5" aria-label="Sidebar">
         <div v-for="section in sections" :key="section.label">
           <p class="text-catalog-sidebar-foreground/55 mb-1.5 px-3 text-[11px] font-semibold tracking-[0.14em] uppercase">{{ section.label }}</p>
           <ul class="space-y-0.5">
             <li v-for="item in section.items" :key="item.label">
               <NuxtLink
+                v-if="'to' in item"
                 :to="item.to"
-                :class="[itemClass, isActive(item) ? activeClass : idleClass]"
-                :aria-current="isActive(item) ? 'page' : undefined"
+                :class="[itemClass, activePath === item.to ? activeClass : idleClass]"
+                :aria-current="activePath === item.to ? 'page' : undefined"
                 @click="closeMobileSidebar"
               >
                 <UIcon :name="item.icon" class="size-4 shrink-0" aria-hidden="true" />
                 {{ item.label }}
               </NuxtLink>
+              <span v-else class="text-catalog-muted-foreground flex items-center gap-2 px-3 py-2 text-[13px] leading-4.5">
+                <UIcon :name="item.icon" class="size-4.5 shrink-0" aria-hidden="true" />
+                {{ item.label }}
+              </span>
             </li>
           </ul>
         </div>
@@ -68,7 +114,7 @@ const asideClass = computed(() => {
         <p class="text-catalog-sidebar-foreground text-sm leading-snug font-semibold">Every builder deserves to be seen.</p>
         <p class="text-catalog-sidebar-foreground/65 mt-2 text-xs leading-relaxed">Not just what you built. What you're building.</p>
         <NuxtLink
-          to="/about"
+          to="/our-vision"
           class="text-catalog-primary mt-3 inline-flex items-center gap-1 text-sm font-medium"
           @click="closeMobileSidebar"
         >

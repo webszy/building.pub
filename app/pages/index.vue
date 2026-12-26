@@ -1,21 +1,21 @@
 <script setup lang="ts">
-import HomeHero from '~/components/home/HomeHero.vue'
-import FeaturedBuilders from '~/components/home/FeaturedBuilders.vue'
-import HomeStats from '~/components/home/HomeStats.vue'
-import ProjectGrid from '~/components/home/ProjectGrid.vue'
-import HomeScrollIndicator from '~/components/home/HomeScrollIndicator.vue'
-import { usePageMeta } from '~/composables/usePageMeta'
-import { seo } from '~/config/seo'
+import { absoluteSiteUrl, siteBrand, sitePages } from '~~/shared/site'
 
-usePageMeta(seo.pages.home)
+usePageSeo({
+  title: sitePages.home.title,
+  description: sitePages.home.description,
+  path: sitePages.home.path,
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: siteBrand.name,
+    description: sitePages.home.description,
+    url: absoluteSiteUrl(sitePages.home.path),
+    isPartOf: { '@type': 'WebSite', name: siteBrand.name, url: siteBrand.canonicalOrigin },
+  },
+})
 </script>
 
 <template>
-  <div class="flex w-full min-w-0 flex-col gap-10">
-    <HomeHero />
-    <FeaturedBuilders />
-    <HomeStats />
-    <ProjectGrid />
-    <HomeScrollIndicator />
-  </div>
+  <HomeDirectory />
 </template>

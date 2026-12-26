@@ -7,13 +7,6 @@ export interface DiscoverBuilder {
   avatar: string
 }
 
-export interface DiscoverStat {
-  icon: string
-  value: string
-  label: string
-  tone: DiscoverTone
-}
-
 const avatar = {
   maya: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCsLFCxBXRHAR0pzWNHzsf-Egnx9mOAuyZaOQKkLZ6_r4jXJkUyTcQasVTRGNUjMn_dONGCDrJjPFPDN2VanpGXA4ixm5p2OuAifF2k45ElJ7q3W1P3tnRqEBbAGJaweAJpaLCbRyZgs6awBubXetCYjOImn9rSeZJb2as5XD0tmjZ5_CEC1J2za0DI-GidBXEOlJzlHnAMRLyydsj7lgp0YovQvP-Xz_KSyQy80s4',
   julian: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDWWQoWmon9u2PvzjkZ83lOx0YR4qm9ulLmpupInjZHcBlRSGDfR8efCigIDbeUIJpk8MhX0Lyyq8Y4fFfQ9c1Ab_oK5QU2NMtOCmBe4bZIQ54qHJ0hsuppWjj6FBkBNDYqYAL4Hx0y4mY2wmFXu4eATuv6QlJjUT2G5tQV6-GqDzrC0hnPxUIglCOdphr02Y5DorRSooWS_ei6_f5k5Fmk-aT7vQfcowtNkk3r5MI',
@@ -25,18 +18,6 @@ const avatar = {
   chloe: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCwl36lQ86Hmf9MnA8jD1WCbKPizZKTwWEf0QCEssqI9TCeFnugczcg09V8aYWo_oLD8-etDT8dsumMiuw06RSm9AY4yfWn8yNGmn-9kxDv51gv8YIeiiEbJ4hTGW8-GPvwznW-Vpk9n3mhNmzl_88YuRn6MJQJ4YI148WPL33wICGgFO2I95epp1WcX7GQYxkJWpkoTZxFZ_AcwrpquIdDnz4z-NYIk5RcuQBvd-w',
 } as const
 
-export function toneClass(tone: DiscoverTone) {
-  const classes: Record<DiscoverTone, string> = {
-    primary: 'text-stitch-primary-container',
-    warm: 'text-stitch-accent-warm-deep',
-    secondary: 'text-stitch-secondary',
-    tertiary: 'text-stitch-tertiary',
-    muted: 'text-stitch-text-muted',
-    success: 'text-emerald-700',
-  }
-  return classes[tone]
-}
-
 export const discoverBuilders: DiscoverBuilder[] = [
   { name: 'Maya Lin', role: 'Indie Maker', tone: 'warm', avatar: avatar.maya },
   { name: 'Julian Vance', role: 'Open Source', tone: 'secondary', avatar: avatar.julian },
@@ -46,11 +27,4 @@ export const discoverBuilders: DiscoverBuilder[] = [
   { name: 'Marcus Wei', role: 'Dev Tools', tone: 'muted', avatar: avatar.marcus },
   { name: 'Kenji Sato', role: 'Indie Maker', tone: 'warm', avatar: avatar.kenji },
   { name: 'Chloe Bernard', role: 'Design Builder', tone: 'tertiary', avatar: avatar.chloe },
-]
-
-export const discoverStats: DiscoverStat[] = [
-  { icon: 'layers', value: '842', label: 'Total Projects', tone: 'primary' },
-  { icon: 'group', value: '618', label: 'Active Builders', tone: 'secondary' },
-  { icon: 'code_blocks', value: '310', label: 'Open Source Projects', tone: 'tertiary' },
-  { icon: 'rocket_launch', value: '29', label: 'Launches This Week', tone: 'warm' },
 ]

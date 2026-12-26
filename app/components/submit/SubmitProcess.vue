@@ -25,7 +25,7 @@ const logoSource = computed(() => parseHttpUrl(props.draft.logoUrl))
 const previewSource = computed(() => parseHttpUrl(props.draft.previewImageUrl))
 watch(logoSource, () => { logoFailed.value = false })
 watch(previewSource, () => { previewFailed.value = false })
-const inputUi = { base: 'rounded-lg bg-white text-stitch-on-surface ring-stitch-border-subtle' }
+const inputUi = { base: 'rounded-lg bg-catalog-card text-catalog-foreground ring-catalog-border' }
 </script>
 
 <template>
@@ -34,55 +34,53 @@ const inputUi = { base: 'rounded-lg bg-white text-stitch-on-surface ring-stitch-
       <button
         type="button"
         :disabled="submitting"
-        class="inline-flex items-center gap-1 text-stitch-label-md font-semibold text-stitch-text-muted transition-colors hover:text-stitch-on-surface"
+        class="inline-flex items-center gap-1 text-xs font-semibold text-catalog-muted-foreground transition-colors hover:text-catalog-foreground"
         @click="emit('back')"
       >
-        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+        <UIcon name="i-lucide-arrow-left" class="size-4" aria-hidden="true" />
         Back
       </button>
-      <div class="inline-flex items-center gap-1 rounded-full bg-[#eae7eb] px-2.5 py-1 text-stitch-label-sm font-medium text-[#584237]">
-        <span class="h-1.5 w-1.5 rounded-full bg-stitch-primary-container" />
+      <div class="inline-flex items-center gap-1 rounded-full bg-catalog-secondary px-2.5 py-1 text-[11px] font-medium text-catalog-muted-foreground">
+        <span class="h-1.5 w-1.5 rounded-full bg-catalog-primary" />
         Step 2 of 3: Review Details
       </div>
     </div>
 
-    <div class="relative w-full max-w-[720px] overflow-hidden rounded-xl bg-stitch-surface-card p-6 shadow-sm md:p-10">
-      <div class="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-stitch-primary-container/20 via-stitch-primary-container to-[#645efb]/40" />
-
+    <div class="w-full max-w-[720px] overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card p-5 md:p-10">
       <div class="mb-10 flex flex-col items-center text-center">
-        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#ffdbca]/60 text-[#341100] shadow-sm">
-          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">rocket_launch</span>
+        <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-catalog-accent text-catalog-accent-foreground shadow-sm">
+          <UIcon name="i-lucide-rocket" class="size-6" aria-hidden="true" />
         </div>
-        <h1 class="mb-1 font-stitch-headline text-[32px] leading-10 font-semibold tracking-tight text-stitch-on-surface">
+        <h1 class="mb-1 text-[32px] leading-10 font-semibold tracking-tight text-catalog-foreground">
           Submit a Project
         </h1>
-        <p class="max-w-md text-stitch-body-lg text-stitch-text-muted">
+        <p class="max-w-md text-base text-catalog-muted-foreground">
           Found something worth sharing? Help more people discover it.
         </p>
-        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-stitch-label-md font-semibold text-[#584237]">
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-catalog-muted-foreground">
           <span class="inline-flex items-center gap-1">
-            <span class="material-symbols-outlined text-[16px] text-stitch-accent-warm-deep" aria-hidden="true">lock_open_right</span>
+            <UIcon name="i-lucide-lock-open" class="size-4 text-catalog-primary" aria-hidden="true" />
             No account required
           </span>
-          <span class="font-bold text-[#dcd9dd]">·</span>
+          <span class="hidden font-bold text-catalog-border sm:block">·</span>
           <span class="inline-flex items-center gap-1">
-            <span class="material-symbols-outlined text-[16px] text-stitch-accent-warm-deep" aria-hidden="true">verified_user</span>
+            <UIcon name="i-lucide-shield-check" class="size-4 text-catalog-primary" aria-hidden="true" />
             Human reviewed
           </span>
-          <span class="font-bold text-[#dcd9dd]">·</span>
+          <span class="hidden font-bold text-catalog-border sm:block">·</span>
           <span class="inline-flex items-center gap-1">
-            <span class="material-symbols-outlined text-[16px] text-stitch-accent-warm-deep" aria-hidden="true">volunteer_activism</span>
+            <UIcon name="i-lucide-heart-handshake" class="size-4 text-catalog-primary" aria-hidden="true" />
             Free to submit
           </span>
         </div>
       </div>
 
-      <div class="mb-6 space-y-3 rounded-xl bg-stitch-surface-container-low/70 p-4" aria-live="polite">
-        <p v-if="extractionStatus === 'loading'" role="status" class="text-stitch-body-sm text-stitch-text-muted">
+      <div class="mb-6 space-y-3 rounded-xl bg-catalog-muted/70 p-4" aria-live="polite">
+        <p v-if="extractionStatus === 'loading'" role="status" class="text-[13px] text-catalog-muted-foreground">
           Fetching website metadata… Your edits will be kept.
         </p>
-        <p v-else-if="extractionError" role="alert" class="text-stitch-body-sm text-[#410002]">{{ extractionError }}</p>
-        <p v-else class="text-stitch-body-sm text-stitch-text-muted">{{ extractionNotice }}</p>
+        <p v-else-if="extractionError" role="alert" class="text-[13px] text-error">{{ extractionError }}</p>
+        <p v-else class="text-[13px] text-catalog-muted-foreground">{{ extractionNotice }}</p>
         <UButton color="neutral" variant="outline" :disabled="submitting || extractionStatus === 'loading'" @click="emit('retry')">
           Retry Extraction
         </UButton>
@@ -117,35 +115,35 @@ const inputUi = { base: 'rounded-lg bg-white text-stitch-on-surface ring-stitch-
           </UFormField>
         </fieldset>
 
-        <section class="overflow-hidden rounded-xl bg-stitch-surface-container-low/70 p-4" aria-label="Project preview">
-          <p class="mb-3 text-stitch-label-sm tracking-wider text-stitch-text-muted uppercase">Project Preview</p>
-          <div class="overflow-hidden rounded-lg bg-stitch-surface-card shadow-sm">
+        <section class="overflow-hidden rounded-xl bg-catalog-muted/70 p-4" aria-label="Project preview">
+          <p class="mb-3 text-[11px] tracking-wider text-catalog-muted-foreground uppercase">Project Preview</p>
+          <div class="overflow-hidden rounded-lg bg-catalog-card border border-catalog-border">
             <img v-if="previewSource && !previewFailed" :key="previewSource" :src="previewSource" alt="Project preview image" class="aspect-video w-full object-cover" referrerpolicy="no-referrer" @error="previewFailed = true">
-            <div v-else class="flex aspect-video items-center justify-center bg-stitch-surface-container text-stitch-text-muted">
-              <span class="material-symbols-outlined text-[36px]" aria-hidden="true">image</span>
+            <div v-else class="flex aspect-video items-center justify-center bg-catalog-secondary text-catalog-muted-foreground">
+              <UIcon name="i-lucide-image" class="size-9" aria-hidden="true" />
               <span class="sr-only">No preview image available</span>
             </div>
             <div class="flex min-w-0 items-start gap-3 p-4">
               <img v-if="logoSource && !logoFailed" :key="logoSource" :src="logoSource" alt="Project logo" class="h-10 w-10 shrink-0 rounded-lg object-cover" referrerpolicy="no-referrer" @error="logoFailed = true">
-              <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#ffdbca] text-stitch-primary-container" aria-label="Logo unavailable">{{ draft.name.trim().charAt(0) || '?' }}</span>
+              <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-catalog-accent text-catalog-primary" aria-label="Logo unavailable">{{ draft.name.trim().charAt(0) || '?' }}</span>
               <div class="min-w-0">
-                <h2 class="break-words font-stitch-headline text-stitch-headline-sm text-stitch-on-surface">{{ draft.name || 'Project name' }}</h2>
-                <p class="mt-1 break-words text-stitch-body-sm text-stitch-text-muted">{{ draft.tagline || 'Your project tagline' }}</p>
-                <p class="mt-2 text-stitch-label-sm text-stitch-text-muted">{{ draft.category || 'Choose a category' }} · {{ draft.stage || 'Choose a stage' }}</p>
+                <h2 class="break-words text-lg text-catalog-foreground">{{ draft.name || 'Project name' }}</h2>
+                <p class="mt-1 break-words text-[13px] text-catalog-muted-foreground">{{ draft.tagline || 'Your project tagline' }}</p>
+                <p class="mt-2 text-[11px] text-catalog-muted-foreground">{{ draft.category || 'Choose a category' }} · {{ draft.stage || 'Choose a stage' }}</p>
               </div>
             </div>
           </div>
         </section>
 
-        <p v-if="errors.form" role="alert" class="text-stitch-body-sm text-[#410002]">{{ errors.form }}</p>
-        <p v-if="submissionError" role="alert" class="rounded-lg bg-[#ffdad6] p-3 text-stitch-body-sm text-[#410002]">{{ submissionError }}</p>
+        <p v-if="errors.form" role="alert" class="text-[13px] text-error">{{ errors.form }}</p>
+        <p v-if="submissionError" role="alert" class="rounded-lg bg-catalog-destructive/10 p-3 text-[13px] text-catalog-foreground">{{ submissionError }}</p>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <UButton color="neutral" variant="outline" size="lg" :disabled="submitting" @click="emit('back')">Back</UButton>
-          <UButton type="submit" size="lg" :loading="submitting" :disabled="extractionStatus === 'loading'" class="justify-center bg-stitch-primary-container text-white hover:bg-stitch-primary-container/90">
+          <UButton type="submit" size="lg" :loading="submitting" :disabled="extractionStatus === 'loading'" class="justify-center bg-catalog-primary text-catalog-primary-foreground hover:bg-catalog-primary/90">
             {{ submitting ? 'Submitting…' : 'Submit for Review' }}
           </UButton>
         </div>
-        <p class="text-center text-stitch-body-sm text-stitch-text-muted">Your final details will be saved for human review. Only approved projects appear in the public directory.</p>
+        <p class="text-center text-[13px] text-catalog-muted-foreground">Your final details will be saved for human review. Only approved projects appear in the public directory.</p>
       </form>
     </div>
   </div>

@@ -1,6 +1,8 @@
 # 项目与工具目录组件
 
-新版项目入口为 `/` 和 `/directory`，详情为 `/product/:slug`。精选工具入口为 `/discover`，列表为 `/products`，详情为 `/tools/:slug`。工具页面使用 discovery 布局。
+`app/app.vue` 和错误页明确使用 `app/layouts/default.vue`。布局统一提供 `SiteSidebar`、`SiteHeader`、`SiteFooter` 和 `SiteSearchDialog`，页面只渲染内容。所有路由沿用首页的响应式留白，左侧为 `--page-inset`，右侧为其两倍。桌面端以 1320px 为计算基准，表单和长文在主内容区内保留阅读宽度。页面使用 `catalog-*` 主题、Inter 字体和 Lucide 图标。
+
+首页、全站搜索、项目目录和开发者主页统一链接到 `/product/:slug`。旧地址 `/tools/:slug` 和 `/products/:slug` 重定向到同一个详情页。详情优先使用已发布数据。没有可用的 API 记录时，只对精选目录中 slug 完全匹配的条目展示静态资料，隐藏缺失的官网、预览、阶段和认领信息。
 
 ## BillingAccount
 
@@ -9,16 +11,6 @@
 
 ```vue
 <BillingAccount />
-```
-
-## CategoryCard
-
-分类产品数与筛选入口
-
-- `category` (DirectoryCategoryCard) 分类与产品数
-
-```vue
-<CategoryCard :category="category" />
 ```
 
 ## DirectoryProjectDirectory
@@ -32,149 +24,58 @@
 
 ## HomeDirectory
 
-精选工具、分类与常见问题
+首页默认展示三位开发者、六个项目和四条最近收录。快捷入口和分类按钮只筛选 Projects，空结果时保留其他区域。首页示例人物、项目关联和相对时间来自 `app/data/discover-home.ts`，不代表真实认领或收录记录。无 Props 或插槽。
 
+开发者卡片右侧从上到下展示 GitHub、X（@）和个人网站图标。地址由每位开发者的 `links` 提供。地址为空时不渲染 `href`，底部项目入口独立跳转。
 
 ```vue
 <HomeDirectory />
 ```
 
-## HomeFeaturedBuilders
+## HomeBuilderAvatar
 
-推荐开发者
+在开发者和项目卡片中复用同一张头像与裁切方式。服务端先展示姓名首字母，挂载后加载图片，加载失败时回退到首字母。头像旁需展示作者姓名。无插槽。
 
+- `builder` (HomeProjectBuilder) 必填，作者名称和头像信息。
 
 ```vue
-<HomeFeaturedBuilders />
+<script setup lang="ts">
+import { homeBuilders } from '~/data/discover-home'
+</script>
+
+<template>
+  <div v-for="builder in homeBuilders" :key="builder.name">
+    <HomeBuilderAvatar :builder="builder" class="size-16" />
+    {{ builder.name }}
+  </div>
+</template>
 ```
 
-## HomeHero
+## HomeSubmissionCard
 
-首页介绍与提交入口
-
-
-```vue
-<HomeHero />
-```
-
-## HomeScrollIndicator
-
-向下滚动提示
-
+仅在首页展示。默认选择 Project，点击 Continue 或按回车进入 `/submit`。有输入时通过 `projectUrl` 查询参数预填项目地址，留空则直接打开提交页。Project 和 Builder 分别保留本地输入。Builder 的 Continue 以及 Prompt、MCP、CLI 仍为预留入口。无 Props 或插槽。
 
 ```vue
-<HomeScrollIndicator />
-```
-
-## HomeStats
-
-项目目录统计
-
-
-```vue
-<HomeStats />
-```
-
-## HomeProjectCard
-
-已发布项目摘要与链接
-
-- `project` (ProjectPublic) 已发布项目
-
-```vue
-<HomeProjectCard :project="project" />
-```
-
-## HomeProjectGrid
-
-首页最新项目列表
-
-
-```vue
-<HomeProjectGrid />
+<HomeSubmissionCard />
 ```
 
 ## HomeToolCard
 
-精选工具摘要
+Discover 首页项目卡片。链接到 `/product/:slug`，仅精选项目展示 Sparkles，无插槽。
 
-- `tool` (DirectoryTool) 精选工具
-
-```vue
-<HomeToolCard :tool="tool" />
-```
-
-## LayoutAppFooter
-
-站点页脚与协议链接
-
+- `tool` (DirectoryTool) 必填，目录项目。无 Logo 时显示占位图标。
+- `builder` (HomeProjectBuilder) 可选，提供作者名和头像。头像加载失败时显示首字母，未关联作者时只展示分类。
 
 ```vue
-<LayoutAppFooter />
-```
+<script setup lang="ts">
+import { homeBuilders } from '~/data/discover-home'
+import { directoryTool } from '~/data/directory'
+</script>
 
-## LayoutAppHeader
-
-站点导航与侧栏开关
-
-- `open` (boolean) 侧栏是否展开
-
-```vue
-<LayoutAppHeader :open="open" />
-```
-
-## LayoutAppSidebar
-
-项目与工具目录导航
-
-- `open` (boolean) 侧栏是否展开
-
-```vue
-<LayoutAppSidebar :open="open" />
-```
-
-## ProductCard
-
-工具介绍与分类
-
-- `product` (DirectoryProduct) 目录工具
-- `categoryLabel` (string) 分类名称
-
-```vue
-<ProductCard :product="product" :categoryLabel="categoryLabel" />
-```
-
-## ProductCategoryFilter
-
-按分类筛选工具
-
-- `categories` (DirectoryCategory[]) 可用分类
-- `active` (string) 当前分类标识
-
-```vue
-<ProductCategoryFilter :categories="categories" :active="active" />
-```
-
-## ProductGrid
-
-工具卡片网格
-
-- `products` (DirectoryProduct[]) 筛选后的工具
-- `categories` (DirectoryCategory[]) 可用分类
-
-```vue
-<ProductGrid :products="products" :categories="categories" />
-```
-
-## ProductSortSelect
-
-选择工具排序方式
-
-- `sort` (ProductSort) 当前排序方式
-- `featuredAvailable` (boolean) 是否允许精选排序
-
-```vue
-<ProductSortSelect :sort="sort" :featuredAvailable="featuredAvailable" />
+<template>
+  <HomeToolCard :tool="directoryTool('Harbor Desk')" :builder="homeBuilders[0]" />
+  <HomeToolCard :tool="directoryTool('Bench Local')" />
+</template>
 ```
 
 ## SiteBrand
@@ -188,7 +89,7 @@
 
 ## SiteFooter
 
-工具目录页脚
+全站品牌页脚由默认布局渲染一次。底部版权行右侧依次放置 Privacy policy、Terms of service 和 Refund policy。窄屏时链接换行，保持右对齐。
 
 
 ```vue
@@ -197,7 +98,7 @@
 
 ## SiteHeader
 
-工具搜索与主题开关
+全站搜索、主题、侧栏开关和账户入口。侧栏开关位于搜索框左侧。桌面端展开侧栏时，开关位于侧栏品牌旁，搜索框与正文共用 `--page-inset`。登录页直接展示登录面板，其他页面复用 AuthActions。项目目录的 ⌘K / Ctrl+K 保留给项目筛选，全站搜索可从页头打开。
 
 
 ```vue
@@ -206,7 +107,7 @@
 
 ## SiteSearchDialog
 
-按关键词查找工具
+按关键词查找精选目录项目，选中后进入统一的项目详情页。
 
 
 ```vue
@@ -215,8 +116,9 @@
 
 ## SiteSidebar
 
-工具目录与使命页导航
+Discover 分组提供 Home、Directory 和 Builders 三个导航入口。下方的 Topics & Stacks 分组展示六个主题及对应的 Lucide 图标。桌面和移动端均为静态列表，不参与路由跳转或选中状态。
 
+全站路由导航与移动端菜单。公开入口使用 Lucide 图标，项目和工具详情选中 Directory，开发者详情选中 Builders。后台路由由原有中间件保护，不提供公共入口。桌面端共用展开状态，移动端点击遮罩、按 Esc 或切换页面可关闭菜单。无 Props 或插槽。
 
 ```vue
 <SiteSidebar />

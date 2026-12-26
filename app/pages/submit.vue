@@ -3,7 +3,7 @@ import SubmitBegin from '~/components/submit/submit_begin.vue'
 import SubmitProcess from '~/components/submit/SubmitProcess.vue'
 import SubmitDone from '~/components/submit/SubmitDone.vue'
 import { createSubmitSession } from '~/utils/submit-session'
-import { submissionDraftErrors } from '~~/shared/submissions'
+import { submissionDraftErrors, SUBMISSION_URL_MAX } from '~~/shared/submissions'
 import { usePageMeta } from '~/composables/usePageMeta'
 import { seo } from '~/config/seo'
 
@@ -14,6 +14,11 @@ const session = createSubmitSession({
   submit: (body, signal) => $fetch<unknown>('/api/submissions', { method: 'POST', body, signal, retry: 0 }),
 })
 const { state } = session
+const projectUrl = useRoute().query.projectUrl
+if (typeof projectUrl === 'string' && projectUrl.length <= SUBMISSION_URL_MAX) {
+  session.update('projectUrl', projectUrl.trim())
+}
+
 const errors = computed(() => submissionDraftErrors(state.draft))
 onBeforeUnmount(session.dispose)
 </script>

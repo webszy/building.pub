@@ -25,4 +25,9 @@ async function poll() {
 onMounted(poll)
 onBeforeUnmount(() => { stopped = true; clearTimeout(timer) })
 </script>
-<template><section class="bp-card"><h2 class="bp-heading">Payment status.</h2><p role="status" class="bp-copy">{{ status }}</p><UButton to="/pricing">Back to pricing</UButton></section></template>
+<template>
+  <div class="bp-card">
+    <p role="status" class="bp-copy">{{ status }}</p>
+    <UButton to="/">Back to home</UButton>
+  </div>
+</template>

@@ -213,8 +213,8 @@ async function reject() {
 <template>
   <section class="flex w-full min-w-0 flex-col gap-6 pt-4 pb-8">
     <header>
-      <h1 class="font-stitch-headline text-2xl font-bold tracking-tight text-stitch-on-surface">Project Management</h1>
-      <p class="mt-1 max-w-2xl text-sm text-stitch-text-muted">
+      <h1 class="text-2xl font-bold tracking-tight text-catalog-foreground">Project Management</h1>
+      <p class="mt-1 max-w-2xl text-sm text-catalog-muted-foreground">
         Review submissions and manage projects published on building.pub.
       </p>
     </header>
@@ -230,71 +230,71 @@ async function reject() {
         type="button"
         role="tab"
         class="rounded-lg px-3 py-2 text-sm transition-colors disabled:opacity-60"
-        :class="tab === item.id ? 'bg-stitch-surface-container-low font-semibold text-stitch-on-surface' : 'text-stitch-text-muted hover:bg-stitch-surface-container-low'"
+        :class="tab === item.id ? 'bg-catalog-muted font-semibold text-catalog-foreground' : 'text-catalog-muted-foreground hover:bg-catalog-muted'"
         :aria-selected="tab === item.id"
         :disabled="action !== ''"
         @click="selectTab(item.id)"
       >
         {{ item.label }}
-        <span class="ml-1 text-stitch-text-muted">{{ item.count }}</span>
+        <span class="ml-1 text-catalog-muted-foreground">{{ item.count }}</span>
       </button>
     </div>
 
-    <p v-if="status === 'pending'" role="status" class="text-sm text-stitch-text-muted">Loading projects…</p>
-    <p v-else-if="status === 'error'" role="alert" class="text-sm text-[#410002]">The review list could not be loaded.</p>
+    <p v-if="status === 'pending'" role="status" class="text-sm text-catalog-muted-foreground">Loading projects…</p>
+    <p v-else-if="status === 'error'" role="alert" class="text-sm text-error">The review list could not be loaded.</p>
 
-    <div v-else class="overflow-hidden rounded-xl border border-stitch-border-subtle bg-stitch-surface-card">
+    <div v-else class="overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card">
       <div v-if="listTotal === 0" class="px-6 py-10 text-center">
-        <p class="font-stitch-headline text-lg font-semibold text-stitch-on-surface">Nothing in this tab</p>
-        <p class="mt-1 text-sm text-stitch-text-muted">New records will show up here.</p>
+        <p class="text-lg font-semibold text-catalog-foreground">Nothing in this tab</p>
+        <p class="mt-1 text-sm text-catalog-muted-foreground">New records will show up here.</p>
       </div>
-      <ul v-else-if="tab === 'pending'" class="divide-y divide-stitch-border-subtle">
+      <ul v-else-if="tab === 'pending'" class="divide-y divide-catalog-border">
         <li v-for="row in pendingRows" :key="row.id" class="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div class="min-w-0">
-            <p v-if="row.name" class="mb-1 text-sm font-semibold text-stitch-on-surface">{{ row.name }}</p>
-            <a class="block truncate text-sm font-semibold text-stitch-on-surface underline-offset-2 hover:underline" :href="row.url" target="_blank" rel="noopener noreferrer">{{ row.url }}</a>
-            <p v-if="row.tagline" class="mt-1 text-sm text-stitch-text-muted">{{ row.tagline }}</p>
-            <p class="mt-1 text-xs text-stitch-text-muted">Submitted {{ formatWhen(row.submittedAt) }} · Pending</p>
+            <p v-if="row.name" class="mb-1 text-sm font-semibold text-catalog-foreground">{{ row.name }}</p>
+            <a class="block truncate text-sm font-semibold text-catalog-foreground underline-offset-2 hover:underline" :href="row.url" target="_blank" rel="noopener noreferrer">{{ row.url }}</a>
+            <p v-if="row.tagline" class="mt-1 text-sm text-catalog-muted-foreground">{{ row.tagline }}</p>
+            <p class="mt-1 text-xs text-catalog-muted-foreground">Submitted {{ formatWhen(row.submittedAt) }} · Pending</p>
           </div>
-          <button type="button" class="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-stitch-primary-container px-4 text-sm font-semibold text-white disabled:opacity-60" :disabled="action !== ''" @click="openReview(row.id)">
+          <button type="button" class="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-catalog-primary px-4 text-sm font-semibold text-catalog-primary-foreground disabled:opacity-60" :disabled="action !== ''" @click="openReview(row.id)">
             Review
           </button>
         </li>
       </ul>
-      <ul v-else-if="tab === 'rejected'" class="divide-y divide-stitch-border-subtle">
+      <ul v-else-if="tab === 'rejected'" class="divide-y divide-catalog-border">
         <li v-for="row in rejectedRows" :key="row.id" class="px-4 py-4">
-          <a class="block truncate text-sm font-semibold text-stitch-on-surface underline-offset-2 hover:underline" :href="row.url" target="_blank" rel="noopener noreferrer">{{ row.url }}</a>
-          <p class="mt-1 text-xs text-stitch-text-muted">Submitted {{ formatWhen(row.submittedAt) }} · Reviewed {{ formatWhen(row.reviewedAt) }} · Rejected</p>
+          <a class="block truncate text-sm font-semibold text-catalog-foreground underline-offset-2 hover:underline" :href="row.url" target="_blank" rel="noopener noreferrer">{{ row.url }}</a>
+          <p class="mt-1 text-xs text-catalog-muted-foreground">Submitted {{ formatWhen(row.submittedAt) }} · Reviewed {{ formatWhen(row.reviewedAt) }} · Rejected</p>
         </li>
       </ul>
-      <ul v-else class="divide-y divide-stitch-border-subtle">
+      <ul v-else class="divide-y divide-catalog-border">
         <li v-for="project in publishedRows" :key="project.id" class="px-4 py-4">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <a class="text-sm font-semibold text-stitch-on-surface underline-offset-2 hover:underline" :href="project.websiteUrl" target="_blank" rel="noopener noreferrer">{{ project.name }}</a>
-            <span class="text-xs text-stitch-text-muted">{{ project.category }} · {{ project.stage }}</span>
+            <a class="text-sm font-semibold text-catalog-foreground underline-offset-2 hover:underline" :href="project.websiteUrl" target="_blank" rel="noopener noreferrer">{{ project.name }}</a>
+            <span class="text-xs text-catalog-muted-foreground">{{ project.category }} · {{ project.stage }}</span>
           </div>
-          <p class="mt-1 truncate text-xs text-stitch-text-muted">/{{ project.slug }} · {{ project.websiteUrl }}</p>
-          <p v-if="project.tagline" class="mt-1 text-sm text-stitch-text-muted">{{ project.tagline }}</p>
+          <p class="mt-1 truncate text-xs text-catalog-muted-foreground">/{{ project.slug }} · {{ project.websiteUrl }}</p>
+          <p v-if="project.tagline" class="mt-1 text-sm text-catalog-muted-foreground">{{ project.tagline }}</p>
         </li>
       </ul>
     </div>
 
     <div v-if="pageCount > 1" class="flex items-center justify-between gap-3 text-sm">
-      <button type="button" class="rounded-lg px-3 py-2 text-stitch-text-muted disabled:opacity-40" :disabled="page <= 1" @click="page -= 1">Previous</button>
-      <span class="text-stitch-text-muted">Page {{ page }} of {{ pageCount }}</span>
-      <button type="button" class="rounded-lg px-3 py-2 text-stitch-text-muted disabled:opacity-40" :disabled="page >= pageCount" @click="page += 1">Next</button>
+      <button type="button" class="rounded-lg px-3 py-2 text-catalog-muted-foreground disabled:opacity-40" :disabled="page <= 1" @click="page -= 1">Previous</button>
+      <span class="text-catalog-muted-foreground">Page {{ page }} of {{ pageCount }}</span>
+      <button type="button" class="rounded-lg px-3 py-2 text-catalog-muted-foreground disabled:opacity-40" :disabled="page >= pageCount" @click="page += 1">Next</button>
     </div>
 
-    <section v-if="selectedId" class="rounded-xl border border-stitch-border-subtle bg-stitch-surface-card p-4 sm:p-6" aria-label="Review submission">
+    <section v-if="selectedId" class="rounded-[20px] border border-catalog-border bg-catalog-card p-4 sm:p-6" aria-label="Review submission">
       <div class="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 class="font-stitch-headline text-lg font-semibold text-stitch-on-surface">Review submission</h2>
-          <p v-if="detail" class="mt-1 break-all text-sm text-stitch-text-muted">{{ detail.url }}</p>
+          <h2 class="text-lg font-semibold text-catalog-foreground">Review submission</h2>
+          <p v-if="detail" class="mt-1 break-all text-sm text-catalog-muted-foreground">{{ detail.url }}</p>
         </div>
-        <button type="button" class="text-sm text-stitch-text-muted disabled:opacity-60" :disabled="action !== ''" @click="closeReview">Close</button>
+        <button type="button" class="text-sm text-catalog-muted-foreground disabled:opacity-60" :disabled="action !== ''" @click="closeReview">Close</button>
       </div>
-      <p v-if="detailError" role="alert" class="text-sm text-[#410002]">{{ detailError }}</p>
-      <dl v-if="detail" class="mb-4 grid grid-cols-1 gap-2 text-xs text-stitch-text-muted sm:grid-cols-2">
+      <p v-if="detailError" role="alert" class="text-sm text-error">{{ detailError }}</p>
+      <dl v-if="detail" class="mb-4 grid grid-cols-1 gap-2 text-xs text-catalog-muted-foreground sm:grid-cols-2">
         <div><dt>Submission ID</dt><dd class="break-all">{{ detail.id }}</dd></div>
         <div><dt>Status</dt><dd>{{ detail.status }}</dd></div>
         <div><dt>Submitted</dt><dd>{{ formatWhen(detail.submittedAt) }}</dd></div>
@@ -302,68 +302,68 @@ async function reject() {
         <div><dt>Reviewed by</dt><dd>{{ detail.reviewedBy || '—' }}</dd></div>
       </dl>
       <form v-if="detail && !detailError" class="grid grid-cols-1 gap-4 md:grid-cols-2" @submit.prevent="approve">
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground">
           Name
-          <input v-model="name" required maxlength="80" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3">
+          <input v-model="name" required maxlength="80" class="h-11 rounded-lg border border-catalog-border bg-catalog-card px-3">
         </label>
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground">
           Slug
-          <input v-model="slug" required maxlength="80" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3" @input="slugEdited = true">
+          <input v-model="slug" required maxlength="80" class="h-11 rounded-lg border border-catalog-border bg-catalog-card px-3" @input="slugEdited = true">
         </label>
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface md:col-span-2">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground md:col-span-2">
           Website URL
-          <input v-model="websiteUrl" required type="url" maxlength="2000" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3">
+          <input v-model="websiteUrl" required type="url" maxlength="2000" class="h-11 rounded-lg border border-catalog-border bg-catalog-card px-3">
         </label>
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface md:col-span-2">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground md:col-span-2">
           Tagline
-          <input v-model="tagline" maxlength="140" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3">
+          <input v-model="tagline" maxlength="140" class="h-11 rounded-lg border border-catalog-border bg-catalog-card px-3">
         </label>
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface md:col-span-2">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground md:col-span-2">
           Description
-          <textarea v-model="description" maxlength="2000" rows="4" class="rounded-lg border border-stitch-border-subtle bg-white px-3 py-2" />
+          <textarea v-model="description" maxlength="2000" rows="4" class="rounded-lg border border-catalog-border bg-catalog-card px-3 py-2" />
         </label>
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground">
           Logo URL
-          <input v-model="logoUrl" type="url" maxlength="2000" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3">
+          <input v-model="logoUrl" type="url" maxlength="2000" class="h-11 rounded-lg border border-catalog-border bg-catalog-card px-3">
         </label>
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground">
           Preview Image URL
-          <input v-model="previewImageUrl" type="url" maxlength="2000" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3">
+          <input v-model="previewImageUrl" type="url" maxlength="2000" class="h-11 rounded-lg border border-catalog-border bg-catalog-card px-3">
         </label>
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground">
           Category
-          <select v-model="category" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3">
+          <select v-model="category" class="h-11 rounded-lg border border-catalog-border bg-catalog-card px-3">
             <option v-for="item in projectCategories" :key="item" :value="item">{{ item }}</option>
           </select>
         </label>
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground">
           Kind
-          <select v-model="kind" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3">
+          <select v-model="kind" class="h-11 rounded-lg border border-catalog-border bg-catalog-card px-3">
             <option value="">Not set</option>
             <option v-for="item in projectKinds" :key="item" :value="item">{{ item }}</option>
           </select>
         </label>
-        <label class="flex flex-col gap-1 text-sm text-stitch-on-surface">
+        <label class="flex flex-col gap-1 text-sm text-catalog-foreground">
           Stage
-          <select v-model="stage" class="h-11 rounded-lg border border-stitch-border-subtle bg-white px-3">
+          <select v-model="stage" class="h-11 rounded-lg border border-catalog-border bg-catalog-card px-3">
             <option v-for="item in projectStages" :key="item" :value="item">{{ item }}</option>
           </select>
         </label>
-        <label class="flex items-center gap-2 self-end text-sm text-stitch-on-surface">
+        <label class="flex items-center gap-2 self-end text-sm text-catalog-foreground">
           <input v-model="isOpenSource" type="checkbox" class="h-4 w-4">
           Is Open Source
         </label>
-        <p v-if="formError" role="alert" class="text-sm text-[#410002] md:col-span-2">{{ formError }}</p>
+        <p v-if="formError" role="alert" class="text-sm text-error md:col-span-2">{{ formError }}</p>
         <div class="flex flex-wrap gap-2 md:col-span-2">
-          <button type="submit" class="inline-flex h-11 items-center justify-center rounded-lg bg-stitch-primary-container px-4 text-sm font-semibold text-white disabled:opacity-60" :disabled="action !== ''">
+          <button type="submit" class="inline-flex h-11 items-center justify-center rounded-lg bg-catalog-primary px-4 text-sm font-semibold text-catalog-primary-foreground disabled:opacity-60" :disabled="action !== ''">
             {{ action === 'approve' ? 'Publishing…' : 'Approve & Publish' }}
           </button>
-          <button type="button" class="inline-flex h-11 items-center justify-center rounded-lg border border-stitch-border-subtle px-4 text-sm font-semibold text-stitch-on-surface disabled:opacity-60" :disabled="action !== ''" @click="reject">
+          <button type="button" class="inline-flex h-11 items-center justify-center rounded-lg border border-catalog-border px-4 text-sm font-semibold text-catalog-foreground disabled:opacity-60" :disabled="action !== ''" @click="reject">
             {{ action === 'reject' ? 'Rejecting…' : 'Reject Submission' }}
           </button>
         </div>
       </form>
-      <p v-else-if="!detailError" role="status" class="text-sm text-stitch-text-muted">Loading submission…</p>
+      <p v-else-if="!detailError" role="status" class="text-sm text-catalog-muted-foreground">Loading submission…</p>
     </section>
   </section>
 </template>

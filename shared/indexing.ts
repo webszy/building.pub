@@ -1,4 +1,4 @@
-export const INDEXABLE_PATHS = ['/', '/our-vision', '/directory', '/builders', '/submit', '/discover', '/products', '/categories', '/about'] as const
+export const INDEXABLE_PATHS = ['/', '/our-vision', '/builders', '/submit', '/directory'] as const
 
 const INDEXABLE_PATH_SET: ReadonlySet<string> = new Set(INDEXABLE_PATHS)
 const INDEXABLE_PREFIXES = ['/builder/', '/product/', '/products/'] as const
