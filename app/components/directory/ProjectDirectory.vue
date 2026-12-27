@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ads } from '~/utils/site-ads'
 import { projectCategoryIcon, stageStyles } from '~/data/project-presentation'
 import { categoryLabel } from '~~/shared/directory-products'
 import {
@@ -348,7 +349,7 @@ onBeforeUnmount(() => {
                 </td>
                 <td class="px-4 py-3 align-middle text-xs whitespace-nowrap text-catalog-muted-foreground">{{ formatProjectPublishedAt(project.publishedAt) }}</td>
                 <td class="px-4 py-3 text-right align-middle">
-                  <a class="inline-flex h-7 w-7 items-center justify-center rounded-md text-catalog-muted-foreground transition-colors group-hover:text-catalog-foreground hover:bg-catalog-background" :href="project.websiteUrl" target="_blank" rel="noopener noreferrer" :title="`Visit ${project.name}`" :aria-label="`Visit ${project.name}`">
+                  <a class="inline-flex h-7 w-7 items-center justify-center rounded-md text-catalog-muted-foreground transition-colors group-hover:text-catalog-foreground hover:bg-catalog-background" :href="project.websiteUrl" @click="ads.track('outbound_click', { item_id: project.slug })" target="_blank" rel="noopener noreferrer" :title="`Visit ${project.name}`" :aria-label="`Visit ${project.name}`">
                     <UIcon name="i-lucide-arrow-up-right" class="size-4" aria-hidden="true" />
                   </a>
                 </td>

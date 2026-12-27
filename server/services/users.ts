@@ -67,6 +67,10 @@ export async function ensureLocalUser(
   event: ServerEvent,
   options?: EnsureLocalUserOptions,
 ): Promise<LocalUser> {
+  return (await syncLocalUser(event, options)).user
+}
+
+export async function syncLocalUser(event: ServerEvent, options?: EnsureLocalUserOptions) {
   const auth = getSessionAuth(event)
 
   if (!auth.isAuthenticated) {
@@ -100,11 +104,12 @@ export async function ensureLocalUser(
   const now = new Date()
   const conflictUpdate = mergeLocalUserConflictUpdate(profile, now, options)
 
+  const candidateId = crypto.randomUUID()
   const [localUser] = await runDatabaseOperation(event, database =>
     database
       .insert(users)
       .values({
-        id: crypto.randomUUID(),
+        id: candidateId,
         clerkUserId: profile.clerkUserId,
         primaryEmail: profile.primaryEmail,
         emailVerified: profile.emailVerified,
@@ -132,5 +137,5 @@ export async function ensureLocalUser(
     throw new AppError('INTERNAL_ERROR')
   }
 
-  return localUser
+  return { user: localUser, inserted: localUser.id === candidateId }
 }

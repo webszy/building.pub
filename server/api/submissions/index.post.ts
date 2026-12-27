@@ -1,5 +1,6 @@
 import { parseSubmissionBody, SUBMISSION_BODY_MAX } from '../../../shared/submissions'
 import { runDatabaseOperation } from '../../database/client'
+import { recordConversion } from '../../services/ads'
 import { createSubmission } from '../../services/submissions'
 import { DirectoryError, handleDirectoryError } from '../../utils/directory-error'
 import {
@@ -25,6 +26,7 @@ export default defineEventHandler(async (event) => {
       now,
     }))
 
+    recordConversion(event, 'submit_product', { conversion_id: data.id, conversion_time: data.submittedAt })
     setResponseStatus(event, 201)
     return { success: true as const, data }
   }

@@ -2,7 +2,7 @@
  * Owner-scoped local order status for the billing return page.
  *
  * - Authenticated local user only (Clerk session via ensureLocalUser).
- * - Returns only local order id + local lifecycle status.
+ * - Returns local order id, status and confirmation time for paid orders.
  * - Never contacts Creem; never derives state from URL query values.
  */
 import { and, eq } from 'drizzle-orm'
@@ -46,6 +46,7 @@ export default defineEventHandler(
           .select({
             id: billingOrders.id,
             status: billingOrders.status,
+            paidAt: billingOrders.paidAt,
           })
           .from(billingOrders)
           .where(
@@ -72,6 +73,7 @@ export default defineEventHandler(
         data: {
           orderId: order.id,
           status: order.status,
+          paidAt: order.status === 'paid' ? order.paidAt?.toISOString() : undefined,
         },
       }
     }

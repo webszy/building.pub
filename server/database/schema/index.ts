@@ -1057,3 +1057,23 @@ export const projectBuilders = sqliteTable(
   ],
 )
 
+
+// Independent of billing and identity tables. No advertising writes participate
+// in checkout, submission, or webhook transactions.
+export const adsOrderLinks = sqliteTable('ads_order_links', {
+  orderId: text('order_id').primaryKey(),
+  token: text('token').notNull(),
+  clickId: text('click_id').notNull(),
+  expires: integer('expires').notNull(),
+}, table => [
+  index('ads_links_token').on(table.token),
+  index('ads_links_expiry').on(table.expires),
+])
+
+export const adsDeliveries = sqliteTable('ads_deliveries', {
+  id: text('id').primaryKey(),
+  occurred: text('occurred').notNull(),
+  state: text('state').notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  expires: integer('expires').notNull(),
+}, table => [index('ads_delivery_expiry').on(table.expires)])

@@ -7,6 +7,7 @@
  * - Paid-order credit fulfillment: grant + ledger from local entitlementSnapshot only.
  * - Refund/dispute Phase 1: original-order money state + proportional credit revoke.
  */
+import { recordPaidOrder } from '../../services/ads'
 import { and, eq, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { Database } from '../../database/client'
@@ -1195,9 +1196,13 @@ export default defineEventHandler(async (event) => {
   try {
     const result = await runDatabaseOperation(event, async (database) => {
       const registered = await registerWebhookEvent(database, verified.event)
-      return processNormalizedEvent(database, verified.event, registered.row)
+      const outcome = await processNormalizedEvent(database, verified.event, registered.row)
+      return { ...outcome, replay: registered.row.status === 'processed' }
     })
 
+    if (result.httpStatus === 200 && !result.replay && verified.event.kind === 'checkout.completed') {
+      recordPaidOrder(event, verified.event.checkout.checkoutId)
+    }
     setResponseStatus(event, result.httpStatus)
     return { ok: result.httpStatus >= 200 && result.httpStatus < 300 }
   }

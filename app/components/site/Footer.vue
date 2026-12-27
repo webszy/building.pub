@@ -1,5 +1,15 @@
 <script setup lang="ts">
+import { preferences, saveConsent, withdrawalFailed } from '~/utils/site-ads'
 import { siteBrand } from '~~/shared/site'
+
+const { ads } = useRuntimeConfig().public
+const analytics = ads.enabled && ads.ga4?.enabled && !!ads.ga4.measurementId
+const advertising = ads.enabled && (ads.xPixel?.enabled || ads.capiEnabled) && !!ads.xPixel?.pixelId
+const temporary = ref(false)
+
+function updateConsent(key: 'analytics' | 'advertising', value: boolean | 'indeterminate') {
+  temporary.value = !saveConsent({ ...preferences.value, [key]: value === true })
+}
 
 const links = [
   { label: 'Directory', to: '/directory' },
@@ -25,6 +35,30 @@ const linkClass = 'text-catalog-muted-foreground hover:text-catalog-foreground f
       <nav class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Footer">
         <NuxtLink v-for="link in links" :key="link.to" :to="link.to" :class="linkClass">{{ link.label }}</NuxtLink>
       </nav>
+      <ClientOnly v-if="analytics || advertising">
+        <details class="mt-4 text-sm text-catalog-muted-foreground">
+          <summary class="w-fit cursor-pointer rounded-sm py-2 focus-visible:ring-2">Privacy choices</summary>
+          <div class="grid max-w-xl gap-3 py-2">
+            <p>Optional cookies help us measure visits and conversions. You can change either choice here at any time.</p>
+            <UCheckbox
+              v-if="analytics"
+              :model-value="preferences.analytics"
+              label="Allow Google Analytics"
+              @update:model-value="updateConsent('analytics', $event)"
+            />
+            <UCheckbox
+              v-if="advertising"
+              :model-value="preferences.advertising"
+              label="Allow X advertising and conversion tracking"
+              @update:model-value="updateConsent('advertising', $event)"
+            />
+            <p v-if="withdrawalFailed" role="alert">
+              Tracking is off here. We could not confirm removal of earlier checkout attribution on the server.
+            </p>
+            <p v-if="temporary" role="status">Your browser could not save these choices. They apply to this page only.</p>
+          </div>
+        </details>
+      </ClientOnly>
     </div>
     <div class="border-catalog-border border-t">
       <div class="text-catalog-muted-foreground mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-4 pb-9 text-xs sm:px-6 sm:py-5 lg:px-8">

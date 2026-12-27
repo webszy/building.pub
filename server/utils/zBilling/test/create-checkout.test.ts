@@ -620,6 +620,7 @@ describe('initiateCheckout', () => {
     const result = await startCheckout(database, 'purchase-1')
 
     assert.deepEqual(result, {
+      createdOrder: { id: database.orders[0]!.id, at: database.orders[0]!.createdAt },
       checkoutUrl: 'https://checkout.creem.io/checkout-1',
     })
     assert.equal(database.orders.length, 1)
@@ -676,6 +677,7 @@ describe('initiateCheckout', () => {
     const result = await startCheckout(database, 'purchase-without-order')
 
     assert.deepEqual(result, {
+      createdOrder: { id: database.orders[0]!.id, at: database.orders[0]!.createdAt },
       checkoutUrl: 'https://checkout.creem.io/checkout-1',
     })
     assert.equal(database.orders[0]?.providerCheckoutId, 'checkout-1')

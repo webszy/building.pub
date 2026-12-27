@@ -1,3 +1,5 @@
+import { adsConfig } from './ads/shared/config'
+
 const clerkConfigured = Boolean(process.env.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() && process.env.NUXT_CLERK_SECRET_KEY?.trim())
 const creemPaymentEnabled = process.env.NUXT_CREEM_PAYMENT_ENABLED === 'true'
 export default defineNuxtConfig({
@@ -13,6 +15,7 @@ export default defineNuxtConfig({
     clerk: { secretKey: '' },
     adminClerkUserIds: '',
     public: {
+      ads: adsConfig(process.env),
       siteUrl: 'https://building.pub',
       clerkConfigured, creemPaymentEnabled,
       clerk: { publishableKey: '', signInUrl: '/login', signUpUrl: '/login', signInFallbackRedirectUrl: '/', signUpFallbackRedirectUrl: '/' },

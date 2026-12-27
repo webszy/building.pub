@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ads } from '~/utils/site-ads'
 import SubmitBegin from '~/components/submit/submit_begin.vue'
 import SubmitProcess from '~/components/submit/SubmitProcess.vue'
 import SubmitDone from '~/components/submit/SubmitDone.vue'
@@ -14,6 +15,9 @@ const session = createSubmitSession({
   submit: (body, signal) => $fetch<unknown>('/api/submissions', { method: 'POST', body, signal, retry: 0 }),
 })
 const { state } = session
+watch(() => state.confirmed, (receipt) => {
+  if (receipt) ads.track('submit_product', { conversion_id: receipt.id, conversion_time: receipt.submittedAt })
+})
 const projectUrl = useRoute().query.projectUrl
 if (typeof projectUrl === 'string' && projectUrl.length <= SUBMISSION_URL_MAX) {
   session.update('projectUrl', projectUrl.trim())

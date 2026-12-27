@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ads } from '~/utils/site-ads'
 import { useAuth } from '@clerk/nuxt/composables'
 import type { CheckoutResponse } from '~~/server/types/api'
 const props = defineProps<{ priceCode: string }>()
@@ -20,6 +21,7 @@ async function checkout() {
     const response = await $fetch<CheckoutResponse>('/api/billing/checkout', { method: 'POST', headers: { 'Idempotency-Key': key }, body: { priceCode: props.priceCode } })
     if (!response.success) throw new Error(response.code)
     sessionStorage.removeItem(storageKey)
+    if (response.data.checkout) ads.track('begin_checkout', { ...response.data.checkout, item_id: props.priceCode })
     await navigateTo(response.data.checkoutUrl, { external: true })
   } catch (error) {
     const code = (error as { data?: { code?: string } }).data?.code

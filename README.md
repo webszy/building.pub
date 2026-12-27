@@ -1,6 +1,6 @@
 # building.pub
 
-building.pub 的 Web 项目，基于 Nuxt 4 + Clerk + Creem + GA4 + Cloudflare Worker + D1。目标站点为 `https://building.pub`；当前运行配置仍保留开发环境及模板占位值，需在部署前单独配置。
+building.pub 的 Web 项目，基于 Nuxt 4 + Clerk + Creem + AdsManager + Cloudflare Worker + D1。目标站点为 `https://building.pub`；当前运行配置仍保留开发环境及模板占位值，需在部署前单独配置。
 
 ## 当前功能
 
@@ -8,10 +8,10 @@ building.pub 的 Web 项目，基于 Nuxt 4 + Clerk + Creem + GA4 + Cloudflare W
 - 定价页暂时下线，访问 `/pricing` 会跳回首页。支付回跳地址 `/pricing?order=...` 保留，仅展示订单状态。
 - Clerk 会话鉴权、D1 本地用户同步、安全登录返回地址。Clerk 控制台中配置的 OAuth/邮箱登录方式由 Clerk 组件承载。
 - Creem 一次性购买、商品价格校验、幂等订单、HMAC webhook 验签、原子发放额度、退款按比例回收、争议记录。
-- GA4 已接入 `G-23JP94MQ87`，首次页面就绪及 Nuxt 页面切换后上报 pageview；地址中的查询参数和 hash 不参与上报。
+- [AdsManager](ads/README.md) 统一管理 GA4、X Pixel 和可选的服务端 X Conversion API，默认拒绝追踪。访客可在页脚分别控制统计和广告授权。
 - D1 + Drizzle 初始迁移、离线可展示的页面、Worker 本地预览及部署脚本。
 
-当前项目提供首页、登录和支付基础能力；尚未实现 building.pub 的其他业务功能。
+项目支持产品详情、投稿待审回执和官网跳转。
 
 ## AI-Ready Design System
 
@@ -27,7 +27,7 @@ UI 开发先检索 [组件注册表](registry/components.json)，再阅读 [设�
 pnpm install --frozen-lockfile
 ```
 
-项目只使用 `.env.development` 和 `.env.production` 两个本地环境文件。开发配置写入 `.env.development`，正式配置写入 `.env.production`。本地环境配置示例：
+`.env.example` 是公开模板，不会自动加载。项目使用 `.env.development` 和 `.env.production` 两个本地环境文件。开发配置写入 `.env.development`，正式配置写入 `.env.production`。本地环境配置示例：
 
 ```dotenv
 NUXT_CREEM_PAYMENT_ENABLED=false
@@ -80,11 +80,13 @@ pnpm exec wrangler d1 execute DB --local --file /absolute/path/to/your-products.
 
 修改示例套餐后运行 `pnpm db:seed:generate` 更新初始化种子。种子对已有记录不会覆盖；上线后商品价格/权益变更请新建数据库迁移，历史订单保持购买时快照。共享商品编码同时用于服务端购买校验与账单摘要。
 
-## GA4 和 SEO
+## AdsManager 和 SEO
 
-GA4 ID `G-23JP94MQ87` 直接写在 `app/plugins/analytics.client.ts`，不需要 `.env` 或 Worker vars。插件在首次页面就绪和 Nuxt 页面切换完成后发送一次 `page_view`，同一路径的查询参数或 hash 变化不重复计数。页面地址和引荐地址均去掉查询参数及 hash，标题取自更新后的页面；Google Signals 和广告个性化已关闭。
+参见 [配置、迁移和验证指南](ads/README.md)。按 `.env.example` 在构建环境设置 `ADS_ENABLED=true`，分别启用 GA4 和 X、填写公开平台 ID 和 X 事件 ID，重新构建。旧 GA4 固定 ID 已移除。只有 `APP_ENVIRONMENT=production`（构建时未设置该项则读取 `ADS_ENVIRONMENT`）的正式构建在配置的 siteUrl 且获得对应授权后才会发送。开发环境使用 `ADS_DEBUG=true` 查看本地分发。
 
-为避免与手动上报重复，在 GA4「管理 → 数据流 → Web 数据流 → 增强型衡量 → 页面浏览 → 显示高级设置」中关闭“基于浏览器历史事件的页面变化”。上线后可通过 GA4 实时报告检查访问。
+服务端 X CAPI 默认关闭。启用前审核 `drizzle/0004_ads_attribution.sql`，在 Worker Secrets 配置 `NUXT_X_CONVERSION_API_ACCESS_TOKEN`，并按 [权限、授权与联调步骤](ads/README.md) 配置 X_CAPI_ENABLED 和事件白名单。双端复用服务端转化 ID。授权后的 X 点击归因有效期 7 天，支付只在已验证 Webhook 处理成功后上报。
+
+GA4 采用手动页面统计，在 Web 数据流的增强型衡量中关闭基于历史记录的页面变化。X 基础代码记录首次访问，SPA 切页需要 `X_PIXEL_PAGE_VIEW_EVENT_ID`。页脚 Privacy choices 仅在平台启用并有 ID 时显示。上线前补齐隐私政策。
 
 首页使用 `shared/site.ts` 中的 `sitePages.home` 和 `usePageSeo`，canonical 指向 `/`。已发布项目目录通过 `app/config/seo.ts` 与 `usePageMeta` 设置页面信息，canonical 指向 `/directory`。
 
@@ -126,7 +128,7 @@ pnpm exec wrangler login
 pnpm exec wrangler d1 create building-pub-db
 ```
 
-部署前编辑 `wrangler.jsonc`：将 Worker name 从 `nuxt-saas-starter` 改为 `building-pub`，D1 database_name 从 `nuxt-saas-starter-db` 改为 `building-pub-db`，database_id 填入实际创建结果；将 `APP_ENVIRONMENT` 改为 `production`、`APP_URL` 设为 `https://building.pub`。站点名称、描述和 SEO 正式网址在 `app/config/seo.ts` 中维护。按需绑定 building.pub 自定义域名 routes 并配置支付开关。GA ID 当前由插件固定，不通过 Worker vars 配置。
+部署前编辑 `wrangler.jsonc`：将 Worker name 从 `nuxt-saas-starter` 改为 `building-pub`，D1 database_name 从 `nuxt-saas-starter-db` 改为 `building-pub-db`，database_id 填入实际创建结果；将 `APP_ENVIRONMENT` 改为 `production`、`APP_URL` 设为 `https://building.pub`。站点名称、描述和 SEO 正式网址在 `app/config/seo.ts` 中维护。按需绑定 building.pub 自定义域名 routes 并配置支付开关。公开统计配置在构建时读取。
 
 `pnpm deploy` 会同步 `.env.production` 中的 Secrets。若需单独更新某项 Secret，也可使用 Wrangler（不要提交密钥到源码）：
 
@@ -163,7 +165,7 @@ pnpm preview:worker
 
 `db:deploy-local` / `db:seed-local` 只修改本地模拟 D1；无 `local` 的对应命令操作你配置的远端 D1。Worker 预览默认端口 8787，预览时将 `.env.production` 中的 APP_URL 改成实际访问 origin；正式部署前恢复正式地址。
 
-核心文件：`shared/billing-catalog.ts`（商品）、`server/utils/zBilling`（支付核心）、`server/api/webhooks/creem.post.ts`（到账/退款）、`server/database/schema/index.ts`（数据库）、`app/plugins/analytics.client.ts`（GA）、`nuxt.config.ts` / `wrangler.jsonc`（运行配置）。
+核心文件：`shared/billing-catalog.ts`（商品）、`server/utils/zBilling`（支付核心）、`server/api/webhooks/creem.post.ts`（到账/退款）、`server/database/schema/index.ts`（数据库）、`app/plugins/analytics.client.ts`（AdsManager）、`nuxt.config.ts` / `wrangler.jsonc`（运行配置）。
 
 ### 验证记录
 

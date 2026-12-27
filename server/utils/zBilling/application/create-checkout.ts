@@ -298,7 +298,7 @@ export async function initiateCheckout(input: {
   localUser: LocalUser
   priceCode: CheckoutEnabledPriceCode
   idempotencyKey: string
-}): Promise<{ checkoutUrl: string }> {
+}): Promise<{ checkoutUrl: string, createdOrder?: { id: string, at: Date } }> {
   const { event, database, localUser, priceCode, idempotencyKey } = input
 
   const existing = await findOrderByIdempotencyKey(
@@ -452,5 +452,5 @@ export async function initiateCheckout(input: {
   // Only reached once the local order and the validated Creem URL are persisted.
 
 
-  return { checkoutUrl: providerResult.checkoutUrl }
+  return { checkoutUrl: providerResult.checkoutUrl, createdOrder: { id: inserted.id, at: now } }
 }

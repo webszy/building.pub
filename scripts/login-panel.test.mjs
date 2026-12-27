@@ -1,3 +1,4 @@
+import { ads } from '../app/utils/site-ads.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
@@ -7,7 +8,7 @@ import { compileScript, parse } from 'vue/compiler-sfc'
 import { createRenderer, defineComponent, h, nextTick, reactive, ref } from 'vue'
 
 const dataModule = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
-const clerkAuth = dataModule('export function useAuth(){return globalThis.__loginPanelTestAuth}')
+const clerkAuth = dataModule('export function useAuth(){return globalThis.__loginPanelTestAuth} export function useClerk(){return {value:globalThis.__loginPanelTestAuth.clerk}}')
 const clerkComponents = dataModule(`
   import {defineComponent,h} from ${JSON.stringify(import.meta.resolve('vue'))};
   export const SignIn=defineComponent({
@@ -64,8 +65,8 @@ function deferred() {
   const promise = new Promise((yes, no) => { resolve = yes; reject = no })
   return { promise, resolve, reject }
 }
-function mount({ path = '/login', query = {}, destination = '/', signedIn = true, request = async () => ({ to: '/' }) } = {}) {
-  const auth = { isLoaded: ref(true), isSignedIn: ref(signedIn), userId: ref(signedIn ? 'clerk_user_a' : null) }
+function mount({ clerk, path = '/login', query = {}, destination = '/', signedIn = true, request = async () => ({ to: '/' }) } = {}) {
+  const auth = { clerk, sessionId: ref('active'), isLoaded: ref(true), isSignedIn: ref(signedIn), userId: ref(signedIn ? 'clerk_user_a' : null) }
   const route = reactive({ path, query })
   const calls = [], navigations = []
   const modalOpen = ref(true)
@@ -190,4 +191,23 @@ test('unmount cancels a pending sync and prevents a late navigation', async () =
   saved.resolve({ to: '/' })
   await flush()
   assert.deepEqual(state.navigations, [])
+})
+
+test('Clerk conversions wait for successful sync and never classify an unrelated session', async (t) => {
+  const track = t.mock.method(ads, 'track', () => {})
+  for (const [kind, session, expected] of [['signUp', 'active', 'sign_up'], ['signIn', 'active', 'login'], ['signUp', 'old', null]]) {
+    track.mock.resetCalls()
+    const saved = deferred()
+    mount({
+      clerk: { client: { [kind]: { status: 'complete', createdSessionId: session } } },
+      request: () => saved.promise,
+    })
+    assert.equal(track.mock.callCount(), 0)
+    const signup = expected === 'sign_up' ? { conversion_id: 'server-id', conversion_time: new Date().toISOString() } : undefined
+    saved.resolve({ to: '/', signup })
+    await flush()
+    assert.deepEqual(track.mock.calls.map(call => call.arguments), expected ? [[expected, { ...signup, method: 'clerk' }]] : [])
+    activeApp.unmount()
+    activeApp = undefined
+  }
 })

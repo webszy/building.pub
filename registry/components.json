@@ -1037,10 +1037,12 @@
       "name": "SiteFooter",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "全站品牌页脚、导航与协议链接",
+      "purpose": "全站品牌页脚、导航、协议链接及可选的统计与广告授权",
       "keywords": [
         "Site",
         "SiteFooter",
+        "consent",
+        "隐私授权",
         "页脚",
         "Legal",
         "协议链接"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { ads, visibleProduct } from '~/utils/site-ads'
+import { onMounted, computed, onBeforeUnmount, ref, watch } from 'vue'
 import { definePageMeta, setResponseStatus, useFetch, useRequestEvent, useRoute } from '#imports'
 import { usePageMeta } from '~/composables/usePageMeta'
 import { seo } from '~/config/seo'
@@ -59,6 +60,13 @@ const project = computed(() => {
     websiteUrl: null,
   }
 })
+onMounted(() => {
+  watch(() => project.value?.slug, (value) => { visibleProduct.value = value }, { immediate: true })
+})
+onBeforeUnmount(() => {
+  if (visibleProduct.value === project.value?.slug) visibleProduct.value = undefined
+})
+
 const notFound = computed(() => !project.value && (error.value?.statusCode === 404
   || (data.value?.success === false && data.value.code === 'NOT_FOUND')))
 const contentStatus = computed(() => {
@@ -217,6 +225,7 @@ async function shareProject() {
                 <UButton
                   v-if="project.websiteUrl"
                   :to="project.websiteUrl"
+                  @click="ads.track('outbound_click', { item_id: project.slug })"
                   external
                   target="_blank"
                   rel="noopener noreferrer"
@@ -386,7 +395,7 @@ async function shareProject() {
               <div v-if="project.websiteUrl" class="flex items-center justify-between gap-4 py-3">
                 <dt class="shrink-0 text-xs text-catalog-muted-foreground">Official Website</dt>
                 <dd class="min-w-0">
-                  <a :href="project.websiteUrl" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 font-medium text-catalog-primary transition-colors hover:underline">
+                  <a :href="project.websiteUrl" @click="ads.track('outbound_click', { item_id: project.slug })" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 font-medium text-catalog-primary transition-colors hover:underline">
                     <span class="truncate">{{ websiteLabel }}</span>
                     <UIcon name="i-lucide-arrow-up-right" class="size-3.5 shrink-0" aria-hidden="true" />
                   </a>

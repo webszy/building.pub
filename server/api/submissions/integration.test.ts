@@ -78,7 +78,7 @@ test('the generated migration preserves a URL-only row and all Project/Billing d
     db.sqlite.exec(`INSERT INTO billing_products(id,code,name,product_kind,active,created_at,updated_at) VALUES('billing-sentinel','sentinel','Sentinel','credit_pack',1,1794009600,1794009600)`)
     const unchanged = () => db.sqlite.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE tbl_name != 'submissions' ORDER BY type,name").all()
     const before = unchanged()
-    applyTestMigrations(db.sqlite, migrationFiles.slice(3))
+    applyTestMigrations(db.sqlite, migrationFiles.slice(3, 4))
     assert.deepEqual(unchanged(), before)
     assert.equal(db.sqlite.prepare('SELECT name FROM billing_products WHERE id = ?').get('billing-sentinel')?.name, 'Sentinel')
     const legacy = await getSubmission(db.database, 'legacy')

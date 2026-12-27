@@ -1,3 +1,4 @@
+import type { ConversionReceipt } from '../../ads/shared/events'
 import type { BillingOrderStatus } from './billing'
 export type InfrastructureErrorCode = 'SERVICE_UNAVAILABLE' | 'INTERNAL_ERROR'
 export type AuthorizationErrorCode = 'UNAUTHORIZED'
@@ -31,6 +32,7 @@ export type CheckoutErrorCode
     | EnvelopeErrorCode
 
 export interface CheckoutSuccessData {
+  checkout?: ConversionReceipt
   checkoutUrl: string
 }
 
@@ -95,6 +97,7 @@ export type CheckoutResponse
  * Never includes provider payloads, amounts, or cross-user existence hints.
  */
 export interface BillingOrderStatusData {
+  paidAt?: string
   orderId: string
   status: BillingOrderStatus
 }

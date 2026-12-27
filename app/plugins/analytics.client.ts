@@ -1,60 +1,75 @@
-type AnalyticsWindow = Window & { dataLayer?: unknown[], gtag?: (...args: unknown[]) => void }
-
-function analyticsUrl(value: string) {
-  try {
-    const url = new URL(value)
-    return /^https?:$/.test(url.protocol) ? `${url.origin}${url.pathname}` : ''
-  } catch {
-    return ''
-  }
-}
+import { AttributionManager } from '~~/ads/client/attribution'
+import { ads, preferenceKey, preferences, readConsent, visibleProduct, withdrawalFailed } from '~/utils/site-ads'
 
 export default defineNuxtPlugin((nuxtApp) => {
-  const measurementId = 'G-23JP94MQ87'
-  const target = window as AnalyticsWindow
-  target.dataLayer ??= []
-  target.gtag ??= function () {
-    // gtag.js expects an Arguments object for each queued command.
-    // eslint-disable-next-line prefer-rest-params
-    target.dataLayer!.push(arguments)
-  }
-  let previousLocation = analyticsUrl(document.referrer)
-  target.gtag('js', new Date())
-  target.gtag('config', measurementId, {
-    send_page_view: false,
-    page_location: `${window.location.origin}${window.location.pathname}`,
-    page_referrer: previousLocation,
-    allow_google_signals: false,
-    allow_ad_personalization_signals: false,
-  })
-  const script = document.createElement('script')
-  script.async = true
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`
-  document.head.append(script)
-
-  const head = injectHead()
-  let lastPath = ''
-  async function trackPageView() {
-    // Nuxt updates the head after resolving a page; wait for its title.
-    await nextTick()
-    await head?.render()
-    const path = window.location.pathname
-    if (path === lastPath) return
-    lastPath = path
-    // Do not send checkout IDs, auth hashes or other query parameters to analytics.
-    const page = {
-      page_location: `${window.location.origin}${path}`,
-      page_path: path,
-      page_title: document.title,
-      page_referrer: previousLocation,
+  const { ads: config, siteUrl } = useRuntimeConfig().public
+  if (!config.enabled) return
+  preferences.value = readConsent()
+  const production = config.production && !import.meta.dev && !import.meta.test && location.origin === siteUrl
+  const attribution = new AttributionManager()
+  async function revoke(token: string) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const result = await fetch('/api/ads/revoke', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token }), keepalive: true, signal: AbortSignal.timeout(4000),
+        })
+        if (result.ok) { withdrawalFailed.value = false; return }
+        if (result.status < 500 && result.status !== 429) break
+      }
+      catch { /* Temporary connection failure. */ }
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)))
     }
-    target.gtag?.('set', page)
-    target.gtag?.('event', 'page_view', { ...page, send_to: measurementId })
-    previousLocation = page.page_location
+    withdrawalFailed.value = true
   }
-  // Initial hydration and subsequent navigation share the same deduplication.
-  onNuxtReady(trackPageView)
-  nuxtApp.hook('page:finish', () => {
-    if (!nuxtApp.isHydrating) return trackPageView()
+  function updateAttribution() {
+    if (!production) return
+    if (preferences.value.advertising && config.xPixel?.pixelId && (config.capiEnabled || config.xPixel.enabled)) {
+      attribution.capture(location.search, true)
+      return
+    }
+    const token = attribution.clear()
+    if (token) void revoke(token)
+  }
+  updateAttribution()
+  ads.init({
+    ...config,
+    production,
+    consent: preferences.value,
   })
+
+  let ready = false
+  async function reportPage() {
+    if (!ready) return
+    await nextTick()
+    const path = location.pathname
+    // Only public route shapes enter analytics. Never copy search, login,
+    // builder names, order parameters or user-supplied document titles.
+    const product = /^\/product\/([\w-]+)\/?$/.exec(path)?.[1]
+    const safePath = product ? '/product/' + product
+      : path.startsWith('/builder/') ? '/builder'
+        : /^\/(?:admin\/)?[a-z-]*\/?$/.test(path) ? path : '/unknown'
+    ads.pageView({ path: safePath, title: safePath === '/' ? 'Home' : safePath.slice(1) })
+    if (product && visibleProduct.value === product) ads.track('view_product', { item_id: product })
+  }
+
+  watch(preferences, (consent) => {
+    ads.setConsent(consent)
+    updateAttribution()
+    void reportPage()
+  }, { flush: 'sync' })
+  window.addEventListener('storage', (event) => {
+    if (event.key === preferenceKey || event.key === null) preferences.value = readConsent()
+  })
+  watch(visibleProduct, () => { if (visibleProduct.value) void reportPage() })
+  nuxtApp.hook('app:mounted', () => {
+    ready = true
+    void reportPage()
+  })
+  // A reused page component may not create a new Suspense boundary.
+  useRouter().afterEach((to, from, failure) => {
+    if (!failure) updateAttribution()
+    if (!failure && to.path !== from.path) void reportPage()
+  })
+  nuxtApp.hook('page:finish', () => { void reportPage() })
 })

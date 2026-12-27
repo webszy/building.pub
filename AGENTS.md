@@ -17,6 +17,12 @@
 6. 调试页面只能由开发模式模块注册，源码不放在 app/pages/public/server；构建后执行 `pnpm design-system:check-production` 验证生产隔离。
 7. 新增或修改组件后运行 `pnpm registry:check`、`pnpm test:design-system`；仅当本次用户授权时执行完整测试、lint、typecheck 和 build。
 
+## AdsManager
+
+- 先读 [模块说明](ads/README.md)。可迁移的 TypeScript 核心在 `ads/`，客户端和服务端分别从 client、server 导入，只共用 shared。CAPI 绑定在 `server/services/ads.ts`，复用服务端回执、D1 幂等和授权复查，Nuxt 初始化在 `app/plugins/analytics.client.ts`，业务从 `~/utils/site-ads` 使用 ads。不要另插 SDK、GTM 或硬编码 ID。
+- 环境开关及公开字段见 `.env.example`，不要将密钥加入 public。统计与广告分别授权，默认拒绝。仅真实业务成功后上报，不传身份、表单、完整 URL，支付必须以所属订单接口确认 paid 为准。
+- 修改后专项验证使用 `node --experimental-transform-types --import ./scripts/alias-register.mjs --test scripts/ads.test.mjs scripts/ads-capi.test.mjs scripts/login-panel.test.mjs`。本地保持 dry run，不向正式平台模拟转化。
+
 ## 工作流程
 
 - 默认先使用 cdf skill；用户明确不使用 cdf，或任务仅查询、阅读代码且不修改时，使用 karpathy-guidelines skill。

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ads } from '~/utils/site-ads'
 import type { BillingOrderStatusResponse } from '~~/server/types/api'
 const props = defineProps<{ order: string }>()
 const status = ref('Confirming your payment…')
@@ -13,6 +14,9 @@ async function poll() {
     if (stopped) return
     if (!result.success) throw new Error(result.code)
     if (result.data.status !== 'pending') {
+      if (result.data.status === 'paid' && result.data.orderId === order && result.data.paidAt) {
+        ads.track('purchase', { transaction_id: result.data.orderId, conversion_time: result.data.paidAt })
+      }
       status.value = result.data.status === 'paid' ? 'Payment confirmed. Your credits are ready.' : `Order status: ${result.data.status}.`
       return
     }

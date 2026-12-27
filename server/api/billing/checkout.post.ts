@@ -1,3 +1,4 @@
+import { recordConversion } from '../../services/ads'
 import type { CheckoutResponse } from '../../types/api'
 import { runDatabaseOperation } from '../../database/client'
 import {
@@ -38,10 +39,14 @@ export default defineEventHandler(async (event): Promise<CheckoutResponse> => {
       }),
     )
 
+    const created = result.createdOrder
+    const checkout = created && { conversion_id: 'checkout-' + created.id, conversion_time: created.at.toISOString() }
+    if (checkout && created) recordConversion(event, 'begin_checkout', checkout, created.id)
     return {
       success: true,
       data: {
         checkoutUrl: result.checkoutUrl,
+        checkout,
       },
     }
   }

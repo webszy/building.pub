@@ -91,6 +91,8 @@ import { directoryTool } from '~/data/directory'
 
 全站品牌页脚由默认布局渲染一次。底部版权行右侧依次放置 Privacy policy、Terms of service 和 Refund policy。窄屏时链接换行，保持右对齐。
 
+启用 AdsManager 且配置平台 ID 后，客户端在页脚显示 Privacy choices。展开后可分别授权或撤回已配置的 Google Analytics 和 X，默认关闭。浏览器拒绝保存偏好时显示提示。本地可按 [模块指南](../../../ads/README.md) 使用开发环境调试。
+
 
 ```vue
 <SiteFooter />

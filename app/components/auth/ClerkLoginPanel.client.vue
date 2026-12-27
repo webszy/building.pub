@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { useAuth } from '@clerk/nuxt/composables'
+import type { ConversionReceipt } from '~~/ads/shared/events'
+import { ads, completedAuth } from '~/utils/site-ads'
+import { useAuth, useClerk } from '@clerk/nuxt/composables'
 import { SignIn } from '@clerk/nuxt/components'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { isAllowedLoginDestination } from '~~/shared/login-redirect'
@@ -15,7 +17,8 @@ const loginResumeUrl = computed(() => {
   if (typeof raw !== 'string' || raw.length === 0) return '/login'
   return `/login?${new URLSearchParams({ returnTo: raw }).toString()}`
 })
-const { isLoaded, isSignedIn, userId } = useAuth()
+const { isLoaded, isSignedIn, userId, sessionId } = useAuth()
+const clerk = useClerk()
 const { close } = useLoginModal()
 const redirectError = ref('')
 let redirectStarted = false
@@ -48,6 +51,8 @@ const loginAppearance = {
 async function completeLoginRedirect() {
   const owner = userId.value
   if (!isLoaded.value || !isSignedIn.value || !owner || redirectStarted) return
+  const session = sessionId.value
+  const authEvent = completedAuth(session, clerk.value?.client)
   const attempt = ++redirectAttempt
   const controller = new AbortController()
   redirectController = controller
@@ -56,13 +61,17 @@ async function completeLoginRedirect() {
   const raw = onLoginPage.value ? route.query.returnTo : destination.value
   const isCurrent = () => attempt === redirectAttempt && isLoaded.value && isSignedIn.value && userId.value === owner
   try {
-    const result = await $fetch<{ to: string }>('/api/auth/redirect-target', {
+    const result = await $fetch<{ to: string, signup?: ConversionReceipt }>('/api/auth/redirect-target', {
       query: typeof raw === 'string' ? { returnTo: raw } : {},
       signal: controller.signal,
     })
     if (!isCurrent()) return
     if (!isAllowedLoginDestination(result.to)) {
       throw new Error('Invalid login destination')
+    }
+    if (sessionId.value === session) {
+      if (result.signup) ads.track('sign_up', { ...result.signup, method: 'clerk' })
+      else if (authEvent === 'login') ads.track('login', { method: 'clerk' })
     }
     close()
     await navigateTo(result.to)
