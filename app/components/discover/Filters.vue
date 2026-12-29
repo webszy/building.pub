@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { discoverCategories, type DiscoverFilters } from '~/data/discover-feed'
+import { discoverCategories, type DiscoverFilters } from '~~/shared/discover'
 import { projectStages } from '~~/shared/projects'
 
 const props = defineProps<{ filters: DiscoverFilters }>()

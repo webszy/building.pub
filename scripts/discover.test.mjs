@@ -1,0 +1,246 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createTestDatabase } from './test-database.ts'
+import { rankDiscover } from '../server/services/discover-ranking.ts'
+import { automatedTraffic, discover, recordImpressions } from '../server/services/discover.ts'
+import { listPublishedProjects } from '../server/services/projects.ts'
+
+const seed = 'demo14'
+const ids = rows => rows.map(row => row.id)
+const candidates = [...'ABCDEF'].map((id, i) => ({ id, builderId: null, published: 6 - i, impressions: 'AFBEDC'.indexOf(id) }))
+test('overlapping queues advance on selection only', () => {
+  assert.deepEqual(ids(rankDiscover(candidates, seed, 4, 2)), [...'AFBE'])
+  const trace = rankDiscover(candidates.map(row => ({ ...row, builderId: 'studio' })), seed, 6, 2)
+  assert.deepEqual(trace.map(row => [row.id, row.source, row.relaxed]), [
+    ['A', 'A', false], ['F', 'B', false], ['B', 'A', true], ['E', 'B', true], ['C', 'A', true], ['D', 'B', true],
+  ])
+  console.log('demo14', JSON.stringify(trace))
+})
+test('stable cold start, independent unsigned projects and diversity before relaxing', () => {
+  const cold = candidates.map(row => ({ ...row, impressions: 0 }))
+  const first = rankDiscover(cold, seed, 18, 2)
+  assert.deepEqual(first, rankDiscover([...cold].reverse(), seed, 18, 2))
+  assert.notDeepEqual(ids(first), ids(cold))
+  assert.notDeepEqual(first, rankDiscover(cold, 'another', 18, 2))
+  assert.ok(first.every(row => !row.relaxed))
+  const mixed = cold.map((row, i) => ({ ...row, builderId: i < 4 ? 'x' : 'y' }))
+  const picks = rankDiscover(mixed, seed, 4, 2)
+  assert.equal(picks.filter(pick => 'ABCD'.includes(pick.id)).length, 2)
+  assert.ok(picks.every(row => !row.relaxed))
+  const tied = cold.map(row => ({ ...row, published: 1 }))
+  assert.deepEqual(rankDiscover(tied, seed, 6, 2), rankDiscover([...tied].reverse(), seed, 6, 2))
+})
+
+function setup(t, size) {
+  const { sqlite, database, close } = createTestDatabase()
+  t.after(close)
+  const add = sqlite.prepare(`insert into projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at)
+    values(?,?,?,?,?,'Design','Building',?,1,1)`)
+  for (let i = 1; i <= size; i++) {
+    const id = 'p' + i
+    const url = 'https://' + id + '.example/'
+    add.run(id, id, id, url, url, i)
+  }
+  const page = options => discover(database, { seed, ...options })
+  const report = (ids, session = crypto.randomUUID()) => recordImpressions(database, { session, ids, analytics: true }, 'fixture')
+  const count = () => sqlite.prepare('select count(*) n from discover_impressions').get().n
+  return { sqlite, database, page, report, count }
+}
+
+test('empty and small catalogs, public filters and verified unclaimed credits', async (t) => {
+  assert.deepEqual((await setup(t, 0).page()).projects, [])
+  const { page, sqlite, database } = setup(t, 7)
+  sqlite.exec(`update projects set published_at=null where id='p6';
+    update projects set published_at=unixepoch()+9999 where id='p7';
+    update projects set is_open_source=1,updated_at=unixepoch() where id='p1';
+    insert into builders(id,slug,name,published_at,created_at) values ('b','one','One',1,1),('c','two','Two',null,2);
+    insert into project_builders(project_id,builder_id,verified_at) values ('p1','b',1),('p2','c',1),('p3','b',null);
+    insert into submissions(id,url,normalized_url,status,submitted_at,name) values ('edit','https://p1.example/','https://p1.example/','pending',1,'Pending title');`)
+  const all = await page({ home: '1' })
+  assert.equal(all.projects.length, 5)
+  assert.equal(all.hasMore, false)
+  assert.equal(all.projects[0].id, 'p5')
+  assert.equal(all.highlights.builders.length, 1)
+  assert.equal(all.projects.filter(p => p.builder).length, 1)
+  const one = (await page({ category: 'Open Source' })).projects[0]
+  assert.equal(one.builder.slug, 'one')
+  assert.equal(one.name, 'p1')
+  assert.equal(one.claimStatus, 'unclaimed')
+  assert.equal((await page({ stage: 'Launched' })).projects.length, 0)
+  assert.equal((await page({ category: 'Design', exclude: 'p1,p4' })).projects.length, 3)
+  assert.deepEqual(ids((await listPublishedProjects(database, { sort: 'published', page: 1, pageSize: 12 })).projects), ['p5', 'p4', 'p3', 'p2', 'p1'])
+})
+
+test('40 eligible, changing exposure mid-list, withdrawal and hidden IDs', async (t) => {
+  const { page, report, sqlite } = setup(t, 40)
+  const a = await page()
+  await report(ids(a.projects))
+  const b = await page({ exclude: ids(a.projects).join(',') })
+  const exclude = ids([...a.projects, ...b.projects]).join(',')
+  const c = await page({ exclude })
+  const unique = new Set(ids([...a.projects, ...b.projects, ...c.projects]))
+  const sizes = [a, b, c].map(part => part.projects.length)
+  console.log('pages', sizes, 'unique', unique.size)
+  assert.deepEqual(sizes, [18, 18, 4])
+  assert.equal(unique.size, 40)
+  assert.deepEqual([a.hasMore, b.hasMore, c.hasMore], [true, true, false])
+  sqlite.prepare('update projects set published_at=null where id=?').run(c.projects[0].id)
+  const next = await page({ exclude: exclude + ',' + c.projects[1].id })
+  assert.deepEqual(ids(next.projects).sort(), ids(c.projects.slice(2)).sort())
+  assert.equal((await page({ exclude })).projects.length, 3)
+})
+
+test('one impression per session, eligible only, seven-day cutoff and expiry', async (t) => {
+  const { report, count, sqlite, page } = setup(t, 6)
+  sqlite.exec("update projects set published_at=null where id='p6'")
+  const session = crypto.randomUUID()
+  const values = [count()]
+  for (const key of [session, session, crypto.randomUUID()]) {
+    await report(['p1', 'p1', 'p6', 'unknown'], key)
+    values.push(count())
+  }
+  assert.deepEqual(values, [0, 1, 1, 2])
+  console.log('impressions', values)
+  const stored = sqlite.prepare('select session_hash, seen_at, unixepoch() now from discover_impressions').get()
+  assert.equal(stored.session_hash.length, 64)
+  assert.ok(Math.abs(stored.seen_at - stored.now) <= 2)
+  await report(['p2', 'p3', 'p4', 'p5'])
+  sqlite.exec("update discover_impressions set seen_at=unixepoch()-604801 where project_id='p1'")
+  assert.deepEqual(ids((await page({ size: '2' })).projects), ['p5', 'p1'])
+  sqlite.exec("update discover_impressions set seen_at=unixepoch()-2592001 where project_id='p1'")
+  await report(['p5'])
+  assert.equal(count(), 5)
+  sqlite.exec("delete from projects where id='p5'")
+  assert.equal(count(), 3)
+  assert.deepEqual(sqlite.prepare('pragma foreign_key_check').all(), [])
+})
+
+test('bounded inputs, no forged counts, bot filtering and isolated rate limit', async (t) => {
+  const { database, page, report, count } = setup(t, 2)
+  for (const invalid of [{ size: '19' }, { size: '0' }, { category: 'other' }, { stage: 'unknown' }, { tab: 'bot' },
+    { seed: '' }, { exclude: 'x,,a' }, { exclude: Array(201).fill('a').join(',') }]) {
+    await assert.rejects(page(invalid), { code: 'INVALID_QUERY' })
+  }
+  for (const extra of [{ count: 100 }, { seenAt: 1 }, { analytics: false }, { ids: ['..'] }, { ids: Array(19).fill('p1') }, { session: 'user' }]) {
+    await assert.rejects(recordImpressions(database, { ids: ['p1'], session: crypto.randomUUID(), analytics: true, ...extra }, 'fixture'), { code: 'INVALID_BODY' })
+  }
+  assert.equal(count(), 0)
+  assert.ok(['', 'Googlebot', 'HeadlessChrome', 'Playwright', 'curl', 'test'].every(automatedTraffic))
+  const key = crypto.randomUUID()
+  for (let i = 0; i < 60; i++) await report(['p2'], key)
+  await assert.rejects(report(['p1']), { code: 'RATE_LIMITED' })
+  assert.equal(count(), 1)
+})
+test('statistics outage can degrade, public catalog failure cannot', async (t) => {
+  const { page, sqlite } = setup(t, 5)
+  const expected = await page()
+  sqlite.exec('drop table discover_impressions')
+  assert.deepEqual(await page(), expected)
+  sqlite.exec('alter table projects rename to unavailable')
+  await assert.rejects(page())
+})
+
+test('visibility timer requires one uninterrupted foreground second and stops on disposal', async (t) => {
+  const { observeImpression } = await import('../app/utils/discover-visibility.ts')
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+  let observer
+  globalThis.document = doc
+  globalThis.IntersectionObserver = class {
+    constructor(callback, options) {
+      assert.equal(options.threshold, 0.5)
+      this.callback = callback
+      observer = this
+    }
+    observe() {}
+    disconnect() {}
+    ratio(value) { this.callback([{ isIntersecting: value > 0, intersectionRatio: value }], this) }
+  }
+  t.after(() => { delete globalThis.document; delete globalThis.IntersectionObserver })
+  let seen = 0
+  const observe = () => observeImpression({ isConnected: true }, () => seen++)
+  const tick = ms => t.mock.timers.tick(ms)
+  observe()
+  observer.ratio(0.49)
+  tick(1500)
+  observer.ratio(0.99)
+  tick(950)
+  observer.ratio(0.49)
+  tick(1500)
+  observer.ratio(0.5)
+  tick(800)
+  doc.visibilityState = 'hidden'
+  doc.dispatchEvent(new Event('visibilitychange'))
+  tick(2000)
+  doc.visibilityState = 'visible'
+  doc.dispatchEvent(new Event('visibilitychange'))
+  observer.ratio(0.5)
+  tick(999)
+  assert.equal(seen, 0)
+  tick(1)
+  assert.equal(seen, 1)
+  observer.ratio(1)
+  tick(1001)
+  const stop = observe()
+  observer.ratio(1)
+  tick(900)
+  stop()
+  tick(1001)
+  assert.equal(seen, 1)
+})
+
+test('opt-in, batching, reload deduplication, expiry, withdrawal and automation guard', async (t) => {
+  const { watch, effectScope } = await import('vue')
+  const { preferences } = await import('../app/utils/site-ads.ts')
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 })
+  const storage = new Map()
+  const sent = []
+  const scope = effectScope()
+  const original = globalThis.$fetch
+  Object.assign(globalThis, {
+    defineNuxtPlugin: fn => fn, watch,
+    sessionStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
+    $fetch: async (path, { body }) => { assert.equal(path, '/api/discover/impressions'); sent.push(body) },
+  })
+  t.after(() => {
+    scope.stop()
+    globalThis.$fetch = original
+    delete globalThis.defineNuxtPlugin
+    delete globalThis.sessionStorage
+    delete globalThis.watch
+    delete navigator.webdriver
+  })
+  const plugin = (await import('../app/plugins/discover.client.ts')).default
+  const mount = () => scope.run(plugin).provide.discoverSeen
+  const seen = mount()
+  const tick = () => t.mock.timers.tick(301)
+  seen('p1')
+  tick()
+  assert.equal(storage.size, 0)
+  preferences.value = { analytics: true, advertising: false }
+  navigator.webdriver = true
+  seen('p1')
+  tick()
+  assert.equal(sent.length, 0)
+  navigator.webdriver = false
+  seen('p1')
+  seen('p1')
+  seen('p2')
+  assert.equal(sent.length, 0)
+  tick()
+  assert.deepEqual(sent[0].ids, ['p1', 'p2'])
+  const reload = mount()
+  reload('p1')
+  tick()
+  assert.equal(sent.length, 1)
+  t.mock.timers.tick(30 * 60000)
+  reload('p1')
+  tick()
+  assert.equal(sent.length, 2)
+  assert.notEqual(sent[0].session, sent[1].session)
+  reload('p3')
+  preferences.value = { analytics: false, advertising: false }
+  tick()
+  assert.equal(storage.size, 0)
+  assert.equal(sent.length, 2)
+})

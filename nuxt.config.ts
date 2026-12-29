@@ -6,6 +6,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-07-24',
   devtools: { enabled: true },
   modules: ['@nuxt/eslint', '@nuxt/ui', './modules/design-system', ...(clerkConfigured ? ['@clerk/nuxt'] : [])],
+  clerk: { skipServerMiddleware: true },
   build: { transpile: ['@clerk/nuxt'] },
   css: ['~/assets/css/main.css'],
   nitro: { preset: 'cloudflare-module' },

@@ -1,7 +1,7 @@
 import type { EventName } from './types'
 
 export const eventNames = [
-  'page_view', 'view_product', 'outbound_click', 'sign_up', 'login',
+  'page_view', 'project_card_click', 'builder_view', 'view_product', 'outbound_click', 'sign_up', 'login',
   'submit_product', 'begin_checkout', 'purchase',
 ] as const satisfies readonly EventName[]
 

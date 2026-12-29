@@ -78,6 +78,8 @@ export function ga4(config: AdsConfig['ga4']): Provider {
         case 'view_product':
         case 'begin_checkout':
           return send(event.name === 'view_product' ? 'view_item' : event.name, { items: [{ item_id: event.params.item_id }] })
+        case 'project_card_click':
+        case 'builder_view':
         case 'outbound_click':
           return send(event.name, { item_id: event.params.item_id })
         case 'login':

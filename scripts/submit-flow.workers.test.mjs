@@ -38,8 +38,13 @@ test('native workerd, real D1 migrations and API handlers preserve the complete 
             let handler
             if (url.pathname === '/api/metadata/extract') handler = (await import('./server/api/metadata/extract.post.ts')).default
             else if (url.pathname === '/api/submissions') handler = (await import('./server/api/submissions/index.post.ts')).default
+            else if (url.pathname === '/api/builders') handler = (await import('./server/api/builders/index.get.ts')).default
+            else if (url.pathname.startsWith('/api/builders/')) handler = (await import('./server/api/builders/[slug].get.ts')).default
             else if (url.pathname === '/api/projects') handler = (await import('./server/api/projects/index.get.ts')).default
             else if (url.pathname.startsWith('/api/projects/')) handler = (await import('./server/api/projects/[slug].get.ts')).default
+            else if (url.pathname === '/api/admin/attributions') handler = (await import('./server/api/admin/attributions.post.ts')).default
+            else if (url.pathname === '/api/admin/builder-submissions') handler = (await import('./server/api/admin/builder-submissions/index.get.ts')).default
+            else if (url.pathname.startsWith('/api/admin/builder-submissions/')) handler = (await import('./server/api/admin/builder-submissions/[id].post.ts')).default
             else if (url.pathname.endsWith('/approve')) handler = (await import('./server/api/admin/submissions/[id]/approve.post.ts')).default
             else if (url.pathname.endsWith('/reject')) handler = (await import('./server/api/admin/submissions/[id]/reject.post.ts')).default
             else if (url.pathname === '/api/admin/submissions') handler = (await import('./server/api/admin/submissions/index.get.ts')).default
@@ -138,6 +143,19 @@ test('native workerd, real D1 migrations and API handlers preserve the complete 
     assert.deepEqual(missingDetail.body, { success: false, data: null, code: 'NOT_FOUND' })
     assert.deepEqual(await call('/api/projects/hidden-project'), missingDetail)
     assert.deepEqual(await call('/api/projects/Invalid--Slug'), missingDetail)
+    assert.deepEqual(projectDetail.body.data.builders, [])
+    assert.equal((await call('/api/builders')).body.data.total, 0)
+    await database.prepare("INSERT INTO builders(id,slug,name,created_at,published_at) VALUES('studio','studio','Studio',1,1)").run()
+    await database.prepare("INSERT INTO project_builders(project_id,builder_id) VALUES(?,'studio')").bind(published.projects[0].id).run()
+    assert.equal((await call('/api/builders/studio')).status, 404)
+    await database.prepare("UPDATE project_builders SET verified_at=unixepoch() WHERE builder_id='studio'").run()
+    const studio = (await call('/api/builders/studio')).body.data
+    assert.equal(studio.projectCount, 1)
+    assert.equal(studio.projects[0].id, published.projects[0].id)
+    assert.equal(studio.projects[0].claimStatus, 'unclaimed')
+    const attributed = (await call('/api/projects/admin-native-final-name')).body.data
+    assert.equal(attributed.builders[0].slug, 'studio')
+    assert.equal(attributed.claimStatus, 'unclaimed')
     const linked = await database.prepare('SELECT status, project_id, reviewed_by FROM submissions WHERE id = ?').bind(id).first()
     assert.equal(linked.status, 'approved')
     assert.equal(linked.project_id, published.projects[0].id)
@@ -158,6 +176,38 @@ test('native workerd, real D1 migrations and API handlers preserve the complete 
     assert.equal((await call('/api/projects')).body.data.total, 1)
     assert.equal((await database.prepare("SELECT count(*) AS n FROM submissions WHERE status = 'pending'").first()).n, 2)
     assert.equal((await database.prepare("SELECT count(*) AS n FROM submissions WHERE status = 'rejected'").first()).n, 1)
+
+    const joint = await call('/api/submissions', {
+      projectUrl: 'https://joint.example',
+      author: {
+        profile: { name: 'Pair', slug: 'pair', type: 'Team', websiteUrl: 'https://pair.example' },
+        sourceUrl: 'https://source.example', evidence: 'private proof',
+      },
+    })
+    assert.equal(joint.status, 201)
+    const queue = await call('/api/admin/builder-submissions?status=pending', undefined, true)
+    const candidate = queue.body.data.items[0]
+    assert.equal(candidate.projectSubmissionId, joint.body.data.id)
+    const endpoint = `/api/admin/builder-submissions/${candidate.id}`
+    const approvals = await Promise.all(['one', 'two'].map(name => call(endpoint, {
+      action: 'approve', profile: { ...candidate.profile, slug: 'pair-' + name },
+    }, true)))
+    assert.deepEqual(approvals.map(result => result.status).sort(), [200, 409])
+    const builderId = approvals.find(result => result.status === 200).body.data.builderId
+    assert.equal((await database.prepare("SELECT count(*) AS n FROM builders WHERE name='Pair'").first()).n, 1)
+    assert.equal((await call('/api/builders')).body.data.total, 1)
+    const work = await call(`/api/admin/submissions/${joint.body.data.id}/approve`, {
+      ...review.state.form, websiteUrl: 'https://joint.example', slug: 'joint',
+    }, true)
+    assert.equal(work.status, 200)
+    const proof = { action: 'verify', builderId, evidence: 'verified proof' }
+    const collision = await call('/api/admin/attributions', { ...proof, projectId: linked.project_id }, true)
+    assert.equal(collision.status, 409)
+    assert.equal((await database.prepare("SELECT published_at FROM builders WHERE id=?").bind(builderId).first()).published_at, null)
+    const verified = await call('/api/admin/attributions', { ...proof, projectId: work.body.data.projectId }, true)
+    assert.equal(verified.status, 200)
+    assert.equal((await call('/api/projects/joint')).body.data.builders[0].id, builderId)
+    assert.equal((await call('/api/builders')).body.data.total, 2)
   }
   finally { await worker.dispose() }
 })

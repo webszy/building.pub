@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { DiscoverProject } from '~/data/discover-feed'
+import type { DiscoverProject } from '~~/shared/discover'
 
 const props = defineProps<{
   projects: DiscoverProject[]
-  liked: ReadonlySet<string>
+  error: boolean
   loading: boolean
   hasMore: boolean
 }>()
-const emit = defineEmits<{ like: [id: string], hide: [id: string], loadMore: [], reset: [] }>()
+const emit = defineEmits<{ hide: [id: string], loadMore: [], reset: [] }>()
 const sentinel = ref<HTMLElement | null>(null)
 const grid = 'grid grid-cols-1 gap-4 @min-[700px]/feed:grid-cols-2 @min-[700px]/feed:gap-[18px] @min-[1080px]/feed:grid-cols-3 @min-[1080px]/feed:gap-5'
 
@@ -39,9 +39,7 @@ function pinCard(element: Element) {
         v-for="(project, index) in projects"
         :key="project.id"
         :project="project"
-        :liked="liked.has(project.id)"
         :eager="index < 3"
-        @like="emit('like', project.id)"
         @hide="emit('hide', project.id)"
       />
     </TransitionGroup>
@@ -61,7 +59,12 @@ function pinCard(element: Element) {
         </div>
       </div>
     </div>
-    <UEmpty v-else-if="!projects.length" title="No projects found." class="py-12">
+    <UEmpty v-else-if="error" title="Couldn’t load projects." class="py-12">
+      <template #actions>
+        <UButton variant="outline" @click="emit('loadMore')">Try again</UButton>
+      </template>
+    </UEmpty>
+    <UEmpty v-else-if="!projects.length && !hasMore" title="No projects found." class="py-12">
       <template #actions>
         <UButton variant="outline" @click="emit('reset')">Reset filters</UButton>
       </template>

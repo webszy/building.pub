@@ -10,7 +10,7 @@ test('Clerk profile sync preserves identity and never reintroduces business enti
 })
 test('public profile excludes Clerk identity and serializes dates', () => {
   const now = new Date('2026-09-20T00:00:00Z')
-  const user: LocalUser = { id: 'local_test', role: 'user', clerkUserId: 'clerk_test', primaryEmail: 'ada@example.com', emailVerified: true, firstName: 'Ada', lastName: null, displayName: 'Ada', username: null, avatarUrl: null, clerkCreatedAt: now, clerkUpdatedAt: now, createdAt: now, updatedAt: now, lastSeenAt: now, lastLoginAt: null }
+  const user: LocalUser = { id: 'local_test', agentDisabledAt: null, disabledAt: null, role: 'user', clerkUserId: 'clerk_test', primaryEmail: 'ada@example.com', emailVerified: true, firstName: 'Ada', lastName: null, displayName: 'Ada', username: null, avatarUrl: null, clerkCreatedAt: now, clerkUpdatedAt: now, createdAt: now, updatedAt: now, lastSeenAt: now, lastLoginAt: null }
   const dto = toPublicUserDto(user)
   assert.equal(dto.email, 'ada@example.com')
   assert.equal(dto.createdAt, now.toISOString())

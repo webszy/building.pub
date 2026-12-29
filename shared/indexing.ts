@@ -1,4 +1,4 @@
-export const INDEXABLE_PATHS = ['/', '/our-vision', '/builders', '/submit', '/directory'] as const
+export const INDEXABLE_PATHS = ['/', '/our-vision', '/builders', '/submit', '/directory', '/mcp'] as const
 
 const INDEXABLE_PATH_SET: ReadonlySet<string> = new Set(INDEXABLE_PATHS)
 const INDEXABLE_PREFIXES = ['/builder/', '/product/', '/products/'] as const
@@ -34,6 +34,16 @@ export function renderRobotsTxt(siteUrl: string): string {
   return [
     'User-agent: *',
     ...allows,
+    'Allow: /tools/',
+    'Allow: /llms.txt$',
+    'Allow: /sitemap.xml$',
+    'Disallow: /',
+    '',
+    // Search crawlers follow the public allowlist above. Training crawlers
+    // have their own more specific group.
+    'User-agent: GPTBot',
+    'User-agent: ClaudeBot',
+    'User-agent: Google-Extended',
     'Disallow: /',
     '',
     `Sitemap: ${absoluteUrl(siteUrl, '/sitemap.xml')}`,
@@ -41,12 +51,20 @@ export function renderRobotsTxt(siteUrl: string): string {
   ].join('\n')
 }
 
-export function renderSitemapXml(siteUrl: string): string {
-  const urls = INDEXABLE_PATHS.map(path => `  <url><loc>${xmlEscape(absoluteUrl(siteUrl, path))}</loc></url>`)
+export function renderSitemapXml(siteUrl: string, entries: { path: string, changed: Date }[] = [], allowed = true) {
+  const urls = new Map<string, string>()
+  if (allowed) {
+    for (const path of INDEXABLE_PATHS) urls.set(path, '')
+    for (const { path, changed } of entries) {
+      if (!/^\/(product|builder)\/[a-z0-9-]+$/.test(path)) continue
+      const time = changed.getTime()
+      urls.set(path, time > 0 && time <= Date.now() ? '<lastmod>' + changed.toISOString() + '</lastmod>' : '')
+    }
+  }
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...urls,
+    ...Array.from(urls, ([path, modified]) => `  <url><loc>${xmlEscape(absoluteUrl(siteUrl, path))}</loc>${modified}</url>`),
     '</urlset>',
     '',
   ].join('\n')

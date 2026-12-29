@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { SubmissionPublic } from '~~/shared/submissions'
+import type { AdminSubmission } from '~~/shared/submissions'
 import { createAdminReviewSession } from './admin-review-session.ts'
 
-function submission(id: string, url: string): SubmissionPublic {
+function submission(id: string, url: string): AdminSubmission {
   return {
     id,
     url,

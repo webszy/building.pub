@@ -7,6 +7,8 @@ import {
 } from '~~/shared/directory-products'
 import { siteBrand } from '~~/shared/site'
 
+export { categoryShortcuts, faqs } from './home-content'
+
 export interface DirectoryTool {
   slug: string
   name: string
@@ -58,12 +60,6 @@ export function directoryToolsByName(names: string[]) {
 
 export const categoryFilters = ['All', ...directoryCategories.map(category => category.label)] as const
 
-export const categoryShortcuts = [
-  { title: 'Web Apps', slug: 'web-apps', description: 'Independent apps on the open web.', icon: 'i-lucide-layout-grid' },
-  { title: 'Developer Tools', slug: 'developer-tools', description: 'CLIs, APIs, and tools for people who ship.', icon: 'i-lucide-code' },
-  { title: 'AI & Agents', slug: 'ai-agents', description: 'Agents and assistants built by independent makers.', icon: 'i-lucide-sparkles' },
-]
-
 const featuredNames = sortDirectoryProducts(directoryProducts.filter(product => product.featured), 'featured').map(product => product.name)
 const recentNames = sortDirectoryProducts(directoryProducts, 'recently-added').slice(0, 6).map(product => product.name)
 
@@ -106,25 +102,6 @@ export const popularCategories = directoryCategories.map(category => ({
   slug: category.slug,
   label: category.label,
 }))
-
-export const faqs = [
-  {
-    question: 'What is listed here?',
-    answer: 'Independent projects and experiments: web apps, mobile apps, developer tools, agents, games, and open-source work. building.pub is a place to discover what people are building, not a ranking of AI tools.',
-  },
-  {
-    question: 'How are projects ordered?',
-    answer: 'The directory defaults to recently added. Featured marks projects we are highlighting; it is not a popularity score, rating, or paid ranking.',
-  },
-  {
-    question: 'Can I submit a project?',
-    answer: 'Not yet. This early version is curated. Public submissions, accounts, and voting are not available.',
-  },
-  {
-    question: 'What is building.pub?',
-    answer: 'A discovery platform for people who build. Discovery is the entry point, projects are the medium, and builders are the protagonists.',
-  },
-]
 
 export function searchDirectory(query: string) {
   const needle = query.trim().toLowerCase()

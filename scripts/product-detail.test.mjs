@@ -13,6 +13,8 @@ const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).t
 const nuxt = moduleUrl(`
   const scope = () => globalThis.__productDetailTest;
   export const definePageMeta = () => {};
+  export const useSiteChrome = () => scope().chrome;
+  export const useState = () => ({ value: true });
   export const useRoute = () => scope().route;
   export const useRequestEvent = () => scope().event;
   export const setResponseStatus = (event, code) => { event.node.res.statusCode = code };
@@ -42,11 +44,14 @@ async function load(file, ssr, dev = true) {
     .replace(/from ["']~\/composables\/usePageMeta["']/g, `from ${JSON.stringify(metaModule)}`)
     .replaceAll('import.meta.server', String(ssr))
     .replaceAll('import.meta.dev', String(dev))
-  return (await import(moduleUrl(imports(source)))).default
+  return (await import(moduleUrl('const usePublicGraph = () => {};\n' + imports(source)))).default
 }
 const Page = await load('pages/product/[slug]', false)
 const PageSSR = await load('pages/product/[slug]', true)
 const PageProduction = await load('pages/product/[slug]', true, false)
+const BuilderSSR = await load('pages/builder/[slug]', true)
+const BuildersSSR = await load('pages/builders/index', true)
+const SearchDialog = await load('components/site/SearchDialog', false)
 const State = await load('components/ui/AsyncState', false)
 
 const project = {
@@ -54,6 +59,7 @@ const project = {
   tagline: 'Real project tagline', description: 'First real paragraph.\n\n<script>untrusted()</script>',
   logoUrl: 'https://webify.tools/logo.png', previewImageUrl: 'https://webify.tools/preview.png',
   category: 'Developer Tools', kind: 'Web App', stage: 'Launched', isOpenSource: true,
+  updatedAt: '2026-11-09T00:00:00.000Z',
   publishedAt: '2026-11-08T00:00:00.000Z',
   claimStatus: 'unclaimed',
   builders: [{ id: 'builder-id', slug: 'real-builder', name: 'Real Builder', avatarUrl: null }],
@@ -94,7 +100,7 @@ async function render({ component = PageSSR, ...options } = {}) {
 
 const node = (type, text = '') => ({ type, text, children: [], props: {}, parent: null })
 const renderer = createRenderer({
-  createElement: type => node(type), createText: text => node('#text', text), createComment: text => node('#comment', text),
+  createElement: type => type === 'input' ? { ...node(type), addEventListener() {}, focus() {} } : node(type), createText: text => node('#text', text), createComment: text => node('#comment', text),
   setText: (target, text) => { target.text = text },
   setElementText: (target, text) => { target.text = text; target.children = [] },
   patchProp: (target, key, _old, value) => { target.props[key] = value },
@@ -140,15 +146,12 @@ const textOf = root => root.type === '#comment' ? '' : root.text + root.children
 const value = input => typeof input === 'function' ? input() : input
 const shareButton = root => find(root, item => item.props['aria-label'] === 'Share project')
 
-test('curated entries use the product page without fabricated publication or ownership data', async () => {
+test('a sample slug cannot bypass a missing project or API failure', async () => {
   for (const statusCode of [404, 500]) {
     const { html, context } = await render({ slug: 'harbor-desk', item: null, status: 'error', error: { statusCode } })
-    assert.equal(context.event.node.res.statusCode, 200)
-    assert.equal(context.head().link[0].href, 'https://building.pub/product/harbor-desk')
-    assert.match(html, /Harbor Desk/)
-    assert.match(html, /Web Apps/)
-    assert.match(html, /A quiet writing desk/)
-    assert.doesNotMatch(html, /Visit Website|Official Website|Claim This Project|Unclaimed Project|Meet the Builder|No preview image|Project not found/)
+    assert.equal(context.event.node.res.statusCode, statusCode)
+    assert.equal(value(context.meta.robots), 'noindex, nofollow')
+    assert.doesNotMatch(html, /Harbor Desk|A quiet writing desk|Visit Website|Meet the Builder/)
   }
 })
 
@@ -160,21 +163,21 @@ test('a published project wins over a curated entry with the same slug', async (
 })
 
 test('SSR renders real product content and metadata, escaped paragraphs and working destinations', async () => {
-  const { context, html } = await render()
-  for (const label of ['About This Project', 'Unclaimed Project', 'No verified Builder yet', 'Claim This Project', 'Coming soon', 'Project Details', 'Open Source', 'Not specified', 'Not listed', '8 Nov 2026']) assert.ok(html.includes(label), label)
+  const { context, html } = await render({ item: { ...project, builders: [] } })
+  for (const label of ['About This Project', 'Unclaimed Project', 'No public Builder yet', 'Claim This Project', 'Project Details', 'Open Source', 'Not specified', 'Not listed', '8 Nov 2026']) assert.ok(html.includes(label), label)
   assert.match(html, /Webify &amp; &lt;Tools&gt;/)
   assert.match(html, /&lt;script&gt;untrusted\(\)&lt;\/script&gt;/)
   assert.match(html, /href="https:\/\/webify.tools\/app"[^>]*target="_blank"|target="_blank"[^>]*href="https:\/\/webify.tools\/app"/)
   assert.match(html, /rel="noopener noreferrer"/)
   assert.match(html, /href="\/directory"/)
   assert.doesNotMatch(html, /<script>|HyperGrep|Elena Rostova|\bClaimed\b|MIT License|SIMD|Real Builder|real-builder|Meet the Builder|Browse Builders|Not listed yet|href="\/builders/)
-  assert.equal(value(context.meta.title), `${project.name} · building.pub`)
-  assert.equal(value(context.meta.description), project.tagline)
+  assert.equal(value(context.meta.title), 'Webify & — Real project tagline · building.pub')
+  assert.equal(value(context.meta.description), 'First real paragraph.')
   assert.equal(value(context.meta.ogImage), project.previewImageUrl)
   assert.equal(value(context.meta.twitterCard), 'summary_large_image')
   assert.equal(value(context.meta.robots), 'noindex')
   context.route.query = {}
-  assert.equal(value(context.meta.robots), undefined)
+  assert.equal(value(context.meta.robots), 'index, follow')
   assert.equal(context.head().link[0].href, 'https://building.pub/product/webify-tools')
 })
 
@@ -192,36 +195,29 @@ test('missing data stays explicit and unknown or unavailable products retain saf
   }
 })
 
-test('unclaimed and legacy responses conceal associated builders and expose only a disabled claim placeholder', async () => {
-  for (const item of [
-    project,
-    { ...project, builders: [] },
-    { ...project, claimStatus: undefined },
-    { ...project, stage: 'Building' },
-    { ...project, stage: 'Experiment' },
-  ]) {
-    const { html } = await render({ item })
+test('verified attribution is visible without ownership, regardless of stage', async () => {
+  for (const stage of ['Building', 'Launched', 'Experiment']) {
+    const { html } = await render({ item: { ...project, stage } })
     assert.match(html, /Unclaimed Project/)
-    assert.match(html, /No verified Builder yet/)
-    assert.match(html, /Are you the creator of this project\? Claim it to connect your Builder profile\./)
-    assert.match(html, /<button\b[^>]*disabled[^>]*>[\s\S]*?Claim This Project[\s\S]*?<\/button>/)
-    assert.match(html, /Coming soon/)
-    assert.doesNotMatch(html, /Real Builder|real-builder|Meet the Builder|\bClaimed\b|Browse Builders|Not listed yet|View Builder Profile|href="\/(?:claim|login)/)
+    assert.match(html, /href="\/manage\/project\/webify-tools"/)
+    assert.match(html, /Meet the Builder/)
+    assert.match(html, /href="\/builder\/real-builder"/)
+    assert.doesNotMatch(html, /No public Builder|\bClaimed\b/)
   }
-  const { root } = await mount()
-  const claimButton = find(root, item => item.type === 'button' && textOf(item).includes('Claim This Project'))
+})
+
+test('a project without attribution links directly to its own claim form', async () => {
+  const { root } = await mount({ item: { ...project, builders: [] } })
+  const claimButton = find(root, item => item.type === 'a' && textOf(item).includes('Claim This Project'))
   assert.ok(claimButton)
-  assert.equal(claimButton.props.disabled, true)
-  assert.equal(claimButton.props.type, 'button')
-  assert.equal(claimButton.props.href, undefined)
-  assert.equal(claimButton.props.onClick, undefined)
-  assert.equal(claimButton.props['aria-describedby'], 'project-claim-coming-soon')
+  assert.equal(claimButton.props.href, '/manage/project/webify-tools')
+  assert.doesNotMatch(textOf(root), /Coming soon/)
 })
 
 test('explicit claimed state renders only valid linked builder data and each profile destination', async () => {
   const item = { ...project, claimStatus: 'claimed', builders: [{ ...project.builders[0], avatarUrl: 'https://example.com/actual-avatar.png' }] }
   const { html } = await render({ item })
-  for (const label of ['Meet the Builder', 'Claimed', 'Real Builder', '@real-builder', 'View Builder Profile']) assert.ok(html.includes(label), label)
+  for (const label of ['Meet the Builder', 'Claimed Project', 'Real Builder', '@real-builder', 'View Builder Profile']) assert.ok(html.includes(label), label)
   assert.match(html, /src="https:\/\/example.com\/actual-avatar.png"/)
   assert.match(html, /href="\/builder\/real-builder"/)
   assert.doesNotMatch(html, /Unclaimed|Browse Builders|Not listed yet|Claim This Project|Elena Rostova|Systems Engineer|VectorFlow|https:\/\/(?:github\.com|x\.com)|Active builder/)
@@ -231,15 +227,17 @@ test('explicit claimed state renders only valid linked builder data and each pro
   assert.equal(multiple.html.match(/View Builder Profile/g)?.length, 2)
 })
 
-test('claimed data inconsistencies hide invalid identities and emit development-only diagnostics', async (t) => {
+test('ownership does not require attribution and invalid identities stay hidden', async (t) => {
   const warnings = []
   t.mock.method(console, 'warn', (...args) => warnings.push(args))
   for (const builders of [[], [{ ...project.builders[0], name: ' ' }], [{ ...project.builders[0], slug: '../unsafe' }], [{ ...project.builders[0], id: '' }]]) {
     const { html } = await render({ item: { ...project, claimStatus: 'claimed', builders } })
-    assert.match(html, /Builder information unavailable/)
-    assert.doesNotMatch(html, /Meet the Builder|\bClaimed\b|Unclaimed|Real Builder|View Builder Profile/)
+    assert.match(html, /Claimed Project/)
+    assert.match(html, /Manage or dispute this project/)
+    assert.match(html, /No public Builder yet/)
+    assert.doesNotMatch(html, /Meet the Builder|Unclaimed|Real Builder|View Builder Profile/)
   }
-  assert.equal(warnings.length, 4)
+  assert.equal(warnings.length, 3)
   for (const [, detail] of warnings) {
     assert.equal(detail.projectId, project.id)
     assert.equal(detail.projectSlug, project.slug)
@@ -249,9 +247,9 @@ test('claimed data inconsistencies hide invalid identities and emit development-
   assert.match(partiallyValid.html, /Meet the Builder/)
   assert.match(partiallyValid.html, /Real Builder/)
   assert.doesNotMatch(partiallyValid.html, /Invalid Builder|\.\.\/bad/)
-  assert.equal(warnings.length, 5)
-  await render({ component: PageProduction, item: { ...project, claimStatus: 'claimed', builders: [] } })
-  assert.equal(warnings.length, 5)
+  assert.equal(warnings.length, 4)
+  await render({ component: PageProduction, item: { ...project, claimStatus: 'claimed', builders: [{ ...project.builders[0], id: '' }] } })
+  assert.equal(warnings.length, 4)
 })
 
 test('retry restores content and metadata; loading and a changed slug hide stale content; failed preview falls back', async () => {
@@ -261,7 +259,7 @@ test('retry restores content and metadata; loading and a changed slug hide stale
   await flush()
   assert.equal(context.retries, 1)
   assert.match(textOf(root), /Real project tagline/)
-  assert.equal(value(context.meta.title), `${project.name} · building.pub`)
+  assert.equal(value(context.meta.title), 'Webify & — Real project tagline · building.pub')
   find(root, item => item.type === 'img' && item.props.alt === `${project.name} preview`).props.onError()
   await flush()
   assert.match(textOf(root), /No preview image available/)
@@ -276,9 +274,9 @@ test('retry restores content and metadata; loading and a changed slug hide stale
   await flush()
   assert.match(textOf(root), /Another Product/)
   assert.doesNotMatch(textOf(root), /Real project tagline/)
-  assert.equal(value(context.meta.title), 'Another Product · building.pub')
+  assert.equal(value(context.meta.title), 'Another Product — Another tagline · building.pub')
   assert.equal(context.head().link[0].href, 'https://building.pub/product/another-product')
-  assert.equal(value(context.meta.ogImage), undefined)
+  assert.equal(value(context.meta.ogImage), 'https://building.pub/media/og-default.png')
 })
 
 test('clipboard sharing copies the canonical product URL and reports success', async () => {
@@ -310,4 +308,79 @@ test('native sharing uses product data, ignores cancellation and displays a safe
   await flush()
   assert.match(textOf(root), /Couldn’t share this project\. Please try again\./)
   assert.doesNotMatch(textOf(root), /private browser details/)
+})
+
+test('builder pages render only API profiles, project links, counts and canonical paths', async () => {
+  const item = {
+    ...project.builders[0], type: 'Team', headline: 'Public headline', updatedAt: project.updatedAt, publishedAt: project.publishedAt,
+    websiteUrl: 'https://team.example/', githubUrl: null, xUrl: null, linkedinUrl: null,
+    projectCount: 2, projects: [project, { ...project, slug: 'second', name: 'Second', previewImageUrl: null }],
+  }
+  const { html, context } = await render({ component: BuilderSSR, item })
+  assert.equal(context.endpoint.value, '/api/builders/real-builder')
+  assert.equal(context.head().link[0].href, 'https://building.pub/builder/real-builder')
+  assert.match(html, /href="\/manage\/builder\/real-builder"/)
+  assert.match(html, /Claim This Builder/)
+  const claimed = await render({ component: BuilderSSR, item: { ...item, claimStatus: 'claimed' } })
+  assert.match(claimed.html, /Manage or dispute this profile/)
+  assert.doesNotMatch(claimed.html, /Claim This Builder/)
+  assert.match(html, /2 Projects/)
+  assert.match(html, /href="\/product\/webify-tools"/)
+  assert.match(html, /href="\/product\/second"/)
+  assert.match(html, /href="https:\/\/team.example\/"/)
+  assert.doesNotMatch(html, /Active craft builder|Elena Rostova|HyperGrep/)
+  const directory = await render({ component: BuildersSSR, item: { builders: [item], total: 1, projectCount: 2 } })
+  assert.match(directory.html, /href="\/builder\/real-builder#projects"/)
+  assert.match(directory.html, /2 projects/)
+  assert.match(directory.html.replace(/<[^>]*>/g, ''), /Showing 1 of 1 builder\b/)
+  assert.doesNotMatch(directory.html, /618|1,842|Active today/)
+})
+
+test('empty directory, loading and failed builder requests do not restore examples', async () => {
+  const empty = await render({ component: BuildersSSR, item: { builders: [], total: 0, projectCount: 0 } })
+  assert.match(empty.html, /No public builders yet/)
+  for (const statusCode of [404, 503, 500]) {
+    const { html, context } = await render({ component: BuilderSSR, slug: 'elena-rostova', item: null, status: 'error', error: { statusCode } })
+    assert.equal(context.event.node.res.statusCode, statusCode)
+    assert.equal(value(context.meta.robots), 'noindex, nofollow')
+    assert.match(html, statusCode === 404 ? /Builder not found/ : /Couldn’t load this builder/)
+    assert.doesNotMatch(html, /Elena Rostova|HyperGrep/)
+  }
+  const pending = await render({ component: BuilderSSR, item: null, status: 'pending' })
+  assert.match(pending.html, /Loading builder/)
+})
+
+test('site search discards stale responses and never falls back to sample products', async (t) => {
+  const context = scope()
+  context.chrome = { searchOpen: ref(true), searchQuery: ref('old'), closeSearch() {} }
+  const requests = []
+  t.mock.method(globalThis, '$fetch', (url, options) => new Promise((resolve, reject) => {
+    requests.push({ url, options, resolve, reject })
+  }))
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const root = node('root')
+  activeApp = primitives(renderer.createApp(SearchDialog))
+  activeApp.mount(root)
+  t.mock.timers.tick(200)
+  const input = find(root, element => element.type === 'input')
+  input.value = 'webify'
+  context.chrome.searchQuery.value = input.value
+  await flush()
+  t.mock.timers.tick(200)
+  assert.equal(requests[0].options.signal.aborted, true)
+  assert.equal(requests[1].url, '/api/projects')
+  assert.equal(requests[1].options.query.q, 'webify')
+  requests[1].resolve({ success: true, data: { projects: [project] } })
+  await flush()
+  requests[0].resolve({ success: true, data: { projects: [] } })
+  await flush()
+  assert.match(textOf(root), /Webify/)
+  input.value = 'harbor-desk'
+  context.chrome.searchQuery.value = input.value
+  await flush()
+  t.mock.timers.tick(200)
+  requests[2].reject(new Error('private'))
+  await flush()
+  assert.match(textOf(root), /Couldn’t load projects/)
+  assert.doesNotMatch(textOf(root), /Webify|Harbor Desk|private/)
 })

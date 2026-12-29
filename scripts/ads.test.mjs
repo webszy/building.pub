@@ -83,7 +83,10 @@ test('real provider adapters with isolated SDK boundaries, async consent, SPA, m
   assert.ok(scripts.every(script => script.async))
   assert.match(scripts[1].src, /uwt\.js$/)
   const pixel = []
-  window.twq.exe = (...args) => pixel.push(args)
+  window.twq.exe = function (...args) {
+    assert.equal(this, window.twq)
+    pixel.push(args)
+  }
   ads.track('sign_up', { method: 'google', email: 'ignore' })
   ads.track('login', { method: 'clerk' })
   assert.equal(window.dataLayer.length, 0)
@@ -101,12 +104,14 @@ test('real provider adapters with isolated SDK boundaries, async consent, SPA, m
   const purchase = { transaction_id: 'order', value: 9.99, currency: 'USD' }
   ads.track('purchase', purchase)
   ads.track('purchase', purchase)
+  ads.track('project_card_click', { item_id: 'project-1' })
+  ads.track('builder_view', { item_id: 'builder-1' })
   assert.equal(storage.size, 2)
   const commands = window.dataLayer.map(args => [...args])
   assert.equal(commands.filter(([cmd]) => cmd === 'config').length, 1)
   assert.equal(commands.find(([cmd]) => cmd === 'config')[2].send_page_view, false)
   const events = commands.filter(([cmd]) => cmd === 'event')
-  assert.deepEqual(events.map(([, name]) => name), ['page_view', 'sign_up', 'login', 'page_view', 'view_item', 'submit_product', 'outbound_click', 'begin_checkout', 'purchase'])
+  assert.deepEqual(events.map(([, name]) => name), ['page_view', 'sign_up', 'login', 'page_view', 'view_item', 'submit_product', 'outbound_click', 'begin_checkout', 'purchase', 'project_card_click', 'builder_view'])
   assert.equal(events[0][2].page_location, 'https://example.org/directory')
   assert.equal(events[3][2].page_referrer, events[0][2].page_location)
   assert.deepEqual(events[4][2].items, [{ item_id: 'demo' }])

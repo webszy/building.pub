@@ -3,10 +3,14 @@ import { ads, preferenceKey, preferences, readConsent, visibleProduct, withdrawa
 
 export default defineNuxtPlugin((nuxtApp) => {
   const { ads: config, siteUrl } = useRuntimeConfig().public
-  if (!config.enabled) return
   preferences.value = readConsent()
+  window.addEventListener('storage', (event) => {
+    if (event.key === preferenceKey || event.key === null) preferences.value = readConsent()
+  })
+  if (!config.enabled || globalThis.navigator?.webdriver) return
   const production = config.production && !import.meta.dev && !import.meta.test && location.origin === siteUrl
   const attribution = new AttributionManager()
+  const isSubmissionResult = () => /^\/submission-result(\/|$)/i.test(location.pathname)
   async function revoke(token: string) {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
@@ -25,7 +29,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   function updateAttribution() {
     if (!production) return
     if (preferences.value.advertising && config.xPixel?.pixelId && (config.capiEnabled || config.xPixel.enabled)) {
-      attribution.capture(location.search, true)
+      if (!isSubmissionResult()) attribution.capture(location.search, true)
       return
     }
     const token = attribution.clear()
@@ -43,9 +47,11 @@ export default defineNuxtPlugin((nuxtApp) => {
     if (!ready) return
     await nextTick()
     const path = location.pathname
+    if (document.visibilityState === 'hidden' || isSubmissionResult() || /^\/(admin|submissions|manage)(\/|$)/.test(path)) return
     // Only public route shapes enter analytics. Never copy search, login,
     // builder names, order parameters or user-supplied document titles.
     const product = /^\/product\/([\w-]+)\/?$/.exec(path)?.[1]
+    if (product && visibleProduct.value !== product) return
     const safePath = product ? '/product/' + product
       : path.startsWith('/builder/') ? '/builder'
         : /^\/(?:admin\/)?[a-z-]*\/?$/.test(path) ? path : '/unknown'
@@ -58,9 +64,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     updateAttribution()
     void reportPage()
   }, { flush: 'sync' })
-  window.addEventListener('storage', (event) => {
-    if (event.key === preferenceKey || event.key === null) preferences.value = readConsent()
-  })
+  document.addEventListener?.('visibilitychange', () => { void reportPage() })
   watch(visibleProduct, () => { if (visibleProduct.value) void reportPage() })
   nuxtApp.hook('app:mounted', () => {
     ready = true

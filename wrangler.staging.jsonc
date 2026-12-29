@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "building-pub-staging",
+  "account_id": "d44223ee73c4210abdaf28c3a7dcffe6",
+  "main": "scripts/staging/worker.mjs",
+  "compatibility_date": "2026-07-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [],
+  "observability": { "enabled": false },
+  "assets": { "binding": "ASSETS", "directory": ".output/public", "run_worker_first": true },
+  "vars": {
+    "APP_ENVIRONMENT": "staging",
+    "APP_URL": "https://building-pub-staging.cycceme.workers.dev",
+    "NUXT_PUBLIC_SITE_URL": "https://building-pub-staging.cycceme.workers.dev",
+    "NUXT_PUBLIC_CLERK_SIGN_IN_URL": "/login",
+    "NUXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL": "/",
+    "NUXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL": "/",
+    "NUXT_CREEM_PAYMENT_ENABLED": "false",
+    "NUXT_PUBLIC_CREEM_PAYMENT_ENABLED": "false",
+    "ADS_ENABLED": "false",
+    "NUXT_PUBLIC_ADS_ENABLED": "false"
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "building-pub-staging-db",
+    "database_id": "05254927-2ef5-405c-bdb4-615f8ac5ba07",
+    "migrations_dir": "drizzle"
+  }],
+  "queues": {
+    "producers": [{ "binding": "INTAKE_QUEUE", "queue": "building-pub-staging-submissions" }],
+    "consumers": [{ "queue": "building-pub-staging-submissions", "max_batch_size": 1, "max_batch_timeout": 1, "max_concurrency": 1, "max_retries": 5 }]
+  },
+  "ratelimits": [{ "name": "METADATA_RATE_LIMITER", "namespace_id": "1847293631", "simple": { "limit": 30, "period": 60 } }]
+}

@@ -11,6 +11,6 @@ export async function requireAdmin(event: ServerEvent): Promise<LocalUser> {
 
   const existing = await findLocalUserByClerkId(event, clerkUserId)
   const user = existing ?? await ensureLocalUser(event)
-  if (user.role !== 'admin') throw new DirectoryError('FORBIDDEN')
+  if (user.disabledAt != null || user.role !== 'admin') throw new DirectoryError('FORBIDDEN')
   return user
 }

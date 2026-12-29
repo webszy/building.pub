@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { NuxtLink } from '#components'
-import type { DiscoverProject } from '~/data/discover-feed'
+import type { DiscoverProject } from '~~/shared/discover'
 import { isProjectSlug } from '~~/shared/submissions'
 
-const props = defineProps<{ project: DiscoverProject, liked: boolean, eager?: boolean }>()
-defineEmits<{ like: [], hide: [] }>()
+const props = defineProps<{ project: DiscoverProject, eager?: boolean, preview?: boolean }>()
+defineEmits<{ hide: [] }>()
 
-const toast = useToast()
+const card = ref<HTMLElement | null>(null)
+if (!props.preview) useDiscoverImpressions(card, props.project.id)
 const cover = ref<HTMLImageElement | null>(null)
 const missingCover = ref(false)
 const mounted = ref(false)
 const dots = { Launched: 'bg-green-500', Building: 'bg-blue-500', Experiment: 'bg-violet-500' }
 const builder = computed(() => {
-  const { builder, claimStatus } = props.project
-  if (claimStatus !== 'claimed' || !builder?.id.trim() || !builder.name.trim()
+  const { builder } = props.project
+  if (!builder?.id.trim() || !builder.name.trim()
     || builder.name.length > 80 || !isProjectSlug(builder.slug)) return null
   return builder
 })
@@ -25,23 +26,19 @@ onMounted(() => {
   // A broken eager image may have fired its error before hydration.
   if (cover.value?.complete && !cover.value.naturalWidth) missingCover.value = true
 })
-
-function showDemo(kind: 'Project' | 'Builder') {
-  toast.add({ title: `${kind} preview only.`, description: 'This demo has no detail page yet.', color: 'neutral' })
-}
 </script>
 
 <template>
   <article
+    ref="card"
     class="project-card @container/card grid aspect-[5/4] w-full min-w-0 overflow-hidden rounded-[18px] border border-catalog-border bg-catalog-card text-catalog-card-foreground shadow-xs transition-[border-color,box-shadow] hover:border-catalog-foreground/20 hover:shadow-sm"
   >
     <component
-      :is="project.detailPath ? NuxtLink : 'button'"
+      :is="project.detailPath ? NuxtLink : 'span'"
       :to="project.detailPath"
+      :data-discover-card="preview ? undefined : project.id"
       :prefetch="project.detailPath ? false : undefined"
-      :type="project.detailPath ? undefined : 'button'"
       class="project-link grid min-h-0 min-w-0 text-left focus-visible:-outline-offset-2!"
-      @click="!project.detailPath && showDemo('Project')"
     >
       <span class="relative grid min-h-0 place-items-center overflow-hidden bg-catalog-secondary">
         <img
@@ -77,14 +74,12 @@ function showDemo(kind: 'Project' | 'Builder') {
     </component>
     <div class="feedback flex min-w-0 items-center gap-2 border-t border-catalog-border">
       <component
-        :is="builder?.profilePath ? NuxtLink : builder ? 'button' : 'span'"
+        :is="builder?.profilePath ? NuxtLink : 'span'"
         :to="builder?.profilePath"
         :prefetch="builder?.profilePath ? false : undefined"
-        :type="builder && !builder.profilePath ? 'button' : undefined"
         class="flex min-w-0 items-center gap-2 text-left font-semibold tracking-tight"
         :class="{ 'hover:text-catalog-primary': builder }"
         :title="builderLabel"
-        @click="builder && !builder.profilePath && showDemo('Builder')"
       >
         <HomeBuilderAvatar
           v-if="builder"
@@ -92,20 +87,9 @@ function showDemo(kind: 'Project' | 'Builder') {
           class="size-[clamp(28px,9.5cqi,40px)]"
         />
         <UAvatar v-else icon="i-lucide-user-round" class="size-[clamp(28px,9.5cqi,40px)] bg-catalog-secondary text-catalog-muted-foreground" aria-hidden="true" />
-        <span class="truncate">{{ builderLabel }}</span>
+        <span class="truncate">{{ preview ? 'Credit subject to review' : builderLabel }}</span>
       </component>
-      <div class="actions ml-auto flex shrink-0 items-center whitespace-nowrap">
-        <button
-          type="button"
-          :aria-label="liked ? 'Liked' : 'Like'"
-          :title="liked ? 'Unlike' : 'Like'"
-          :aria-pressed="liked"
-          :class="liked ? 'liked text-red-500' : 'hover:text-red-500'"
-          @click.stop="$emit('like')"
-        >
-          <UIcon name="i-lucide-heart" class="heart size-4 shrink-0" aria-hidden="true" />
-          <span>{{ liked ? 'Liked' : 'Like' }}</span>
-        </button>
+      <div v-if="!preview" class="actions ml-auto flex shrink-0 items-center whitespace-nowrap">
         <button type="button" title="Not interested" aria-label="Not interested" class="hover:text-catalog-foreground" @click.stop="$emit('hide')">
           <UIcon name="i-lucide-eye-off" class="size-4 shrink-0" aria-hidden="true" />
           <span>Not interested</span>
@@ -143,16 +127,6 @@ function showDemo(kind: 'Project' | 'Builder') {
   gap: 0.35em;
   min-height: 36px;
   border-radius: var(--radius);
-}
-
-.liked .heart, .liked .heart :deep(path) { fill: currentColor; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .liked .heart { animation: like 200ms ease-out; }
-}
-
-@keyframes like {
-  50% { transform: scale(1.2); }
 }
 
 @container card (width < 380px) {

@@ -11,6 +11,7 @@ export default defineEventHandler(async (event) => {
   try {
     const existing = await findLocalUserByClerkId(event, clerkUserId)
     const user = existing ?? await ensureLocalUser(event)
+    if (user.disabledAt != null) return { signedIn: false, admin: false }
     return { signedIn: true, admin: user.role === 'admin' }
   }
   catch (error) {

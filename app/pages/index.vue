@@ -1,19 +1,9 @@
 <script setup lang="ts">
-import { absoluteSiteUrl, siteBrand, sitePages } from '~~/shared/site'
+import { sitePages } from '~~/shared/site'
+import { homeGraph } from '~~/shared/geo'
 
-usePageSeo({
-  title: sitePages.home.title,
-  description: sitePages.home.description,
-  path: sitePages.home.path,
-  jsonLd: {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    name: siteBrand.name,
-    description: sitePages.home.description,
-    url: absoluteSiteUrl(sitePages.home.path),
-    isPartOf: { '@type': 'WebSite', name: siteBrand.name, url: siteBrand.canonicalOrigin },
-  },
-})
+usePageSeo(sitePages.home)
+usePublicGraph(homeGraph)
 </script>
 
 <template>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { usePageMeta } from '~/composables/usePageMeta'
-
-usePageMeta()
+useState('preview-origin', () => useRequestEvent()?.context.previewOrigin ?? null)
+useState('allow-index', () => useRequestEvent()?.context.allowIndex === true)
 </script>
 
 <template>

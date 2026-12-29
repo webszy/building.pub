@@ -1,9 +1,10 @@
-import type { ProjectPublic } from '~~/shared/projects'
+import { productMeta, builderMeta } from '~~/shared/page-content'
+import { siteBrand } from '~~/shared/site'
 
 const site = {
   name: 'building.pub',
-  url: 'https://building.pub',
-  description: 'building.pub',
+  url: siteBrand.canonicalOrigin,
+  description: siteBrand.description,
 } as const
 
 export const seo = {
@@ -32,13 +33,8 @@ export const seo = {
       description: 'Find projects, tools, and the people behind them.',
       path: '/directory',
     },
-    product: (project: Pick<ProjectPublic, 'slug' | 'name' | 'tagline' | 'description' | 'previewImageUrl'> | null) => ({
-      title: project ? `${project.name} · ${site.name}` : `Project · ${site.name}`,
-      description: project?.tagline || project?.description || 'Explore independent projects and the people behind them.',
-      path: project ? `/product/${project.slug}` : undefined,
-      image: project?.previewImageUrl ?? undefined,
-      robots: project ? undefined : 'noindex, nofollow',
-    }),
+    product: productMeta,
+    builder: builderMeta,
     login: {
       title: `Sign in · ${site.name}`,
       path: '/login',

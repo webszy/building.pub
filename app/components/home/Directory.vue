@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { categoryFilters, categoryShortcuts, faqs, popularCategories } from '~/data/directory'
-import { homeBuilders, projectsForCategory, recentlyAdded } from '~/data/discover-home'
+import { categoryShortcuts, faqs } from '~/data/home-content'
+import { discoverCategories, type DiscoverFilters } from '~~/shared/discover'
+import { projectCategories } from '~~/shared/projects'
 
-const activeCategory = ref('All')
+const { page, filters, resetFilters, projects, error, hide, hasMore, loading, loadMore, homeBuilders, recentlyAdded } = useDiscoverFeed(true)
+const categoryFilters = ['All', ...discoverCategories] as const
+const activeCategory = computed(() => filters.value.category || 'All')
 const categoryBar = ref<HTMLElement | null>(null)
-const projects = computed(() => projectsForCategory(activeCategory.value))
 const openFaq = ref('')
 const viewAllClass = 'text-catalog-muted-foreground hover:text-catalog-primary inline-flex shrink-0 items-center gap-1 text-[13px] font-medium transition-colors'
 const gridClass = 'grid auto-rows-fr grid-cols-1 gap-3 @min-[500px]:grid-cols-2 @min-[660px]:grid-cols-3'
@@ -14,8 +16,8 @@ const builderLinks = [
   { key: 'website', label: 'Website', icon: 'i-lucide-globe' },
 ] as const
 
-async function selectShortcut(category: string) {
-  activeCategory.value = category
+async function selectShortcut(category: DiscoverFilters['category']) {
+  filters.value = { category, stage: '' }
   await nextTick()
   // Keep the selected pill visible without scrolling the page.
   const bar = categoryBar.value
@@ -25,7 +27,7 @@ async function selectShortcut(category: string) {
 </script>
 
 <template>
-  <div class="@container/page pb-6 sm:pb-8">
+  <div ref="page" class="@container/page pb-6 sm:pb-8">
     <div class="grid grid-cols-1 gap-y-10 @min-[976px]/page:grid-cols-[minmax(0,1fr)_280px] @min-[976px]/page:gap-x-7 @min-[1100px]/page:gap-x-10">
       <div class="@container min-w-0">
         <header class="mb-8">
@@ -72,25 +74,28 @@ async function selectShortcut(category: string) {
               <UIcon name="i-lucide-arrow-right" class="size-3.5" aria-hidden="true" />
             </NuxtLink>
           </div>
-          <div :class="gridClass">
+          <p v-if="!homeBuilders.length" class="text-catalog-muted-foreground text-sm">{{ error ? 'Builders unavailable.' : 'No public builders yet.' }}</p>
+          <div v-else :class="gridClass">
             <article
               v-for="builder in homeBuilders"
-              :key="builder.name"
+              :key="builder.id"
               class="group border-catalog-border bg-catalog-card hover:border-catalog-primary/35 flex min-w-0 flex-col rounded-[20px] border p-3.5 transition-colors @min-[760px]:p-4"
             >
               <div class="flex items-center gap-3 pb-4 @min-[660px]:@max-[700px]:gap-1.5 @min-[700px]:@max-[810px]:gap-2">
-                <HomeBuilderAvatar :builder="builder" class="size-14 @min-[760px]:size-16 @min-[810px]:size-[72px]" />
-                <div class="min-w-0">
-                  <h3 class="truncate font-bold tracking-tight @min-[760px]:text-lg">{{ builder.name }}</h3>
-                  <p class="text-catalog-muted-foreground truncate text-[13px] @min-[660px]:@max-[700px]:text-xs @min-[760px]:text-sm">{{ builder.role }}</p>
-                </div>
+                <NuxtLink :to="`/builder/${builder.slug}`" class="flex min-w-0 items-center gap-3">
+                  <HomeBuilderAvatar :builder="{ name: builder.name, avatar: { src: builder.avatarUrl ?? undefined, imageClass: '' } }" class="size-14 @min-[760px]:size-16 @min-[810px]:size-[72px]" />
+                  <div class="min-w-0">
+                    <h3 class="truncate font-bold tracking-tight @min-[760px]:text-lg">{{ builder.name }}</h3>
+                    <p class="text-catalog-muted-foreground truncate text-[13px] @min-[660px]:@max-[700px]:text-xs @min-[760px]:text-sm">{{ builder.headline }}</p>
+                  </div>
+                </NuxtLink>
                 <div class="text-catalog-muted-foreground ml-auto flex shrink-0 flex-col justify-between self-stretch">
                   <a
                     v-for="link in builderLinks"
                     :key="link.key"
-                    :href="builder.links[link.key] || undefined"
+                    :href="builder[link.key] || undefined"
                     :aria-label="`${builder.name} · ${link.label}`"
-                    :aria-disabled="!builder.links[link.key]"
+                    :aria-disabled="!builder[link.key]"
                     class="flex"
                   >
                     <UIcon :name="link.icon" class="size-4 @min-[810px]:size-[18px]" aria-hidden="true" />
@@ -125,15 +130,21 @@ async function selectShortcut(category: string) {
               class="inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-sm font-medium tracking-tight whitespace-nowrap transition-colors @min-[660px]:min-h-8"
               :class="activeCategory === category ? 'border-catalog-primary bg-catalog-primary text-catalog-primary-foreground' : 'border-catalog-border bg-catalog-card text-catalog-muted-foreground hover:text-catalog-foreground'"
               :aria-pressed="activeCategory === category"
-              @click="activeCategory = category"
+              @click="filters = { category: category === 'All' ? '' : category, stage: '' }"
             >
               {{ category }}
             </button>
           </div>
-          <div v-if="projects.length" :class="gridClass">
-            <HomeToolCard v-for="{ tool, builder } in projects" :key="tool.slug" :tool="tool" :builder="builder" />
-          </div>
-          <p v-else class="text-catalog-muted-foreground text-sm">No products in this category yet.</p>
+          <DiscoverFeed
+            :key="activeCategory"
+            :projects="projects"
+            :error="error"
+            :loading="loading"
+            :has-more="hasMore"
+            @hide="hide"
+            @load-more="loadMore"
+            @reset="resetFilters"
+          />
         </section>
       </div>
 
@@ -141,15 +152,16 @@ async function selectShortcut(category: string) {
         <section>
           <h2 class="text-lg leading-tight font-bold tracking-tight">Recently Added</h2>
           <p class="text-catalog-muted-foreground mb-3 text-[13px]">New projects on building.pub</p>
-          <ul class="space-y-2">
-            <li v-for="{ tool, time } in recentlyAdded" :key="tool.slug">
+          <p v-if="!recentlyAdded.length" class="text-catalog-muted-foreground text-sm">{{ error ? 'Projects unavailable.' : 'No recent projects yet.' }}</p>
+          <ul v-else class="space-y-2">
+            <li v-for="tool in recentlyAdded" :key="tool.slug">
               <NuxtLink :to="`/product/${tool.slug}`" class="border-catalog-border bg-catalog-card hover:border-catalog-primary/35 flex items-center gap-3 rounded-[20px] border px-3 py-2 transition-colors">
                 <img v-if="tool.logo" :src="tool.logo" alt="" width="30" height="30" class="size-[30px] shrink-0 rounded-full">
                 <UIcon v-else name="i-lucide-shapes" class="text-catalog-muted-foreground size-[30px] shrink-0" aria-hidden="true" />
                 <span class="min-w-0 flex-1">
                   <span class="flex items-baseline justify-between gap-2">
                     <span class="truncate text-sm font-semibold tracking-tight">{{ tool.name }}</span>
-                    <span class="text-catalog-muted-foreground shrink-0 text-xs whitespace-nowrap">{{ time }}</span>
+                    <span class="text-catalog-muted-foreground shrink-0 text-xs whitespace-nowrap">{{ tool.date }}</span>
                   </span>
                   <span class="text-catalog-muted-foreground block truncate text-xs">{{ tool.description }}</span>
                 </span>
@@ -161,11 +173,11 @@ async function selectShortcut(category: string) {
           <h2 class="mb-3 text-lg font-bold tracking-tight">Categories</h2>
           <div class="flex flex-wrap gap-2">
             <NuxtLink
-              v-for="category in popularCategories"
-              :key="category.slug"
-              :to="{ path: '/directory', query: { category: category.slug } }"
+              v-for="category in projectCategories"
+              :key="category"
+              :to="{ path: '/directory', query: { category } }"
               class="bg-catalog-secondary text-catalog-secondary-foreground hover:bg-catalog-primary/10 hover:text-catalog-primary inline-flex h-8 items-center rounded-full px-3 text-sm font-medium transition"
-            >{{ category.label }}</NuxtLink>
+            >{{ category }}</NuxtLink>
           </div>
         </section>
       </aside>

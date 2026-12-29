@@ -1,67 +1,159 @@
-import { projectsForTab, type DiscoverFilters, type DiscoverTab } from '~/data/discover-feed'
+import { useAuth } from '@clerk/nuxt/composables'
+import { maxExclusions, projectIdPattern, type DiscoverFilters, type DiscoverProject, type DiscoverTab } from '~~/shared/discover'
 
-const pageSize = 9
+interface Round {
+  seed: string
+  cards: DiscoverProject[]
+  more: boolean
+  loaded: boolean
+  failed: boolean
+  top: number
+}
+type Highlights = Awaited<ReturnType<typeof import('~~/server/services/discover').discover>>['highlights']
 
-export function useDiscoverFeed() {
+export function useDiscoverFeed(home = false) {
+  const requestFetch = useRequestFetch()
   const toast = useToast()
-  const tab = ref<DiscoverTab>('for-you')
-  const filters = ref<DiscoverFilters>({ category: '', stage: '' })
-  const liked = reactive(new Set(['harbor-desk']))
-  const hidden = reactive(new Set<string>())
-  const limit = ref(pageSize)
+  const auth = import.meta.client && useRuntimeConfig().public.clerkConfigured ? useAuth() : null
+  const owner = computed(() => auth && !auth.isLoaded.value ? '' : auth?.userId.value || 'guest')
+  const page = ref<HTMLElement | null>(null)
+  const scrollArea = () => page.value?.closest('.overflow-y-auto')
+  const prefix = home ? 'discover-home' : 'discover'
+  const tab = useState<DiscoverTab>(prefix + ':tab', () => 'for-you')
+  const filters = useState<DiscoverFilters>(prefix + ':filters', () => ({ category: '', stage: '' }))
+  const key = computed(() => [tab.value, filters.value.category, filters.value.stage].join(':'))
+  const rounds = useState<Record<string, Round>>(prefix + ':rounds', () => ({}))
+  const highlights = useState<Highlights>('discover:highlights', () => null)
+  const hidden = useState<string[]>('discover:hidden', () => [])
+  const account = useState(prefix + ':owner', () => '')
   const loading = ref(false)
-  let timer: ReturnType<typeof setTimeout> | undefined
+  const round = computed(() => rounds.value[key.value])
+  const error = computed(() => !!round.value?.failed)
+  const visible = (id: string) => !hidden.value.includes(id)
+  const projects = computed(() => round.value?.cards.filter(card => visible(card.id)) ?? [])
+  const hasMore = computed(() => !!round.value?.more && !error.value)
+  const homeBuilders = computed(() => highlights.value?.builders.filter(row => visible(row.tool.id)) ?? [])
+  const recentlyAdded = computed(() => highlights.value?.recent.filter(row => visible(row.id)) ?? [])
+  let request: AbortController | undefined
 
-  const matches = computed(() => projectsForTab(tab.value).filter(project =>
-    !hidden.has(project.id)
-    && (!filters.value.category || project.category === filters.value.category)
-    && (!filters.value.stage || project.stage === filters.value.stage),
-  ))
-  const projects = computed(() => matches.value.slice(0, limit.value))
-  const hasMore = computed(() => limit.value < matches.value.length)
-
-  function resetPage() {
-    clearTimeout(timer)
-    loading.value = false
-    limit.value = pageSize
+  async function loadMore() {
+    if (loading.value || !round.value?.more) return
+    const target = round.value
+    const exclude = new Set([...target.cards.map(card => card.id), ...hidden.value])
+    const controller = new AbortController()
+    request = controller
+    loading.value = true
+    target.failed = false
+    try {
+      const response = await requestFetch('/api/discover', {
+        signal: controller.signal, retry: 0,
+        query: {
+          seed: target.seed, tab: tab.value,
+          category: filters.value.category || undefined, stage: filters.value.stage || undefined,
+          exclude: exclude.size ? [...exclude].slice(0, maxExclusions).join(',') : undefined,
+          home: home && !highlights.value && !filters.value.category ? '1' : undefined,
+        },
+      })
+      if (controller.signal.aborted || target !== round.value) return
+      if (!response.success) throw new Error('Discover unavailable')
+      const data = response.data
+      if (data.highlights) highlights.value = data.highlights
+      const fresh = data.projects.filter(card => !exclude.has(card.id))
+      target.cards.push(...fresh)
+      target.more = data.hasMore && fresh.length > 0
+      target.loaded = true
+    } catch {
+      if (!controller.signal.aborted) target.failed = true
+    } finally {
+      if (request === controller) loading.value = false
+    }
   }
 
-  watch([tab, filters], resetPage, { flush: 'sync' })
-  onScopeDispose(() => clearTimeout(timer))
+  function openRound() {
+    request?.abort()
+    loading.value = false
+    rounds.value[key.value] ??= {
+      seed: crypto.randomUUID(), cards: [], more: true, loaded: false, failed: false, top: 0,
+    }
+    if (error.value) return
+    if (!round.value?.loaded || (!projects.value.length && hasMore.value)) return loadMore()
+  }
 
+  const storageKey = () => 'building.pub:discover:hidden:' + owner.value
+  function readHidden() {
+    if (!owner.value) return
+    try {
+      const ids = JSON.parse(localStorage.getItem(storageKey()) || '[]')
+      hidden.value = Array.isArray(ids) ? ids.filter(id => typeof id === 'string' && projectIdPattern.test(id)) : []
+    } catch { /* Keep the in-memory choice when storage is unavailable. */ }
+  }
+  function persist() {
+    try {
+      localStorage.setItem(storageKey(), JSON.stringify(hidden.value))
+      return true
+    } catch { return false }
+  }
+  function hide(id: string) {
+    if (!owner.value || !visible(id)) return
+    const current = owner.value
+    hidden.value.push(id)
+    toast.add({
+      title: persist() ? 'Hidden in this browser.' : 'Hidden for this visit.',
+      orientation: 'horizontal', color: 'neutral',
+      actions: [{
+        label: 'Undo', variant: 'outline',
+        onClick: () => {
+          if (owner.value !== current) return
+          hidden.value = hidden.value.filter(item => item !== id)
+          persist()
+        },
+      }],
+    })
+  }
   function resetFilters() {
     filters.value = { category: '', stage: '' }
   }
 
-  function loadMore() {
-    if (loading.value || !hasMore.value) return
-    loading.value = true
-    // Simulate the latency of a page request without blocking the visible cards.
-    timer = setTimeout(() => {
-      limit.value += pageSize
-      loading.value = false
-    }, 400)
+  function remember() {
+    if (round.value) round.value.top = scrollArea()?.scrollTop ?? 0
   }
-
-  function toggleLike(id: string) {
-    if (liked.has(id)) liked.delete(id)
-    else liked.add(id)
-  }
-
-  function hide(id: string) {
-    if (hidden.has(id)) return
-    hidden.add(id)
-    toast.add({
-      title: 'Project hidden.',
-      orientation: 'horizontal',
-      color: 'neutral',
-      actions: [{
-        label: 'Undo',
-        variant: 'outline',
-        onClick: () => { hidden.delete(id) },
-      }],
+  function restore() {
+    const target = round.value
+    requestAnimationFrame(() => {
+      if (target && target === round.value) scrollArea()?.scrollTo({ top: target.top })
     })
   }
-
-  return { tab, filters, resetFilters, projects, liked, toggleLike, hide, hasMore, loading, loadMore }
+  function switchOwner() {
+    if (!owner.value) return
+    if (account.value && account.value !== owner.value) {
+      rounds.value = {}
+      hidden.value = []
+      if (home) highlights.value = null
+    }
+    account.value = owner.value
+    readHidden()
+    void openRound()
+    restore()
+  }
+  function syncHidden(event: StorageEvent) {
+    if (event.key === storageKey() || event.key === null) readHidden()
+  }
+  onServerPrefetch(openRound)
+  onMounted(() => {
+    switchOwner()
+    window.addEventListener('storage', syncHidden)
+  })
+  watch(owner, switchOwner)
+  watch(key, (_, previous) => {
+    const last = rounds.value[previous]
+    if (last) last.top = scrollArea()?.scrollTop ?? 0
+    void openRound()
+    if (!home) restore()
+  }, { flush: 'sync' })
+  onBeforeRouteLeave(remember)
+  onBeforeUnmount(() => {
+    request?.abort()
+    window.removeEventListener('storage', syncHidden)
+  })
+  return { page, tab, filters, resetFilters, projects, hide, hasMore, loading, loadMore, error, homeBuilders, recentlyAdded }
 }

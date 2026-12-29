@@ -1,3 +1,4 @@
+import type { FollowUp } from '../../../shared/submissions'
 import { sql, type SQLWrapper } from 'drizzle-orm'
 import {
   check,
@@ -8,6 +9,7 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
+import { builderTypes, type BuilderProfile } from '../../../shared/builders'
 import type { EntitlementSnapshot } from '../../types/billing'
 import {
   billingDisputeStatuses,
@@ -41,6 +43,8 @@ export const users = sqliteTable(
   {
     id: text('id').primaryKey(),
     clerkUserId: text('clerk_user_id').notNull(),
+    agentDisabledAt: integer('agent_disabled_at'),
+    disabledAt: integer('disabled_at'),
     primaryEmail: text('primary_email'),
     emailVerified: integer('email_verified', {
       mode: 'boolean',
@@ -934,7 +938,63 @@ export const projects = sqliteTable(
   ],
 )
 
-/** Anonymous submission inbox. Public project lists do not read this table. */
+/** Historical issuance records only. No active Agent credential flow. */
+export const agentTokens = sqliteTable('agent_tokens', {
+  id: text('id').primaryKey(),
+  owner: text('owner').notNull().references(() => users.id),
+  name: text('name').notNull(),
+  digest: text('digest').notNull().unique(),
+  scopes: text('scopes').notNull(),
+  created: integer('created').notNull(),
+  expires: integer('expires').notNull(),
+  revoked: integer('revoked'),
+  lastUsed: integer('last_used'),
+}, table => [index('agent_tokens_owner').on(table.owner)])
+
+export const agentJobs = sqliteTable('agent_jobs', {
+  id: text('id').primaryKey(),
+  owner: text('owner').references(() => users.id),
+  tokenId: text('token_id').references(() => agentTokens.id),
+  operation: text('operation', { enum: ['project', 'builder', 'supplement'] }).notNull(),
+  key: text('idem_key').notNull(),
+  payload: text('payload').notNull(),
+  entity: text('entity').unique(),
+  credit: text('credit').unique(),
+  batchId: text('batch_id'),
+  state: text('state', { enum: ['unsent', 'queued', 'succeeded', 'failed'] }).notNull(),
+  error: text('error'),
+  created: integer('created').notNull(),
+  sent: integer('sent'),
+  commitId: text('commit_id'),
+  builderResultId: text('builder_result_id').unique(),
+}, table => [
+  uniqueIndex('agent_idempotency').on(table.owner, table.operation, table.key),
+  uniqueIndex('agent_anonymous_idempotency').on(table.operation, table.key).where(sql`${table.owner} is null`),
+  check('agent_origin', sql`(${table.owner} is null and ${table.tokenId} is null and ${table.operation} in ('project','builder')) or (${table.owner} is not null and ${table.tokenId} is not null)`),
+  index('agent_jobs_quota').on(table.owner, table.operation, table.created),
+  index('agent_jobs_batch').on(table.owner, table.batchId),
+  index('agent_jobs_state').on(table.state),
+  check('agent_state', sql`${table.state} in ('unsent','queued','succeeded','failed')`),
+])
+
+// Private, one-time publication notices. An identifier can also be a joint builder result.
+export const submissionNotifications = sqliteTable('submission_notifications', {
+  id: text('id').primaryKey(),
+  jobId: text('job_id').notNull().references(() => agentJobs.id),
+  email: text('email'),
+  projectContactEmail: text('project_contact_email'),
+  contactSourceUrl: text('contact_source_url'),
+  confirmedBy: text('confirmed_by'),
+  target: text('target').unique(),
+  state: text('state', { enum: ['waiting', 'queued', 'sending', 'sent', 'closed', 'disabled', 'failed'] }).notNull().default('waiting'),
+  error: text('error'),
+  updatedAt: integer('updated_at').notNull(),
+}, table => [
+  index('notice_job').on(table.jobId),
+  check('notice_state', sql`${table.state} in ('waiting','queued','sending','sent','closed','disabled','failed')`),
+  check('notice_source', sql`(${table.projectContactEmail} is null) = (${table.contactSourceUrl} is null)`),
+])
+
 export const submissions = sqliteTable(
   'submissions',
   {
@@ -949,6 +1009,14 @@ export const submissions = sqliteTable(
     previewImageUrl: text('preview_image_url'),
     category: text('category', { enum: projectCategories }),
     stage: text('stage', { enum: projectStages }),
+    kind: text('kind', { enum: projectKinds }),
+    sourceUrl: text('source_url'),
+    builderReceiptId: text('builder_receipt_id').references(() => agentJobs.id),
+    suggestedBuilderId: text('suggested_builder_id').references(() => builders.id),
+    evidence: text('evidence'),
+    submittedBy: text('submitted_by'),
+    followUp: text('follow_up', { mode: 'json' }).$type<FollowUp>(),
+    revision: integer('revision').notNull().default(0),
     status: text('status', {
       enum: submissionStatuses,
     }).notNull(),
@@ -1020,11 +1088,22 @@ export const builders = sqliteTable(
     slug: text('slug').notNull(),
     name: text('name').notNull(),
     avatarUrl: text('avatar_url'),
+    type: text('type', { enum: builderTypes }),
+    headline: text('headline'),
+    bio: text('bio'),
+    websiteUrl: text('website_url'),
+    githubUrl: text('github_url'),
+    xUrl: text('x_url'),
+    linkedinUrl: text('linkedin_url'),
+    updatedAt: integer('updated_at', { mode: 'timestamp' }),
+    publishedAt: integer('published_at', { mode: 'timestamp' }),
     createdAt: integer('created_at', {
       mode: 'timestamp',
     }).notNull(),
   },
   table => [
+    index('builders_published_at_idx').on(table.publishedAt),
+    check('builders_type_check', sql`${table.type} is null or ${table.type} in ('Person', 'Team', 'Company', 'Organization')`),
     uniqueIndex('builders_slug_unique').on(table.slug),
     check('builders_slug_check', slugCheck(table.slug)),
     check('builders_name_check', sql`length(${table.name}) between 1 and 80`),
@@ -1035,9 +1114,43 @@ export const builders = sqliteTable(
   ],
 )
 
+// A proposed credit only. Neither approval creates a verified attribution.
+export const builderSubmissions = sqliteTable(
+  'builder_submissions',
+  {
+    id: text('id').primaryKey(),
+    slug: text('slug').notNull(),
+    profile: text('profile', { mode: 'json' }).$type<BuilderProfile>().notNull(),
+    sourceUrl: text('source_url').notNull(),
+    evidence: text('evidence'),
+    projectId: text('project_id').references(() => projects.id),
+    projectSubmissionId: text('project_submission_id').references(() => submissions.id),
+    builderId: text('builder_id').references(() => builders.id),
+    status: text('status', { enum: submissionStatuses }).notNull(),
+    submittedBy: text('submitted_by'),
+    followUp: text('follow_up', { mode: 'json' }).$type<FollowUp>(),
+    revision: integer('revision').notNull().default(0),
+    submittedAt: integer('submitted_at', { mode: 'timestamp' }).notNull(),
+    reviewedBy: text('reviewed_by'),
+    reviewedAt: integer('reviewed_at', { mode: 'timestamp' }),
+    reviewNote: text('review_note'),
+  },
+  table => [
+    uniqueIndex('builder_pending_slug_unique').on(table.slug).where(sql`${table.status} = 'pending'`),
+    uniqueIndex('builder_project_submission_unique').on(table.projectSubmissionId),
+    index('builder_submission_status_idx').on(table.status, table.submittedAt),
+    check('builder_submission_slug_check', slugCheck(table.slug)),
+    check('builder_submission_target', sql`${table.projectId} is null or ${table.projectSubmissionId} is null`),
+    check('builder_submission_status', sql`${table.status} in ('pending', 'approved', 'rejected') and (${table.status} = 'approved') = (${table.builderId} is not null)`),
+  ],
+)
+
 export const projectBuilders = sqliteTable(
   'project_builders',
   {
+    verifiedAt: integer('verified_at', { mode: 'timestamp' }),
+    verifiedBy: text('verified_by'),
+    evidence: text('evidence'),
     projectId: text('project_id')
       .notNull()
       .references(() => projects.id, {
@@ -1053,6 +1166,9 @@ export const projectBuilders = sqliteTable(
   },
   table => [
     primaryKey({ columns: [table.projectId, table.builderId] }),
+    uniqueIndex('project_builders_verified_project_unique')
+      .on(table.projectId)
+      .where(sql`${table.verifiedAt} is not null`),
     index('project_builders_builder_id_idx').on(table.builderId),
   ],
 )
@@ -1077,3 +1193,96 @@ export const adsDeliveries = sqliteTable('ads_deliveries', {
   attempts: integer('attempts').notNull().default(0),
   expires: integer('expires').notNull(),
 }, table => [index('ads_delivery_expiry').on(table.expires)])
+
+export const discoverImpressions = sqliteTable('discover_impressions', {
+  sessionHash: text('session_hash').notNull(),
+  projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  seenAt: integer('seen_at').notNull().default(sql`(unixepoch())`),
+}, table => [
+  primaryKey({ columns: [table.sessionHash, table.projectId] }),
+  index('discover_recent_idx').on(table.seenAt, table.projectId),
+  index('discover_project_idx').on(table.projectId),
+])
+
+// The receipt ID is the original review ID. Batch references never grant read access.
+export const webReceipts = sqliteTable('web_receipts', {
+  id: text('id').primaryKey(),
+  kind: text('kind', { enum: ['project', 'builder', 'credit', 'update', 'removal'] }).notNull(),
+  batchId: text('batch_id').notNull(),
+  position: integer('position').notNull(),
+  fingerprint: text('fingerprint').notNull(),
+  owner: text('owner').references(() => users.id),
+  codeHash: text('code_hash'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  relationship: text('relationship').notNull(),
+  contact: text('contact'),
+  openSource: integer('open_source', { mode: 'boolean' }),
+  // Only correction/removal requests have their own decision.
+  targetType: text('target_type', { enum: ['project', 'builder'] }),
+  targetId: text('target_id'),
+  reason: text('reason'),
+  sourceUrl: text('source_url'),
+  decision: text('decision', { enum: ['pending', 'approved', 'rejected', 'withdrawn'] }),
+  reviewedBy: text('reviewed_by'),
+  feedback: text('feedback'),
+}, t => [
+  uniqueIndex('web_batch_position').on(t.batchId, t.position),
+  index('web_owner_created').on(t.owner, t.createdAt),
+  check('web_authority', sql`(${t.owner} is null) <> (${t.codeHash} is null)`),
+])
+
+// An approved row is the grant. Attribution and submission records confer no access.
+export const claimRequests = sqliteTable('claim_requests', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id),
+  projectId: text('project_id').references(() => projects.id),
+  builderId: text('builder_id').references(() => builders.id),
+  status: text('status', { enum: ['pending', 'needs_info', 'approved', 'rejected', 'revoked'] }).notNull().default('pending'),
+  revision: integer('revision').notNull().default(0),
+  evidence: text('evidence'),
+  sourceUrl: text('source_url'),
+  feedback: text('feedback'),
+  note: text('note'),
+  reviewer: text('reviewer').references(() => users.id),
+  reviewed: integer('reviewed'),
+  created: integer('created').notNull().default(sql`(unixepoch())`),
+  revokedBy: text('revoked_by').references(() => users.id),
+  revoked: integer('revoked'),
+}, t => [
+  check('claim_one_target', sql`(${t.projectId} is null) <> (${t.builderId} is null)`),
+  check('claim_state', sql`${t.status} in ('pending','needs_info','approved','rejected','revoked')`),
+  uniqueIndex('claim_project_owner').on(t.projectId).where(sql`${t.status} = 'approved'`),
+  uniqueIndex('claim_builder_owner').on(t.builderId).where(sql`${t.status} = 'approved'`),
+  uniqueIndex('claim_one_builder').on(t.userId).where(sql`${t.status} = 'approved' and ${t.builderId} is not null`),
+  uniqueIndex('claim_open_project').on(t.userId, t.projectId).where(sql`${t.status} in ('pending','needs_info')`),
+  uniqueIndex('claim_open_builder').on(t.userId, t.builderId).where(sql`${t.status} in ('pending','needs_info')`),
+  index('claim_history').on(t.userId, t.created),
+])
+
+export const publicationChanges = sqliteTable('publication_changes', {
+  id: text('id').primaryKey(),
+  claimId: text('claim_id').references(() => claimRequests.id),
+  kind: text('kind', { enum: ['project', 'builder'] }).notNull(),
+  target: text('target').notNull(),
+  operation: text('operation', { enum: ['edit', 'withdraw', 'restore'] }).notNull(),
+  patch: text('patch', { mode: 'json' }).$type<{ name: string, summary: string | null, description: string | null }>(),
+  status: text('status', { enum: ['pending', 'approved', 'rejected'] }).notNull().default('pending'),
+  author: text('author').notNull(),
+  created: integer('created').notNull().default(sql`(unixepoch())`),
+  reviewer: text('reviewer'),
+  reviewed: integer('reviewed'),
+  decisionId: text('decision_id'),
+}, t => [
+  uniqueIndex('publication_pending').on(t.kind, t.target).where(sql`${t.status} = 'pending'`),
+  index('publication_history').on(t.kind, t.target, t.reviewed),
+])
+
+export const discoveryEvents = sqliteTable('discovery_events', {
+  id: text('id').primaryKey(),
+  sessionHash: text('session_hash').notNull(),
+  kind: text('kind', { enum: ['project_card_click', 'project_view', 'builder_view', 'outbound_click'] }).notNull(),
+  resource: text('resource').notNull(),
+  source: text('source').notNull(),
+  via: text('via'),
+  occurred: integer('occurred').notNull().default(sql`(unixepoch())`),
+}, t => [index('discovery_time').on(t.occurred), index('discovery_session').on(t.sessionHash, t.occurred)])

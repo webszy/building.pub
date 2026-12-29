@@ -69,7 +69,8 @@ export interface ProjectPublic {
   stage: ProjectStage
   isOpenSource: boolean
   publishedAt: string
-  /** Server-authoritative; defaults to unclaimed until verified claims are persisted. */
+  updatedAt: string
+  /** Derived from a current management grant, independent of public attribution. */
   claimStatus: ClaimStatus
   builders: ProjectBuilderPublic[]
 }

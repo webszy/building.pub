@@ -724,7 +724,18 @@
           "description": "提交失败提示。"
         }
       ],
-      "slots": [],
+      "slots": [
+        {
+          "name": "author",
+          "scope": "{}",
+          "description": "可选作者候选资料，由页面管理。"
+        },
+        {
+          "name": "preview",
+          "scope": "{}",
+          "description": "可选的 5:4 卡片及公开详情预览。"
+        }
+      ],
       "states": [
         "ready",
         "loading",
@@ -822,10 +833,10 @@
           "description": "本页已加载且可见的项目，按展示顺序排列。"
         },
         {
-          "name": "liked",
-          "type": "ReadonlySet<string>",
+          "name": "error",
+          "type": "boolean",
           "required": true,
-          "description": "本地已点赞项目的 ID 集合。"
+          "description": "读取失败时保留已有卡片并提供重试。"
         },
         {
           "name": "loading",
@@ -844,7 +855,8 @@
       "states": [
         "ready",
         "loading",
-        "empty"
+        "empty",
+        "error"
       ]
     },
     {
@@ -877,12 +889,11 @@
       "name": "DiscoverProjectCard",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "展示 Discover 项目、阶段及认领状态，提供独立的点赞和隐藏操作。",
+      "purpose": "展示 Discover 项目、阶段及公开署名，分别提供详情、作者和隐藏操作。",
       "keywords": [
         "discover",
         "project",
         "builder",
-        "like",
         "hide",
         "claimStatus"
       ],
@@ -896,16 +907,16 @@
           "description": "含封面、详情入口和认领状态的项目。"
         },
         {
-          "name": "liked",
-          "type": "boolean",
-          "required": true,
-          "description": "当前用户在本页的点赞状态。"
-        },
-        {
           "name": "eager",
           "type": "boolean",
           "required": false,
           "description": "首屏优先加载封面，默认延迟加载。"
+        },
+        {
+          "name": "preview",
+          "type": "boolean",
+          "required": false,
+          "description": "表单预览禁用隐藏和曝光。"
         }
       ],
       "slots": [],
@@ -933,7 +944,9 @@
       "slots": [],
       "states": [
         "ready",
-        "empty"
+        "empty",
+        "loading",
+        "error"
       ]
     },
     {
@@ -966,7 +979,7 @@
       "name": "HomeSubmissionCard",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "首页项目地址输入、跳转到 /submit 预填项目 URL 和 Builder 输入预览",
+      "purpose": "从首页预填项目或作者投稿入口。",
       "keywords": [
         "HomeSubmissionCard",
         "discover",
@@ -986,7 +999,7 @@
       "name": "HomeToolCard",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "Discover 首页的项目摘要、可选作者和分类标签",
+      "purpose": "紧凑项目摘要的设计示例，包含可选作者和分类标签",
       "keywords": [
         "Home",
         "HomeToolCard",
@@ -1077,7 +1090,7 @@
       "name": "SiteSearchDialog",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "按关键词查找精选目录项目并进入项目详情页",
+      "purpose": "按关键词查找已发布项目并进入项目详情页",
       "keywords": [
         "Site",
         "SiteSearchDialog",
@@ -1107,6 +1120,74 @@
       "source": "app/components/site/Sidebar.vue",
       "docs": "docs/design-system/components/discovery.md",
       "props": [],
+      "slots": [],
+      "states": [
+        "ready"
+      ]
+    },
+    {
+      "name": "SubmitAuthor",
+      "category": "ui",
+      "visibility": "internal",
+      "purpose": "提交作者资料、公开署名依据和私有联系方式",
+      "keywords": [
+        "submit",
+        "builder",
+        "receipt"
+      ],
+      "source": "app/components/submit/Author.vue",
+      "docs": "docs/design-system/components/submit-flow.md",
+      "props": [
+        {
+          "name": "draft",
+          "type": "AuthorDraft",
+          "required": true,
+          "description": "作者表单草稿。"
+        },
+        {
+          "name": "builders",
+          "type": "BuilderPublic[]",
+          "required": true,
+          "description": "公开作者。"
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": true,
+          "description": "是否要求选择作者。"
+        },
+        {
+          "name": "work",
+          "type": "string",
+          "required": true,
+          "description": "作品名。"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready"
+      ]
+    },
+    {
+      "name": "SubmitReceipts",
+      "category": "ui",
+      "visibility": "internal",
+      "purpose": "展示 Web 申请编号和一次显示的访客查询码",
+      "keywords": [
+        "submit",
+        "builder",
+        "receipt"
+      ],
+      "source": "app/components/submit/Receipts.vue",
+      "docs": "docs/design-system/components/submit-flow.md",
+      "props": [
+        {
+          "name": "tickets",
+          "type": "Ticket[]",
+          "required": true,
+          "description": "本次已受理的回执。"
+        }
+      ],
       "slots": [],
       "states": [
         "ready"

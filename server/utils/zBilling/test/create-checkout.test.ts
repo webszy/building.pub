@@ -282,6 +282,8 @@ const TEST_ENTITLEMENT: EntitlementRow = {
   updatedAt: TEST_DATE,
 }
 const TEST_USER: LocalUser = {
+  agentDisabledAt: null,
+  disabledAt: null,
   id: 'user-1',
   clerkUserId: 'clerk-user-1',
   primaryEmail: 'buyer@example.com',

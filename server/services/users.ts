@@ -1,5 +1,5 @@
 import { clerkClient } from '@clerk/nuxt/server'
-import { eq } from 'drizzle-orm'
+import { eq, isNull } from 'drizzle-orm'
 import { runDatabaseOperation } from '../database/client'
 import { users } from '../database/schema'
 import { AppError } from '../utils/errors'
@@ -96,6 +96,9 @@ export async function syncLocalUser(event: ServerEvent, options?: EnsureLocalUse
     throw new AppError('SERVICE_UNAVAILABLE')
   }
 
+  if (('banned' in clerkUser && clerkUser.banned) || ('locked' in clerkUser && clerkUser.locked)) {
+    throw new AppError('UNAUTHORIZED')
+  }
   const profile = mapClerkUserToProfile(clerkUser)
   if (profile.clerkUserId !== auth.userId) {
     console.error('[users] Clerk backend returned a mismatched user')
@@ -129,12 +132,13 @@ export async function syncLocalUser(event: ServerEvent, options?: EnsureLocalUse
       .onConflictDoUpdate({
         target: users.clerkUserId,
         set: conflictUpdate,
+        setWhere: isNull(users.disabledAt),
       })
       .returning(),
   )
 
   if (!localUser) {
-    throw new AppError('INTERNAL_ERROR')
+    throw new AppError('UNAUTHORIZED')
   }
 
   return { user: localUser, inserted: localUser.id === candidateId }

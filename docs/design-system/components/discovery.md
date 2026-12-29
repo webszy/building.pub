@@ -2,7 +2,7 @@
 
 `app/app.vue` 和错误页明确使用 `app/layouts/default.vue`。布局统一提供 `SiteSidebar`、`SiteHeader`、`SiteFooter` 和 `SiteSearchDialog`，页面只渲染内容。所有路由沿用首页的响应式留白，左侧为 `--page-inset`，右侧为其两倍。桌面端以 1320px 为计算基准，表单和长文在主内容区内保留阅读宽度。页面使用 `catalog-*` 主题、Inter 字体和 Lucide 图标。
 
-首页、全站搜索、项目目录和开发者主页统一链接到 `/product/:slug`。旧地址 `/tools/:slug` 和 `/products/:slug` 重定向到同一个详情页。详情优先使用已发布数据。没有可用的 API 记录时，只对精选目录中 slug 完全匹配的条目展示静态资料，隐藏缺失的官网、预览、阶段和认领信息。
+首页、全站搜索、项目目录和开发者主页统一链接到 `/product/:slug`。旧地址 `/tools/:slug` 和 `/products/:slug` 重定向到同一个详情页。详情只显示已发布的 API 数据。查不到时返回 404，失败时显示重试。公开署名链接到 /builder/:slug，认领状态单独展示。
 
 ## BillingAccount
 
@@ -24,7 +24,7 @@
 
 ## HomeDirectory
 
-首页默认展示三位开发者、六个项目和四条最近收录。快捷入口和分类按钮只筛选 Projects，空结果时保留其他区域。首页示例人物、项目关联和相对时间来自 `app/data/discover-home.ts`，不代表真实认领或收录记录。无 Props 或插槽。
+首页复用 DiscoverFeed，按分类浏览公开项目，每批最多 18 项。首次查询还显示最多三位有公开署名的开发者及四条带真实公开日期的最近收录。快捷入口和分类按钮只筛选 Projects。无 Props 或插槽。
 
 开发者卡片右侧从上到下展示 GitHub、X（@）和个人网站图标。地址由每位开发者的 `links` 提供。地址为空时不渲染 `href`，底部项目入口独立跳转。
 
@@ -53,7 +53,7 @@ import { homeBuilders } from '~/data/discover-home'
 
 ## HomeSubmissionCard
 
-仅在首页展示。默认选择 Project，点击 Continue 或按回车进入 `/submit`。有输入时通过 `projectUrl` 查询参数预填项目地址，留空则直接打开提交页。Project 和 Builder 分别保留本地输入。Builder 的 Continue 以及 Prompt、MCP、CLI 仍为预留入口。无 Props 或插槽。
+仅在首页展示。默认选择 Project，点击 Continue 或按回车进入 `/submit`。有输入时通过 `projectUrl` 查询参数预填项目地址，留空则直接打开提交页。Project 和 Builder 分别保留本地输入。Builder 的 Continue 进入 `/submit?type=builder`，仅预填公开来源。Prompt、MCP、CLI 仍为预留入口。无 Props 或插槽。
 
 ```vue
 <HomeSubmissionCard />
@@ -61,7 +61,7 @@ import { homeBuilders } from '~/data/discover-home'
 
 ## HomeToolCard
 
-Discover 首页项目卡片。链接到 `/product/:slug`，仅精选项目展示 Sparkles，无插槽。
+紧凑项目卡片设计示例。链接到 `/product/:slug`，仅精选项目展示 Sparkles，无插槽。
 
 - `tool` (DirectoryTool) 必填，目录项目。无 Logo 时显示占位图标。
 - `builder` (HomeProjectBuilder) 可选，提供作者名和头像。头像加载失败时显示首字母，未关联作者时只展示分类。
@@ -89,7 +89,7 @@ import { directoryTool } from '~/data/directory'
 
 ## SiteFooter
 
-全站品牌页脚由默认布局渲染一次。底部版权行右侧依次放置 Privacy policy、Terms of service 和 Refund policy。窄屏时链接换行，保持右对齐。
+全站品牌页脚由默认布局渲染一次。Privacy choices 提供默认关闭的站内统计选项，已配置的 GA4 使用同一统计授权，X 广告独立授权。底部版权行右侧依次放置 Privacy policy、Terms of service 和 Refund policy。窄屏时链接换行，保持右对齐。
 
 启用 AdsManager 且配置平台 ID 后，客户端在页脚显示 Privacy choices。展开后可分别授权或撤回已配置的 Google Analytics 和 X，默认关闭。浏览器拒绝保存偏好时显示提示。本地可按 [模块指南](../../../ads/README.md) 使用开发环境调试。
 
@@ -109,7 +109,7 @@ import { directoryTool } from '~/data/directory'
 
 ## SiteSearchDialog
 
-按关键词查找精选目录项目，选中后进入统一的项目详情页。
+按关键词查找已发布项目，选中后进入统一的项目详情页。打开后从 /api/projects 请求最多 8 项，区分加载、无匹配和查询失败，关闭或改词时取消旧请求。
 
 
 ```vue
@@ -128,19 +128,19 @@ Discover 分组按顺序提供 Home、Discover、Directory 和 Builders 四个�
 
 ## DiscoverFeed
 
-`/discover` 的项目网格。必填的 `projects` 是按展示顺序排列的 DiscoverProject 数组，`liked` 是已点赞 ID 的只读集合，`loading` 和 `hasMore` 分别表示正在追加和仍有下一页。无插槽。网格根据自身宽度在 700px、1080px 切换为两列、三列。
+`/` 和 `/discover` 的项目网格。必填的 `projects` 是按展示顺序排列的 DiscoverProject 数组，`error` 指示读取失败并提供重试，`loading` 和 `hasMore` 分别表示正在追加和仍有下一页。无插槽。网格根据自身宽度在 700px、1080px 切换为两列、三列。
 
-组件将卡片操作转成带项目 ID 的 `like`、`hide` 事件。接近布局内滚动区底部或手动加载时发出 `load-more`，追加期间保留已有卡片并展示骨架。空列表显示 Reset filters，点击发出 `reset`。开发模式下可在 `/__dev/design-system` 查看卡片、筛选及 loading、empty 状态。
+组件将卡片操作转成带项目 ID 的 `hide` 事件。重试、接近布局内滚动区底部或手动加载时发出 `load-more`，追加期间保留已有卡片并展示骨架。空列表显示 Reset filters，点击发出 `reset`。开发模式下可在 `/__dev/design-system` 查看卡片、筛选及 loading、empty 状态。
 
 ```vue
 <script setup lang="ts">
-const { projects, liked, loading, hasMore, toggleLike, hide, loadMore, resetFilters } = useDiscoverFeed()
+const { projects, error, loading, hasMore, hide, loadMore, resetFilters } = useDiscoverFeed()
 </script>
 
 <template>
   <DiscoverFeed
-    :projects="projects" :liked="liked" :loading="loading" :has-more="hasMore"
-    @like="toggleLike" @hide="hide" @load-more="loadMore" @reset="resetFilters"
+    :projects="projects" :error="error" :loading="loading" :has-more="hasMore"
+    @hide="hide" @load-more="loadMore" @reset="resetFilters"
   />
 </template>
 ```
@@ -161,17 +161,17 @@ const { filters, resetFilters } = useDiscoverFeed()
 
 ## DiscoverProjectCard
 
-整卡采用 5:4，最小高度 230px。必填的 `project` 是 DiscoverProject，`liked` 是当前用户的点赞状态，可选的 `eager` 仅用于首屏封面。无插槽。按钮分别发出无参数的 `like` 和 `hide`。仅当 claimStatus 为 claimed 且资料有效时展示 Builder，未认领时显示 Unclaimed Builder。仅有已知详情地址时提供链接，其他演示项通过 Toast 提示。
+整卡采用 5:4，最小高度 230px。必填的 `project` 是 DiscoverProject，可选的 `eager` 仅用于首屏封面。可选的 `preview` 在投稿预览时禁用隐藏和曝光。无插槽。主区域进入项目，已核实的公开作者独立链接到主页，未认领也可署名。缺图和未署名时使用占位。Not interested 发出 `hide`，由父级提供浏览器本地隐藏和撤销。没有点赞系统。开发示例允许缺少详情地址。
 
 ```vue
 <script setup lang="ts">
-const { projects, liked, toggleLike, hide } = useDiscoverFeed()
+const { projects, hide } = useDiscoverFeed()
 const first = computed(() => projects.value[0])
 </script>
 
 <template>
-  <DiscoverProjectCard v-if="first" :project="first" :liked="liked.has(first.id)" eager @like="toggleLike(first.id)" @hide="hide(first.id)" />
+  <DiscoverProjectCard v-if="first" :project="first" eager @hide="hide(first.id)" />
 </template>
 ```
 
-`app/data/discover-feed.ts` 隔离演示数据。前六个 Logo 和各项目界面为本地绘制，其余 Logo 取自静态目录或使用缺图图标。Harbor Desk 与 Trailbook 界面采用 Unsplash 的[森林](https://images.unsplash.com/photo-1511884642898-4c92249e20b6)与[山谷](https://unsplash.com/photos/snow-capped-mountains-with-valley-and-forest-Bkci_8qcdvQ)背景。头像缩略图来自 `app/data/discover.ts` 和 `app/data/builder-profiles.ts` 的示例肖像。演示中的署名、认领与排序只用于本页面。未来在 `useDiscoverFeed` 中替换本地列表、分页和反馈处理，并把接口数据映射成卡片需要的字段。
+`app/data/discover-feed.ts` 隔离演示数据。前六个 Logo 和各项目界面为本地绘制，其余 Logo 取自静态目录或使用缺图图标。Harbor Desk 与 Trailbook 界面采用 Unsplash 的[森林](https://images.unsplash.com/photo-1511884642898-4c92249e20b6)与[山谷](https://unsplash.com/photos/snow-capped-mountains-with-valley-and-forest-Bkci_8qcdvQ)背景。头像缩略图来自 `app/data/discover.ts` 和 `app/data/builder-profiles.ts` 的示例肖像。演示中的署名、认领与排序仅用于开发模式设计系统，不上报曝光。

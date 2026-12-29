@@ -40,12 +40,12 @@ test('the detail API reads the exact published slug, its public builders and the
   await db.database.insert(projects).values(project)
   await db.database.insert(builders).values([
     { id: 'builder-z', slug: 'zoe', name: 'Zoe', avatarUrl: 'https://example.com/zoe.png', createdAt: now },
-    { id: 'builder-a', slug: 'alex', name: 'Alex', avatarUrl: null, createdAt: now },
+    { id: 'builder-a', slug: 'alex', name: 'Alex', avatarUrl: null, createdAt: now, publishedAt: now },
     { id: 'unrelated', slug: 'unrelated', name: 'Unrelated', avatarUrl: null, createdAt: now },
   ])
   await db.database.insert(projectBuilders).values([
     { projectId: project.id, builderId: 'builder-z' },
-    { projectId: project.id, builderId: 'builder-a' },
+    { projectId: project.id, builderId: 'builder-a', verifiedAt: now },
   ])
   const result = await call(event(project.slug, db.binding))
   assert.equal(result.status, 200)
@@ -54,15 +54,16 @@ test('the detail API reads the exact published slug, its public builders and the
   if (!result.body.success) return
   const catalog = await listPublishedProjects(db.database, { page: 1, pageSize: 12, sort: 'published' })
   assert.deepEqual(result.body.data, catalog.projects[0])
+  // A verified credit advances the public update timestamp independently of publication.
+  const stored = await db.database.select({ updatedAt: projects.updatedAt }).from(projects).get()
   assert.deepEqual(result.body.data, {
     id: project.id, slug: project.slug, name: project.name, websiteUrl: project.websiteUrl,
     tagline: project.tagline, description: project.description, logoUrl: project.logoUrl,
     previewImageUrl: project.previewImageUrl, category: project.category, kind: project.kind,
-    stage: project.stage, isOpenSource: true, publishedAt: now.toISOString(),
+    stage: project.stage, isOpenSource: true, publishedAt: now.toISOString(), updatedAt: stored?.updatedAt.toISOString(),
     claimStatus: 'unclaimed',
     builders: [
       { id: 'builder-a', slug: 'alex', name: 'Alex', avatarUrl: null },
-      { id: 'builder-z', slug: 'zoe', name: 'Zoe', avatarUrl: 'https://example.com/zoe.png' },
     ],
   })
 })
@@ -104,7 +105,7 @@ test('claim status remains unclaimed across stages, including projects with buil
     assert.equal(result.body.success, true)
     if (!result.body.success) return
     assert.equal(result.body.data.claimStatus, 'unclaimed', stage)
-    assert.equal(result.body.data.builders.length, 1)
+    assert.deepEqual(result.body.data.builders, [])
   }
 })
 

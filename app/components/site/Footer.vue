@@ -3,7 +3,7 @@ import { preferences, saveConsent, withdrawalFailed } from '~/utils/site-ads'
 import { siteBrand } from '~~/shared/site'
 
 const { ads } = useRuntimeConfig().public
-const analytics = ads.enabled && ads.ga4?.enabled && !!ads.ga4.measurementId
+const analyticsLabel = ads.enabled && ads.ga4?.enabled && ads.ga4.measurementId ? 'Allow site analytics and Google Analytics' : 'Allow site analytics'
 const advertising = ads.enabled && (ads.xPixel?.enabled || ads.capiEnabled) && !!ads.xPixel?.pixelId
 const temporary = ref(false)
 
@@ -13,6 +13,7 @@ function updateConsent(key: 'analytics' | 'advertising', value: boolean | 'indet
 
 const links = [
   { label: 'Directory', to: '/directory' },
+  { label: 'MCP & API', to: '/mcp' },
   { label: 'Our Vision', to: '/our-vision' },
 ]
 
@@ -35,15 +36,14 @@ const linkClass = 'text-catalog-muted-foreground hover:text-catalog-foreground f
       <nav class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Footer">
         <NuxtLink v-for="link in links" :key="link.to" :to="link.to" :class="linkClass">{{ link.label }}</NuxtLink>
       </nav>
-      <ClientOnly v-if="analytics || advertising">
+      <ClientOnly>
         <details class="mt-4 text-sm text-catalog-muted-foreground">
           <summary class="w-fit cursor-pointer rounded-sm py-2 focus-visible:ring-2">Privacy choices</summary>
           <div class="grid max-w-xl gap-3 py-2">
-            <p>Optional cookies help us measure visits and conversions. You can change either choice here at any time.</p>
+            <p>Optional analytics use a short-lived tab session to measure discovery, visits and website clicks. You can change either choice here at any time.</p>
             <UCheckbox
-              v-if="analytics"
               :model-value="preferences.analytics"
-              label="Allow Google Analytics"
+              :label="analyticsLabel"
               @update:model-value="updateConsent('analytics', $event)"
             />
             <UCheckbox

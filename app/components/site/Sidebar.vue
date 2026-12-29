@@ -13,6 +13,13 @@ const sections = [
     ],
   },
   {
+    label: 'Account',
+    items: [
+      { label: 'My listings', to: '/manage', icon: 'i-lucide-panels-top-left' },
+      { label: 'My submissions', to: '/submissions', icon: 'i-lucide-inbox' },
+    ],
+  },
+  {
     label: 'Topics & Stacks',
     items: [
       { label: 'AI & Agents', icon: 'i-lucide-bot' },
@@ -29,6 +36,7 @@ const activePath = computed(() => {
   const path = route.path.replace(/\/$/, '') || '/'
   if (path.startsWith('/builder/')) return '/builders'
   if (path.startsWith('/product/')) return '/directory'
+  if (path.startsWith('/manage/')) return '/manage'
   return path
 })
 

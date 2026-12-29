@@ -1,17 +1,12 @@
 <script setup lang="ts">
 import { usePageMeta } from '~/composables/usePageMeta'
 import { seo } from '~/config/seo'
-import { discoverTabs } from '~/data/discover-feed'
+import { discoverTabs } from '~~/shared/discover'
 
 usePageMeta(seo.pages.discover)
 
-const { tab, filters, resetFilters, projects, liked, toggleLike, hide, hasMore, loading, loadMore } = useDiscoverFeed()
-const page = ref<HTMLElement | null>(null)
+const { tab, filters, resetFilters, page, projects, error, hide, hasMore, loading, loadMore } = useDiscoverFeed()
 const tabs = [...discoverTabs]
-
-watch([tab, filters], () => {
-  page.value?.closest('.overflow-y-auto')?.scrollTo({ top: 0 })
-})
 </script>
 
 <template>
@@ -37,10 +32,9 @@ watch([tab, filters], () => {
     <DiscoverFeed
       :key="`${tab}:${filters.category}:${filters.stage}`"
       :projects="projects"
-      :liked="liked"
+      :error="error"
       :loading="loading"
       :has-more="hasMore"
-      @like="toggleLike"
       @hide="hide"
       @load-more="loadMore"
       @reset="resetFilters"

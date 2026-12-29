@@ -11,7 +11,31 @@ building.pub 的 Web 项目，基于 Nuxt 4 + Clerk + Creem + AdsManager + Cloud
 - [AdsManager](ads/README.md) 统一管理 GA4、X Pixel 和可选的服务端 X Conversion API，默认拒绝追踪。访客可在页脚分别控制统计和广告授权。
 - D1 + Drizzle 初始迁移、离线可展示的页面、Worker 本地预览及部署脚本。
 
-项目支持产品详情、投稿待审回执和官网跳转。
+项目投稿入口为 `/submit`，作者投稿为 `/submit?type=builder`。通过 `/submissions` 查询、补充或撤回，管理员在 `/admin/projects` 审核。访客应分别保存各项申请的编号和私密码。当前仅接受有公开链接的作品，详见 [V0.2 本地验收](_docs/building-pub-v0.2-web-submissions.md)。
+
+匿名 MCP 入口为 `node scripts/mcp/server.mjs`，只需配置 `BUILDING_PUB_API_BASE_URL`，例如本机 `http://127.0.0.1:34813/api/v1`。沿用 [V0.3.2.1 的 Codex 配置](_docs/building-pub-v0.3.2.1-anonymous-mcp.md)。运行 `get_submission_schema({})` 查看当前八个工具和参数。无需登录或个人令牌。
+
+登录后的创作者通过详情页进入 `/manage`，认领项目或作者后仍须送审资料变更及下架。管理权和署名分开。参见 [V0.4 权限说明](_docs/building-pub-v0.4-claims-management.md)。
+
+第三方 Agent 可从页脚进入 `/mcp`。Streamable HTTP 连接 `/api/mcp`，例如隔离本地服务的 `http://127.0.0.1:34813/api/mcp`。与 stdio 和 `/api/v1` 共用数据、限额和待审队列。参见 [V0.5 接入与权限](_docs/building-pub-v0.5-agent-access.md)。
+
+可信正式域上的公开详情会从已批准资料生成 JSON-LD，`/llms.txt` 提供目录和机器读取入口。预览环境继续禁止索引。参见 [V0.6 GEO](_docs/building-pub-v0.6-geo.md) 和 [统一验收清单](_docs/building-pub-v0.6-pre-release-review.md)。
+
+### 可选的一次发布通知
+
+新项目可在 `submit_project` 参数中同时加上 `projectContactEmail` 与 `contactSourceUrl`。仅采用项目方在官网、官方仓库或商店明确公开的业务联系地址，保留显示该地址的页面。找不到就省略两项。站长在原项目审核表单核实后才能使用候选。
+
+已投稿时先打开回执中的 `/submission-result/{id}`。待审时，可在页面确认用途后填写自己的通知邮箱，或点击 **Copy Prompt** 交给 Agent。若只想补交项目官方候选，使用下面的 MCP 调用，按实际回执和查证结果替换变量。
+
+```js
+subscribe_submission_email({
+  resultId: new URL(receipt.url).pathname.split('/').at(-1),
+  email: verifiedPublicBusinessEmail,
+  contactSourceUrl: officialContactPage
+})
+```
+
+工具只提交官方候选，不能读取或替换已有地址。个人主动订阅优先。请勿重新投稿或把联系方式放进公开介绍。默认关闭真实发信。迁移、HTTP 示例、开通条件及测试证据见 [V0.3.2.2 验收报告](_docs/building-pub-v0.3.2.2-email.md)。
 
 ## AI-Ready Design System
 
@@ -86,7 +110,7 @@ pnpm exec wrangler d1 execute DB --local --file /absolute/path/to/your-products.
 
 服务端 X CAPI 默认关闭。启用前审核 `drizzle/0004_ads_attribution.sql`，在 Worker Secrets 配置 `NUXT_X_CONVERSION_API_ACCESS_TOKEN`，并按 [权限、授权与联调步骤](ads/README.md) 配置 X_CAPI_ENABLED 和事件白名单。双端复用服务端转化 ID。授权后的 X 点击归因有效期 7 天，支付只在已验证 Webhook 处理成功后上报。
 
-GA4 采用手动页面统计，在 Web 数据流的增强型衡量中关闭基于历史记录的页面变化。X 基础代码记录首次访问，SPA 切页需要 `X_PIXEL_PAGE_VIEW_EVENT_ID`。页脚 Privacy choices 仅在平台启用并有 ID 时显示。上线前补齐隐私政策。
+GA4 采用手动页面统计，在 Web 数据流的增强型衡量中关闭基于历史记录的页面变化。X 基础代码记录首次访问，SPA 切页需要 `X_PIXEL_PAGE_VIEW_EVENT_ID`。页脚 Privacy choices 默认关闭站内统计，启用 GA4 后沿用相同统计授权，X 授权独立。上线前补齐隐私政策。
 
 首页使用 `shared/site.ts` 中的 `sitePages.home` 和 `usePageSeo`，canonical 指向 `/`。已发布项目目录通过 `app/config/seo.ts` 与 `usePageMeta` 设置页面信息，canonical 指向 `/directory`。
 
@@ -101,13 +125,13 @@ usePageMeta(seo.pages.directory)
 
 canonical 使用配置中的正式网址 `https://building.pub`，不包含访问地址中的查询参数或 hash。支付状态页设置 `noindex, nofollow`。登录、后台和法律占位页的 robots 规则在 SEO 配置中维护。`APP_URL` 继续用于服务端支付回跳地址，与页面 SEO 分别配置。
 
-站内项目详情统一使用 `/product/[slug]`。旧地址 `/products/[slug]` 和 `/tools/[slug]` 通过 301 重定向到新地址。`GET /api/projects/:slug` 只读取已发布项目及关联的公开 builder 信息；不存在、未发布或非法 slug 均返回 404。若 API 未返回可用项目，页面仅对 `shared/directory-products.ts` 中完全匹配的 slug 展示精选项目的公开静态资料。已发布数据优先。页面支持缺图回退、失败重试、官网跳转和分享，标题、描述、分享图片及 canonical 随产品更新，分享与 canonical 使用新的单数地址。当前尚无作者简介、许可证名称和技术栈字段，对应内容不填入设计稿的示例数据。可用 `pnpm test:products` 运行详情 API、页面交互和隔离原生 D1 联调测试；本地启动后用实际已发布的 slug 访问页面，并用不存在的 slug 检查空态。
+站内公开详情使用 `/product/{slug}` 与 `/builder/{slug}`。只有项目仍公开时，`/products/{slug}`、`/tools/{slug}` 才跳转到规范地址。未公开内容返回 404。`/sitemap.xml` 直接查 D1。仅生产绑定和正式 origin 同时匹配时允许索引，其他环境返回空 Sitemap。管理入口 `/admin/projects` 的 Publication 用于提交和审核变更，Analytics 查看最近 7 或 30 天的汇总。见 [V0.3 验收与发布前检查](_docs/building-pub-v0.3-seo-analytics.md)。
 
 公开 Project DTO 另提供独立的 `claimStatus`。当前没有可信的认领持久化字段，服务统一默认 `unclaimed`；Builder 关联和 Admin 批准发布均不会变成 Claimed。详情卡片的展示条件、数据异常处理、Builder 主页依赖及后续独立 Migration 计划见 [认领状态说明](_docs/building-pub-project-claim-status.md)。
 
-全站固定使用 `app/layouts/default.vue` 的页头、侧栏、页脚和主内容区间距，页面无需单独引入布局组件。首页使用 `app/data/discover-home.ts` 中的示例开发者、项目关联和相对时间。已发布项目从 `/directory` 进入。
+全站固定使用 `app/layouts/default.vue` 的页头、侧栏、页脚和主内容区间距，页面无需单独引入布局组件。首页和 `/discover` 从 `/api/discover` 读取公开项目和已核实署名。`/directory` 保持独立排序。
 
-`/terms`、`/privacy`、`/refund-policy` 是待发布占位页，上线前填写 building.pub 的实际条款。账号管理使用 Clerk UserButton。
+`/terms`、`/privacy` 仅说明测试期行为，`/refund-policy` 仍为占位页。上线前核实实际条款、联系方式及数据清理流程。账号管理使用 Clerk UserButton。
 
 ## building.pub 部署配置
 
@@ -128,7 +152,7 @@ pnpm exec wrangler login
 pnpm exec wrangler d1 create building-pub-db
 ```
 
-部署前编辑 `wrangler.jsonc`：将 Worker name 从 `nuxt-saas-starter` 改为 `building-pub`，D1 database_name 从 `nuxt-saas-starter-db` 改为 `building-pub-db`，database_id 填入实际创建结果；将 `APP_ENVIRONMENT` 改为 `production`、`APP_URL` 设为 `https://building.pub`。站点名称、描述和 SEO 正式网址在 `app/config/seo.ts` 中维护。按需绑定 building.pub 自定义域名 routes 并配置支付开关。公开统计配置在构建时读取。
+V0.6 完成且站长另行授权后，先核对 `wrangler.jsonc` 的 Worker、D1 名称和 ID、Queue 生产者与消费者、`APP_ENVIRONMENT` 与 `APP_URL`。当前模板或测试绑定不能直接作为生产目标。站点名称、描述和 SEO 正式网址在 `app/config/seo.ts` 中维护。按需绑定 building.pub 自定义域名 routes 并配置支付开关。公开统计配置在构建时读取。
 
 `pnpm deploy` 会同步 `.env.production` 中的 Secrets。若需单独更新某项 Secret，也可使用 Wrangler（不要提交密钥到源码）：
 

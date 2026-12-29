@@ -12,9 +12,18 @@ test('robots.txt allows only the public paths and points at the sitemap', () => 
     'Allow: /builders$',
     'Allow: /submit$',
     'Allow: /directory$',
+    'Allow: /mcp$',
     'Allow: /builder/',
     'Allow: /product/',
     'Allow: /products/',
+    'Allow: /tools/',
+    'Allow: /llms.txt$',
+    'Allow: /sitemap.xml$',
+    'Disallow: /',
+    '',
+    'User-agent: GPTBot',
+    'User-agent: ClaudeBot',
+    'User-agent: Google-Extended',
     'Disallow: /',
     '',
     'Sitemap: https://building.pub/sitemap.xml',
@@ -36,6 +45,7 @@ test('sitemap.xml lists only the public urls', () => {
     '  <url><loc>https://building.pub/builders</loc></url>',
     '  <url><loc>https://building.pub/submit</loc></url>',
     '  <url><loc>https://building.pub/directory</loc></url>',
+    '  <url><loc>https://building.pub/mcp</loc></url>',
     '</urlset>',
     '',
   ].join('\n'))
@@ -50,7 +60,7 @@ test('public pages and detail paths are indexable only without a query', () => {
     assert.equal(isIndexablePath(path), true)
     assert.equal(isIndexablePath(path, true), false)
   }
-  for (const path of ['/login', '/pricing', '/privacy', '/terms', '/refund-policy', '/admin/projects', '/admin/submissions', '/about', '/categories', '/our-vision/', '/builders/', '/directory/', '/products', '/discover', '/discover/', '/builder', '/builder/', '/product', '/product/', '/products/', '/product/tool/extra']) {
+  for (const path of ['/login', '/pricing', '/privacy', '/terms', '/refund-policy', '/manage', '/manage/project/example', '/admin/projects', '/admin/submissions', '/about', '/categories', '/our-vision/', '/builders/', '/directory/', '/products', '/discover', '/discover/', '/builder', '/builder/', '/product', '/product/', '/products/', '/product/tool/extra']) {
     assert.equal(isIndexablePath(path), false)
   }
 })

@@ -1,14 +1,23 @@
 <script setup lang="ts">
+import { authorDraft } from '~/utils/web-author'
+import { discoverProjects } from '~/data/discover-feed'
+import type { DiscoverFilters } from '~~/shared/discover'
 import type { ContentStatus } from '~/types/design-system'
 import type { SubmissionDraft } from '~~/shared/submissions'
 import { submissionDraftErrors } from '~~/shared/submissions'
-import { projectCategories, projectStages } from '~~/shared/projects'
+import { projectCategories, projectKinds, projectStages } from '~~/shared/projects'
 
 useSeoMeta({ title: 'Design system — local development', robots: 'noindex, nofollow' })
 const status = ref<ContentStatus>('ready')
 const statuses: ContentStatus[] = ['ready', 'loading', 'empty', 'error']
 const retries = ref(0)
-const discover = reactive(useDiscoverFeed())
+const discover = reactive({
+  filters: { category: '', stage: '' } as DiscoverFilters,
+  projects: [...discoverProjects],
+  resetFilters() { discover.filters = { category: '', stage: '' } },
+  hide(id: string) { discover.projects = discover.projects.filter(project => project.id !== id) },
+})
+const demoAuthor = ref(authorDraft())
 const metrics = [{ id: 'sample', label: 'Example value', value: 0, description: 'Fixture data, not a live account.' }]
 const details = [{ id: 'version', label: 'Nuxt UI', value: '4.10.0' }, { id: 'empty', label: 'Missing value', value: null }]
 const features = [{ id: 'reuse', title: 'Reuse existing UI', description: 'Compose Nuxt UI primitives with documented project recipes.', icon: 'i-lucide-blocks' }]
@@ -18,6 +27,7 @@ const submitExampleDraft = reactive<SubmissionDraft>({ projectUrl: 'https://exam
 const submitExampleReceipt = { id: '11111111-2222-4333-8444-555555555555', status: 'pending' as const, submittedAt: '2026-11-07T00:00:00.000Z', name: 'Local fixture', projectUrl: 'https://example.com' }
 function updateSubmitExample(field: keyof SubmissionDraft, value: string) {
   if (field === 'category') submitExampleDraft.category = projectCategories.find(item => item === value) ?? ''
+  else if (field === 'kind') submitExampleDraft.kind = projectKinds.find(item => item === value) ?? ''
   else if (field === 'stage') submitExampleDraft.stage = projectStages.find(item => item === value) ?? ''
   else submitExampleDraft[field] = value
 }
@@ -77,21 +87,26 @@ function updateSubmitExample(field: keyof SubmissionDraft, value: string) {
       </div>
       <DiscoverFeed
         :projects="status === 'empty' ? [] : discover.projects.slice(0, 2)"
-        :liked="discover.liked"
+        :error="status === 'error'"
         :loading="status === 'loading'"
         :has-more="false"
-        @like="discover.toggleLike"
+        @load-more="status = 'ready'"
         @hide="discover.hide"
         @reset="discover.resetFilters(); status = 'ready'"
       />
     </section>
     <section aria-label="Submit components" class="space-y-4">
       <h2 class="text-xl font-semibold">Submit flow — fixture only, no requests or persistence</h2>
+      <SubmitAuthor :draft="demoAuthor" :builders="[]" :required="false" work="Example" @update="demoAuthor = $event" />
+      <SubmitReceipts :tickets="[submitExampleReceipt].map(item => ({ ...item, kind: 'project' as const }))" />
+      <DiscoverProjectCard v-if="discoverProjects[0]" :project="discoverProjects[0]" preview />
       <div class="flex gap-2">
         <UButton v-for="step in (['begin', 'process', 'done'] as const)" :key="step" variant="outline" @click="submitExampleStep = step">{{ step }}</UButton>
       </div>
       <SubmitBegin v-if="submitExampleStep === 'begin'" :project-url="submitExampleDraft.projectUrl" :extraction-status="status === 'loading' ? 'loading' : status === 'error' ? 'error' : 'idle'" :error="status === 'error' ? 'Fixture extraction error' : ''" @update-url="submitExampleDraft.projectUrl = $event" @extract="submitExampleStep = 'process'" @manual="submitExampleStep = 'process'" />
-      <SubmitProcess v-else-if="submitExampleStep === 'process'" :draft="submitExampleDraft" :errors="submissionDraftErrors(submitExampleDraft)" :extraction-status="status === 'loading' ? 'loading' : 'success'" :extraction-error="status === 'error' ? 'Fixture extraction error' : ''" extraction-notice="Local fixture; no website has been fetched." :submitting="false" :submission-error="status === 'error' ? 'Fixture submission error' : ''" @update="updateSubmitExample" @back="submitExampleStep = 'begin'" @submit="submitExampleStep = 'done'" />
+      <SubmitProcess v-else-if="submitExampleStep === 'process'" :draft="submitExampleDraft" :errors="submissionDraftErrors(submitExampleDraft)" :extraction-status="status === 'loading' ? 'loading' : 'success'" :extraction-error="status === 'error' ? 'Fixture extraction error' : ''" extraction-notice="Local fixture; no website has been fetched." :submitting="false" :submission-error="status === 'error' ? 'Fixture submission error' : ''" @update="updateSubmitExample" @back="submitExampleStep = 'begin'" @submit="submitExampleStep = 'done'">
+        <template #author><p class="text-sm">No builder suggested for this fixture.</p></template>
+      </SubmitProcess>
       <SubmitDone v-else :submission="submitExampleReceipt" @another="submitExampleStep = 'begin'" />
     </section>
   </div>

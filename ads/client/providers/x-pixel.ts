@@ -64,7 +64,7 @@ export function xPixel(config: AdsConfig['xPixel'], paired = false): Provider {
           // Match the official Pixel bootstrap's Arguments queue.
           // eslint-disable-next-line prefer-rest-params
           const args = arguments
-          if (stub.exe) stub.exe.apply(stub, Array.from(args))
+          if (stub.exe) stub.exe(...Array.from(args))
           else stub.queue.push(args)
         }
         stub.queue = []

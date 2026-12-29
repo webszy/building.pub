@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { projectCategories, projectStages, PROJECT_NAME_MAX, PROJECT_TAGLINE_MAX, PROJECT_DESCRIPTION_MAX } from '~~/shared/projects'
+import { projectCategories, projectKinds, projectStages, PROJECT_NAME_MAX, PROJECT_TAGLINE_MAX, PROJECT_DESCRIPTION_MAX } from '~~/shared/projects'
 import { parseHttpUrl, SUBMISSION_URL_MAX, type SubmissionDraft, type SubmissionDraftErrors } from '~~/shared/submissions'
 import type { ExtractionStatus } from '~/utils/submit-session'
 
+defineSlots<{ author?(): unknown, preview?(): unknown }>()
 const props = defineProps<{
   draft: SubmissionDraft
   errors: SubmissionDraftErrors
@@ -101,38 +102,48 @@ const inputUi = { base: 'rounded-lg bg-catalog-card text-catalog-foreground ring
           <UFormField label="Description" name="description" :error="errors.description" :hint="`${draft.description.length}/${PROJECT_DESCRIPTION_MAX}`" class="md:col-span-2">
             <UTextarea :model-value="draft.description" :maxlength="PROJECT_DESCRIPTION_MAX" :disabled="submitting" :rows="5" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'description', String($event ?? ''))" />
           </UFormField>
-          <UFormField label="Logo URL" name="logoUrl" :error="errors.logoUrl" help="Optional remote image URL.">
-            <UInput :model-value="draft.logoUrl" type="url" :maxlength="SUBMISSION_URL_MAX" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'logoUrl', String($event ?? ''))" />
-          </UFormField>
-          <UFormField label="Preview Image URL" name="previewImageUrl" :error="errors.previewImageUrl" help="Optional remote image URL.">
-            <UInput :model-value="draft.previewImageUrl" type="url" :maxlength="SUBMISSION_URL_MAX" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'previewImageUrl', String($event ?? ''))" />
-          </UFormField>
           <UFormField label="Category" name="category" required :error="errors.category">
             <USelect :model-value="draft.category || undefined" :items="[...projectCategories]" placeholder="Choose a category" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'category', String($event ?? ''))" />
           </UFormField>
           <UFormField label="Stage" name="stage" required :error="errors.stage">
             <USelect :model-value="draft.stage || undefined" :items="[...projectStages]" placeholder="Choose a stage" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'stage', String($event ?? ''))" />
           </UFormField>
+          <details class="space-y-3 md:col-span-2" :open="!!errors.logoUrl || !!errors.previewImageUrl">
+            <summary class="cursor-pointer text-sm font-semibold">Optional images and project kind</summary>
+            <UFormField label="Logo URL" name="logoUrl" :error="errors.logoUrl" help="Optional remote image URL.">
+              <UInput :model-value="draft.logoUrl" type="url" :maxlength="SUBMISSION_URL_MAX" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'logoUrl', String($event ?? ''))" />
+            </UFormField>
+            <UFormField label="Preview Image URL" name="previewImageUrl" :error="errors.previewImageUrl" help="Optional remote image URL.">
+              <UInput :model-value="draft.previewImageUrl" type="url" :maxlength="SUBMISSION_URL_MAX" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'previewImageUrl', String($event ?? ''))" />
+            </UFormField>
+            <UFormField label="Project kind" name="kind">
+              <USelect :model-value="draft.kind || undefined" :items="[...projectKinds]" placeholder="Optional" :disabled="submitting" size="lg" class="w-full" :ui="inputUi" @update:model-value="emit('update', 'kind', String($event ?? ''))" />
+            </UFormField>
+          </details>
+          <slot name="author" />
         </fieldset>
 
-        <section class="overflow-hidden rounded-xl bg-catalog-muted/70 p-4" aria-label="Project preview">
+        <section class="mx-auto max-w-md overflow-hidden rounded-xl bg-catalog-muted/70 p-4" aria-label="Project preview">
           <p class="mb-3 text-[11px] tracking-wider text-catalog-muted-foreground uppercase">Project Preview</p>
-          <div class="overflow-hidden rounded-lg bg-catalog-card border border-catalog-border">
-            <img v-if="previewSource && !previewFailed" :key="previewSource" :src="previewSource" alt="Project preview image" class="aspect-video w-full object-cover" referrerpolicy="no-referrer" @error="previewFailed = true">
-            <div v-else class="flex aspect-video items-center justify-center bg-catalog-secondary text-catalog-muted-foreground">
-              <UIcon name="i-lucide-image" class="size-9" aria-hidden="true" />
-              <span class="sr-only">No preview image available</span>
-            </div>
-            <div class="flex min-w-0 items-start gap-3 p-4">
-              <img v-if="logoSource && !logoFailed" :key="logoSource" :src="logoSource" alt="Project logo" class="h-10 w-10 shrink-0 rounded-lg object-cover" referrerpolicy="no-referrer" @error="logoFailed = true">
-              <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-catalog-accent text-catalog-primary" aria-label="Logo unavailable">{{ draft.name.trim().charAt(0) || '?' }}</span>
-              <div class="min-w-0">
-                <h2 class="break-words text-lg text-catalog-foreground">{{ draft.name || 'Project name' }}</h2>
-                <p class="mt-1 break-words text-[13px] text-catalog-muted-foreground">{{ draft.tagline || 'Your project tagline' }}</p>
-                <p class="mt-2 text-[11px] text-catalog-muted-foreground">{{ draft.category || 'Choose a category' }} · {{ draft.stage || 'Choose a stage' }}</p>
+          <slot name="preview">
+            <div class="overflow-hidden rounded-lg bg-catalog-card border border-catalog-border">
+              <img v-if="previewSource && !previewFailed" :key="previewSource" :src="previewSource" alt="Project preview image" class="aspect-[5/4] w-full object-cover" referrerpolicy="no-referrer" @error="previewFailed = true">
+              <div v-else class="flex aspect-[5/4] items-center justify-center bg-catalog-secondary text-catalog-muted-foreground">
+                <UIcon name="i-lucide-image" class="size-9" aria-hidden="true" />
+                <span class="sr-only">No preview image available</span>
+              </div>
+              <div class="flex min-w-0 items-start gap-3 p-4">
+                <img v-if="logoSource && !logoFailed" :key="logoSource" :src="logoSource" alt="Project logo" class="h-10 w-10 shrink-0 rounded-lg object-cover" referrerpolicy="no-referrer" @error="logoFailed = true">
+                <span v-else class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-catalog-accent text-catalog-primary" aria-label="Logo unavailable">{{ draft.name.trim().charAt(0) || '?' }}</span>
+                <div class="min-w-0">
+                  <h2 class="break-words text-lg text-catalog-foreground">{{ draft.name || 'Project name' }}</h2>
+                  <p class="mt-1 break-words text-[13px] text-catalog-muted-foreground">{{ draft.tagline || 'Your project tagline' }}</p>
+                  <p class="mt-2 whitespace-pre-line text-sm wrap-anywhere">{{ draft.description }}</p>
+                  <p class="mt-2 text-[11px] text-catalog-muted-foreground">{{ draft.category || 'Choose a category' }} · {{ draft.stage || 'Choose a stage' }}</p>
+                </div>
               </div>
             </div>
-          </div>
+          </slot>
         </section>
 
         <p v-if="errors.form" role="alert" class="text-[13px] text-error">{{ errors.form }}</p>

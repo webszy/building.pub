@@ -45,6 +45,17 @@ const reject = (await import('../admin/submissions/[id]/reject.post.ts')).defaul
 const detail = (await import('../admin/submissions/[id].get.ts')).default
 const list = (await import('../admin/submissions/index.get.ts')).default
 const publicProjects = (await import('../projects/index.get.ts')).default
+const addBuilder = (await import('../admin/builder-submissions/index.post.ts')).default
+const reviewBuilder = (await import('../admin/builder-submissions/[id].post.ts')).default
+const builderQueue = (await import('../admin/builder-submissions/index.get.ts')).default
+const addProject = (await import('../admin/submissions/index.post.ts')).default
+const credit = (await import('../admin/attributions.post.ts')).default
+const resources = (await import('../admin/resources.get.ts')).default
+const directory = (await import('../builders/index.get.ts')).default
+const webSubmit = (await import('./web.post.ts')).default
+const receipt = (await import('./receipt.post.ts')).default
+const mine = (await import('./mine.get.ts')).default
+const feedback = (await import('../admin/follow-up.post.ts')).default
 clerkHooks.deregister()
 const now = new Date('2026-11-07T00:00:00Z')
 
@@ -81,6 +92,7 @@ test('the generated migration preserves a URL-only row and all Project/Billing d
     applyTestMigrations(db.sqlite, migrationFiles.slice(3, 4))
     assert.deepEqual(unchanged(), before)
     assert.equal(db.sqlite.prepare('SELECT name FROM billing_products WHERE id = ?').get('billing-sentinel')?.name, 'Sentinel')
+    applyTestMigrations(db.sqlite, migrationFiles.slice(4))
     const legacy = await getSubmission(db.database, 'legacy')
     assert.equal(legacy.name, null)
     assert.equal(legacy.category, null)
@@ -264,4 +276,198 @@ test('anonymous and ordinary users cannot read or review stored structured detai
     assert.equal((await db.database.select().from(submissions))[0]?.status, 'pending')
   }
   finally { db.close() }
+})
+
+const profile = { slug: 'studio', name: 'Studio', type: 'Team', githubUrl: 'https://github.com/Studio/' }
+const author = { profile, sourceUrl: 'https://source.example', evidence: 'private proof' }
+const draft = { ...body, websiteUrl: body.projectUrl, slug: 'first', kind: 'CLI', reviewNote: 'private note' }
+
+test('joint intake, independent review, explicit publication, duplicate and failed credits', async (t) => {
+  const db = createTestDatabase()
+  t.after(db.close)
+  await admin(db)
+  const request = (payload: unknown, id?: string) => handlerEvent(event(payload, db.binding, { admin: true, id }))
+  const created = await post(handlerEvent(event({ ...body, kind: 'CLI', author }, db.binding)))
+  assert.ok(created.success)
+  assert.equal(Object.hasOwn(created.data, 'author'), false)
+  const queue = await builderQueue(request({}))
+  assert.ok(queue.success)
+  const candidate = queue.data.items[0]!
+  assert.equal(candidate.projectSubmissionId, created.data.id)
+  assert.equal((await getSubmission(db.database, created.data.id)).kind, 'CLI')
+  const conflict = await addBuilder(request({ ...author, profile: { ...profile, slug: 'alias', githubUrl: 'https://github.com/studio' } }))
+  assert.equal(!conflict.success && conflict.code, 'BUILDER_CONFLICT')
+  const approved = await approve(request(draft, created.data.id))
+  assert.ok(approved.success)
+  const projectId = approved.data.projectId
+  assert.deepEqual((await publicProjects(request({}))).data?.projects[0]?.builders, [])
+  const edit = { action: 'approve', profile: { ...profile, name: 'Edited', publishedAt: 1 }, reviewNote: 'internal' }
+  const saved = await reviewBuilder(request(edit, candidate.id))
+  assert.ok(saved.success)
+  const builderId = saved.data.builderId
+  assert.ok(builderId)
+  assert.equal((await directory(request({}))).data?.total, 0)
+  assert.equal((await reviewBuilder(request(edit, candidate.id))).success, false)
+  assert.equal((await approve(request(draft, created.data.id))).success, false)
+  const verify = { action: 'verify', builderId, projectId, evidence: author.evidence }
+  assert.equal((await credit(request({ ...verify, evidence: '' }))).success, false)
+  db.sqlite.exec("CREATE TRIGGER fail_publish BEFORE UPDATE ON builders BEGIN SELECT RAISE(ABORT,'fail publish'); END")
+  assert.equal((await credit(request(verify))).success, false)
+  assert.equal(db.sqlite.prepare('select count(*) as n from project_builders').get()?.n, 0)
+  db.sqlite.exec('DROP TRIGGER fail_publish')
+  assert.equal((await credit(request(verify))).success, true)
+  assert.equal((await credit(request(verify))).success, true)
+  const published = await directory(request({}))
+  assert.equal(published.data?.builders[0]?.name, 'Edited')
+  assert.equal(published.data?.builders[0]?.claimStatus, 'unclaimed')
+  assert.equal(published.data?.builders[0]?.projectCount, 1)
+  const works = await publicProjects(request({}))
+  assert.equal(works.data?.projects[0]?.builders[0]?.id, builderId)
+  assert.doesNotMatch(JSON.stringify([works, published]), /private proof|private note|source.example|internal|verifiedBy/)
+  const next = await post(handlerEvent(event({ projectUrl: 'https://two.example', author: { builderId, evidence: 'byline' } }, db.binding)))
+  assert.ok(next.success)
+  assert.equal((await getSubmission(db.database, next.data.id)).suggestedBuilderId, builderId)
+  const work = await approve(request({ ...draft, websiteUrl: 'https://two.example', slug: 'two' }, next.data.id))
+  assert.ok(work.success)
+  assert.equal((await credit(request({ ...verify, projectId: work.data.projectId }))).success, true)
+  assert.equal((await directory(request({}))).data?.builders[0]?.projectCount, 2)
+  assert.equal((await credit(request({ ...verify, action: 'unlink' }))).success, true)
+  assert.equal((await directory(request({}))).data?.builders[0]?.projectCount, 1)
+  assert.deepEqual(db.sqlite.prepare('pragma foreign_key_check').all(), [])
+})
+
+test('admin intake can resolve alternate entries, keep namesakes separate, reject and reuse existing resources', async (t) => {
+  const db = createTestDatabase()
+  t.after(db.close)
+  await admin(db)
+  const request = (payload: unknown, id?: string) => handlerEvent(event(payload, db.binding, { admin: true, id }))
+  const intake = await addProject(request(body))
+  assert.ok(intake.success)
+  const work = await approve(request(draft, intake.data.id))
+  assert.ok(work.success)
+  const projectId = work.data.projectId
+  const alternate = await addProject(request({ projectUrl: 'https://store.example/app' }))
+  assert.ok(alternate.success)
+  assert.equal((await approve(request({ existingProjectId: projectId }, alternate.data.id))).success, true)
+  const repeated = await post(handlerEvent(event({ projectUrl: 'https://store.example/app/?utm_source=again' }, db.binding)))
+  assert.equal(!repeated.success && repeated.code, 'URL_TAKEN')
+  const builder = await addBuilder(request({ ...author, projectId }))
+  assert.ok(builder.success)
+  const result = await reviewBuilder(request({ action: 'approve' }, builder.data.id))
+  assert.ok(result.success)
+  const builderId = result.data.builderId
+  assert.equal((await credit(request({ action: 'verify', builderId, projectId, evidence: 'confirmed' }))).success, true)
+  for (const action of ['approve', 'reject']) {
+    const alias = await addBuilder(request({ ...author, profile: { name: profile.name, type: 'Team', slug: 'alias-' + action } }))
+    assert.ok(alias.success)
+    const review = await reviewBuilder(request({ action, existingBuilderId: builderId, reviewNote: 'editor only' }, alias.data.id))
+    assert.ok(review.success)
+    assert.equal(review.data.reviewNote, 'editor only')
+    assert.equal(review.data.builderId, action === 'reject' ? null : builderId)
+  }
+  const snapshot = await resources(request({}))
+  assert.equal(snapshot.data?.works.length, 1)
+  assert.equal(snapshot.data?.profiles.length, 1)
+  assert.equal(snapshot.data?.credits[0]?.verifiedBy, 'admin-local')
+  assert.equal(db.sqlite.prepare('select count(*) as n from users').get()?.n, 1)
+})
+
+test('ordinary users cannot read, approve or publish through any admin intake handler', async (t) => {
+  const db = createTestDatabase()
+  t.after(db.close)
+  await db.database.insert(users).values({ id: 'u', clerkUserId: 'clerk_test_admin', role: 'user', createdAt: now, updatedAt: now, lastSeenAt: now })
+  for (const handler of [addProject, approve, reject, addBuilder, reviewBuilder, builderQueue, resources, credit]) {
+    const input = event({ ...author, ...body, action: 'verify', builderId: 'b', projectId: 'p', role: 'admin' }, db.binding, { admin: true })
+    await handler(handlerEvent(input))
+    assert.equal(input.status, 403)
+  }
+  assert.equal(db.sqlite.prepare('select count(*) as n from submissions').get()?.n, 0)
+  assert.equal(db.sqlite.prepare('select count(*) as n from builder_submissions').get()?.n, 0)
+})
+
+test('a failed paired submission or approval rolls back both writes', async (t) => {
+  const db = createTestDatabase()
+  t.after(db.close)
+  await admin(db)
+  db.sqlite.exec("CREATE TRIGGER fail_pair BEFORE INSERT ON builder_submissions BEGIN SELECT RAISE(ABORT,'fail'); END")
+  assert.equal((await post(handlerEvent(event({ ...body, author }, db.binding)))).success, false)
+  assert.equal(db.sqlite.prepare('select count(*) as n from submissions').get()?.n, 0)
+  db.sqlite.exec("DROP TRIGGER fail_pair; CREATE TRIGGER fail_review BEFORE UPDATE ON builder_submissions BEGIN SELECT RAISE(ABORT,'fail'); END")
+  const intake = await addBuilder(handlerEvent(event(author, db.binding, { admin: true })))
+  assert.ok(intake.success)
+  assert.equal((await reviewBuilder(handlerEvent(event({ action: 'approve' }, db.binding, { admin: true, id: intake.data.id })))).success, false)
+  assert.equal(db.sqlite.prepare('select count(*) as n from builders').get()?.n, 0)
+  assert.equal(db.sqlite.prepare('select status from builder_submissions').get()?.status, 'pending')
+})
+
+test('Web receipt handlers derive two account identities only from Clerk and D1', async (t) => {
+  const db = createTestDatabase()
+  t.after(db.close)
+  for (const id of ['first', 'second']) {
+    await db.database.insert(users).values({ id, clerkUserId: 'clerk-' + id, role: 'user', createdAt: now, updatedAt: now, lastSeenAt: now })
+  }
+  const as = (name: string, payload: unknown) => {
+    const input = event(payload, db.binding)
+    input.context.auth = () => ({ isAuthenticated: true, userId: 'clerk-' + name })
+    return handlerEvent(input)
+  }
+  for (const name of ['first', 'second']) {
+    const response = await webSubmit(as(name, { batchId: crypto.randomUUID(), codes: [], relationship: 'creator',
+      project: { ...body, projectUrl: 'https://accounts.example/' + name, submittedBy: 'admin', status: 'approved' } }))
+    assert.ok(response.success)
+    assert.equal(response.data.guest, false)
+    const id = response.data.receipts[0]!.id
+    const own = await mine(as(name, {}))
+    assert.ok(own.success)
+    assert.deepEqual(own.data.map(item => item.id), [id])
+    const read = { id, action: 'read' }
+    assert.equal((await receipt(as(name, read))).data?.status, 'pending')
+    const other = name === 'first' ? 'second' : 'first'
+    for (const action of ['read', 'withdraw', 'supplement']) {
+      const payload = { action, id, revision: 0, reply: 'unauthorized' }
+      assert.equal((await receipt(as(other, payload))).success, false)
+      assert.equal((await receipt(handlerEvent(event(payload, db.binding)))).success, false)
+    }
+    assert.equal((await feedback(as(name, { id, revision: 0, action: 'request', feedback: 'No' }))).success, false)
+    assert.equal((await getSubmission(db.database, id)).submittedBy, name)
+  }
+  assert.equal((await mine(handlerEvent(event({}, db.binding)))).success, false)
+  for (const origin of [undefined, 'https://other.example']) {
+    const input = event({}, db.binding)
+    input.headers.origin = origin
+    await webSubmit(handlerEvent(input))
+    assert.equal(input.status, 403)
+  }
+})
+
+test('Web builder approved first is private until the project is approved and an admin verifies the credit', async (t) => {
+  const db = createTestDatabase()
+  t.after(db.close)
+  await admin(db)
+  const codes = ['a'.repeat(64), 'b'.repeat(64)]
+  const accepted = await webSubmit(handlerEvent(event({
+    relationship: 'creator', codes, batchId: crypto.randomUUID(), project: body,
+    author: { profile: { name: 'Early', type: 'Person', slug: 'early', headline: 'Maker' },
+      sourceUrl: 'https://early.example', evidence: 'Maker page', evidenceUrl: 'https://early.example/work' },
+  }, db.binding)))
+  assert.ok(accepted.success)
+  const pid = accepted.data.receipts[0]!.id
+  const bid = accepted.data.receipts[1]!.id
+  const review = (data: unknown, id?: string) => handlerEvent(event(data, db.binding, { admin: true, id }))
+  const check = async () => (await receipt(handlerEvent(event({ id: bid, code: codes[1], action: 'read' }, db.binding)))).data
+  const person = await reviewBuilder(review({ action: 'approve', feedback: 'Profile accepted', reviewNote: 'private' }, bid))
+  assert.ok(person.success)
+  assert.equal((await check())?.feedback, 'Profile accepted')
+  assert.equal((await check())?.publicPath, null)
+  const work = await approve(review({ ...body, slug: 'first', websiteUrl: body.projectUrl }, pid))
+  assert.ok(work.success)
+  assert.equal((await check())?.publicPath, null)
+  const verified = await credit(review({ action: 'verify', projectId: work.data.projectId, builderId: person.data.builderId, evidence: 'confirmed' }))
+  assert.ok(verified.success)
+  assert.equal((await check())?.publicPath, '/builder/early')
+  assert.equal((await check())?.credited, true)
+  assert.equal((await publicProjects(review({}))).data?.projects[0]?.builders[0]?.slug, 'early')
+  db.sqlite.exec('update projects set published_at=null')
+  assert.equal((await check())?.publicPath, null)
+  assert.equal((await check())?.credited, false)
 })

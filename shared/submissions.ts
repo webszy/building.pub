@@ -19,8 +19,9 @@ export const SUBMISSION_BODY_MAX = 8_192
 export const REVIEW_BODY_MAX = 16_384
 export const ADMIN_PAGE_SIZE_DEFAULT = 20
 export const ADMIN_PAGE_SIZE_MAX = 50
-export const SUBMISSION_IP_LIMIT = 8
-export const SUBMISSION_IP_WINDOW_SECONDS = 10 * 60
+export const SUBMISSION_IP_LIMIT = 5
+export const SUBMISSION_IP_WINDOW_SECONDS = 60
+export const PROJECT_HOURLY_LIMIT = 30
 export const SUBMISSION_GLOBAL_LIMIT = 60
 export const SUBMISSION_GLOBAL_WINDOW_SECONDS = 60 * 60
 
@@ -43,6 +44,7 @@ export interface ProjectDraft {
 
 /** User-confirmed project data. Slug, publishing and review fields are admin-owned. */
 export interface SubmissionProjectDetails {
+  kind?: ProjectKind
   name: string
   tagline: string | null
   description: string | null
@@ -53,6 +55,7 @@ export interface SubmissionProjectDetails {
 }
 
 export interface SubmissionDraft {
+  kind?: ProjectKind | ''
   projectUrl: string
   name: string
   tagline: string
@@ -81,7 +84,18 @@ export interface ConfirmedSubmission extends SubmissionReceipt {
   projectUrl: string
 }
 
-export interface SubmissionPublic {
+// Only the guarded admin endpoints may return this shape. Anonymous writes return SubmissionReceipt.
+export interface AdminSubmission {
+  contactCandidate?: { email: string, contactSourceUrl: string }
+  followUp?: FollowUp | null
+  revision?: number
+  sourceUrl?: string | null
+  builderReceiptId?: string | null
+  kind?: ProjectKind | null
+  suggestedBuilderId?: string | null
+  evidence?: string | null
+  reviewNote?: string | null
+  submittedBy?: string | null
   id: string
   url: string
   normalizedUrl: string
@@ -99,8 +113,8 @@ export interface SubmissionPublic {
   stage: ProjectStage | null
 }
 
-export interface SubmissionListData {
-  submissions: SubmissionPublic[]
+export interface AdminSubmissionListData {
+  submissions: AdminSubmission[]
   page: number
   pageSize: number
   total: number
@@ -186,12 +200,15 @@ export function parseSubmissionBody(input: unknown): SubmissionCreateResult {
   const structured = ['name', 'tagline', 'description', 'logoUrl', 'previewImageUrl', 'category', 'stage', 'kind', 'isOpenSource']
     .some(key => Object.hasOwn(input, key))
   if (!structured) return { ok: true, projectUrl }
-  // These optional Project attributes are not part of this submission form.
-  if (Object.hasOwn(input, 'kind') || Object.hasOwn(input, 'isOpenSource')) {
+  if (Object.hasOwn(input, 'isOpenSource')) {
     return { ok: false, code: 'INVALID_PROJECT' }
   }
   const project = parseProjectDetails(input)
   if (!project) return { ok: false, code: 'INVALID_PROJECT' }
+  if (input.kind !== undefined && input.kind !== '') {
+    if (typeof input.kind !== 'string' || !isListed(projectKinds, input.kind)) return { ok: false, code: 'INVALID_PROJECT' }
+    project.kind = input.kind
+  }
   return { ok: true, projectUrl, project }
 }
 
@@ -350,4 +367,10 @@ export function parseSubmissionListQuery(input: object): SubmissionListQueryResu
   if (typeof record.status !== 'string' || !isListed(submissionStatuses, record.status)) return { ok: false }
 
   return { ok: true, query: { page, pageSize, status: record.status } }
+}
+
+export interface FollowUp {
+  feedback?: string
+  reply?: string
+  withdrawn?: boolean
 }

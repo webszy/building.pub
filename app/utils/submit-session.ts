@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { projectCategories, projectStages } from '~~/shared/projects'
+import { projectCategories, projectKinds, projectStages } from '~~/shared/projects'
 import {
   parseSubmissionBody,
   submissionDraftErrors,
@@ -71,6 +71,7 @@ const extractionErrors: Record<string, string> = {
 }
 
 const submissionErrors: Record<string, string> = {
+  BUILDER_CONFLICT: 'Check the builder slug and profile links. Choose an existing builder or submit without one if the profile is unavailable.',
   INVALID_URL: 'Check the website URL before submitting.',
   INVALID_BODY: 'The submission could not be read. Check the form and try again.',
   INVALID_PROJECT: 'Check the project fields, their lengths, and the selected category and stage.',
@@ -111,6 +112,7 @@ export function createSubmitSession(transport: SubmitTransport, timeoutMs = 12_0
       state.extractionNotice = 'Website URL changed. Previous extraction is no longer current; your edits have been kept.'
     }
     if (field === 'category') state.draft.category = projectCategories.find(item => item === value) ?? ''
+    else if (field === 'kind') state.draft.kind = projectKinds.find(item => item === value) ?? ''
     else if (field === 'stage') state.draft.stage = projectStages.find(item => item === value) ?? ''
     else state.draft[field] = value
     if ((metadataFields as readonly string[]).includes(field)) edited.add(field as MetadataField)

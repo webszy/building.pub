@@ -17,6 +17,8 @@ export interface Events {
   sign_up: Auth & Partial<ConversionReceipt>
   login: Auth
   submit_product: ConversionReceipt | undefined
+  project_card_click: Product
+  builder_view: Product
   view_product: Product
   outbound_click: Product
   begin_checkout: Product & Partial<ConversionReceipt>

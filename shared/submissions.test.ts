@@ -107,7 +107,7 @@ test('structured validation matches Project limits, enums, text types and image 
     previewImageUrl: ['file:///tmp/pic.png', '/image.png', 42],
     category: ['Open Source', '', 'design', 42],
     stage: ['pending', '', 'building', 42],
-    kind: ['CLI'],
+    kind: ['invalid', 42],
     isOpenSource: [true],
   }
   for (const [key, values] of Object.entries(badValues)) {

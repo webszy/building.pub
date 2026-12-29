@@ -16,7 +16,7 @@ const sources = [
   { label: 'Website', icon: 'i-lucide-globe', soon: false },
   { label: 'GitHub', icon: 'i-lucide-github', soon: false },
   { label: 'App Store', icon: 'i-lucide-smartphone', soon: false },
-  { label: 'Google Play', icon: 'i-lucide-play', soon: true },
+  { label: 'Google Play', icon: 'i-lucide-play', soon: false },
 ]
 </script>
 
@@ -108,6 +108,7 @@ const sources = [
           >
             Continue Manually
           </button>
+          <button disabled type="button" class="text-left text-xs text-catalog-muted-foreground">I don’t have a link yet · Screenshot submissions unavailable</button>
         </form>
 
         <div class="flex flex-col gap-3 rounded-xl bg-catalog-muted/70 p-4">
@@ -130,7 +131,7 @@ const sources = [
             </div>
           </div>
           <p class="pt-1 text-[13px] leading-relaxed text-catalog-muted-foreground">
-            Paste the public project link. We suggest details from website metadata; you can edit everything before submitting. Google Play submissions are coming soon — submit the official website instead.
+            Paste the public project link. We suggest details from website metadata; you can edit everything before submitting. You can also enter the details manually.
           </p>
         </div>
 

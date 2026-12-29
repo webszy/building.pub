@@ -140,7 +140,8 @@ async function stopRequestBody(event: ServerEvent): Promise<void> {
 }
 
 export async function submissionBucketKey(event: ServerEvent): Promise<string> {
-  const headerIp = getRequestHeader(event, 'cf-connecting-ip')
+  // Only the native Worker request carries an edge-supplied address. Node uses the socket.
+  const headerIp = event.context.cloudflare?.request?.headers.get('cf-connecting-ip')
   const ip = headerIp || getRequestIP(event) || 'unknown'
   const digest = await crypto.subtle.digest(
     'SHA-256',

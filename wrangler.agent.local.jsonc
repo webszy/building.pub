@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "building-intake-local",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2026-07-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "binding": "ASSETS", "directory": ".output/public" },
+  "vars": { "APP_ENVIRONMENT": "development", "APP_URL": "http://127.0.0.1:34813" },
+  "d1_databases": [{ "binding": "DB", "database_name": "building-agent-local", "database_id": "00000000-0000-4000-8000-000000000013", "migrations_dir": "drizzle" }],
+  "queues": {
+    "producers": [{ "binding": "INTAKE_QUEUE", "queue": "building-intake-local" }],
+    "consumers": [{ "queue": "building-intake-local", "max_batch_size": 1, "max_batch_timeout": 1, "max_concurrency": 1, "max_retries": 5 }]
+  },
+  "ratelimits": [{ "name": "METADATA_RATE_LIMITER", "namespace_id": "1113", "simple": { "limit": 30, "period": 60 } }]
+}

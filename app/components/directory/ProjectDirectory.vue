@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ads } from '~/utils/site-ads'
 import { projectCategoryIcon, stageStyles } from '~/data/project-presentation'
 import { categoryLabel } from '~~/shared/directory-products'
+import { listGraph } from '~~/shared/geo'
 import {
   formatProjectPublishedAt,
   projectCategories,
@@ -74,7 +74,8 @@ const { data, status, refresh } = await useFetch<ProjectListResponse>('/api/proj
 })
 
 const list = computed(() => data.value?.success ? data.value.data : null)
-const projects = computed(() => list.value?.projects ?? [])
+const projects = computed(() => status.value === 'success' ? list.value?.projects ?? [] : [])
+usePublicGraph(() => listGraph('project', projects.value))
 const total = computed(() => list.value?.total ?? 0)
 const pageCount = computed(() => list.value?.pageCount ?? 0)
 const hasFilters = computed(() => Boolean(search.value || category.value || stage.value))
@@ -156,13 +157,6 @@ function pageItems(current: number, count: number): Array<number | 'gap'> {
 
 const pages = computed(() => pageItems(page.value, pageCount.value))
 
-function builderLabel(project: ProjectPublic): string {
-  const [first] = project.builders
-  if (!first) return 'Not listed'
-  if (project.builders.length === 1) return first.name
-  return `${first.name} +${project.builders.length - 1}`
-}
-
 function summary(project: ProjectPublic): string {
   return project.tagline || project.description || ''
 }
@@ -198,7 +192,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="flex w-full min-w-0 flex-col">
     <div class="pb-4">
-      <h1 class="text-2xl font-bold tracking-tight text-catalog-foreground">Project Directory</h1>
+      <h1 id="directory-title" class="text-2xl font-bold tracking-tight text-catalog-foreground">Project Directory</h1>
       <p class="mt-0.5 text-sm text-catalog-muted-foreground">Find projects, tools, and the people behind them.</p>
     </div>
 
@@ -298,7 +292,7 @@ onBeforeUnmount(() => {
 
       <template v-else>
         <div class="w-full overflow-x-auto border-t border-catalog-border">
-          <table class="w-full min-w-[960px] border-collapse text-left">
+          <table aria-labelledby="directory-title" class="w-full min-w-[960px] border-collapse text-left">
             <thead>
               <tr class="border-b border-catalog-border bg-catalog-background/90 text-[11px] tracking-wider text-catalog-muted-foreground uppercase select-none">
                 <th class="w-[38%] px-4 py-2.5 font-semibold" scope="col">Project</th>
@@ -331,10 +325,12 @@ onBeforeUnmount(() => {
                   </div>
                 </td>
                 <td class="px-4 py-3 align-middle">
-                  <div v-if="project.builders.length" class="flex w-fit items-center gap-2">
-                    <img v-if="project.builders[0]?.avatarUrl" :src="project.builders[0].avatarUrl" :alt="project.builders[0].name" class="h-7 w-7 shrink-0 rounded-full border border-catalog-border object-cover">
-                    <span v-else class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-catalog-border bg-catalog-muted text-[11px] font-semibold text-catalog-muted-foreground" aria-hidden="true">{{ project.builders[0]?.name.slice(0, 1) }}</span>
-                    <span class="max-w-[130px] truncate text-xs font-medium text-catalog-foreground">{{ builderLabel(project) }}</span>
+                  <div v-if="project.builders.length" class="space-y-1">
+                    <NuxtLink v-for="builder in project.builders" :key="builder.id" :to="`/builder/${builder.slug}`" class="flex w-fit items-center gap-2 text-catalog-foreground hover:text-catalog-primary">
+                      <img v-if="builder.avatarUrl" :src="builder.avatarUrl" alt="" class="h-7 w-7 shrink-0 rounded-full border border-catalog-border object-cover">
+                      <span v-else class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-catalog-border bg-catalog-muted text-[11px] font-semibold text-catalog-muted-foreground" aria-hidden="true">{{ builder.name.slice(0, 1) }}</span>
+                      <span class="max-w-[130px] truncate text-xs font-medium">{{ builder.name }}</span>
+                    </NuxtLink>
                   </div>
                   <span v-else class="text-xs font-medium text-catalog-muted-foreground">Not listed</span>
                 </td>
@@ -347,9 +343,11 @@ onBeforeUnmount(() => {
                     {{ project.stage }}
                   </span>
                 </td>
-                <td class="px-4 py-3 align-middle text-xs whitespace-nowrap text-catalog-muted-foreground">{{ formatProjectPublishedAt(project.publishedAt) }}</td>
+                <td class="px-4 py-3 align-middle text-xs whitespace-nowrap text-catalog-muted-foreground">
+                  <time :datetime="project.publishedAt">{{ formatProjectPublishedAt(project.publishedAt) }}</time>
+                </td>
                 <td class="px-4 py-3 text-right align-middle">
-                  <a class="inline-flex h-7 w-7 items-center justify-center rounded-md text-catalog-muted-foreground transition-colors group-hover:text-catalog-foreground hover:bg-catalog-background" :href="project.websiteUrl" @click="ads.track('outbound_click', { item_id: project.slug })" target="_blank" rel="noopener noreferrer" :title="`Visit ${project.name}`" :aria-label="`Visit ${project.name}`">
+                  <a class="inline-flex h-7 w-7 items-center justify-center rounded-md text-catalog-muted-foreground transition-colors group-hover:text-catalog-foreground hover:bg-catalog-background" :href="project.websiteUrl" target="_blank" rel="noopener noreferrer" :title="`Visit ${project.name}`" :aria-label="`Visit ${project.name}`" :data-outbound="project.id" :data-slug="project.slug">
                     <UIcon name="i-lucide-arrow-up-right" class="size-4" aria-hidden="true" />
                   </a>
                 </td>

@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 import type { ProjectCategory, ProjectKind, ProjectStage } from '~~/shared/projects'
-import type { SubmissionPublic } from '~~/shared/submissions'
+import type { AdminSubmission } from '~~/shared/submissions'
 
 export interface AdminReviewForm {
   name: string
@@ -19,7 +19,7 @@ export interface AdminReviewForm {
 
 export interface AdminReviewState {
   selectedId: string
-  detail: SubmissionPublic | null
+  detail: AdminSubmission | null
   detailError: string
   action: '' | 'approve' | 'reject'
   formError: string
@@ -30,7 +30,7 @@ export interface AdminReviewState {
 export interface AdminReviewSession {
   state: AdminReviewState
   open(id: string): number | null
-  applyDetail(token: number, detail: SubmissionPublic): boolean
+  applyDetail(token: number, detail: AdminSubmission): boolean
   failDetail(token: number, message: string): boolean
   close(): boolean
   beginApprove(): string | null
@@ -128,6 +128,7 @@ export function createAdminReviewSession(): AdminReviewSession {
       state.form.logoUrl = detail.logoUrl ?? ''
       state.form.previewImageUrl = detail.previewImageUrl ?? ''
       state.form.category = detail.category ?? 'Developer Tools'
+      state.form.kind = detail.kind ?? ''
       state.form.stage = detail.stage ?? 'Building'
       state.formOwnerId = detail.id
       state.detailError = ''

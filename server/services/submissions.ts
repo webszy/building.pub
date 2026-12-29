@@ -1,6 +1,9 @@
-import { and, asc, count, desc, eq, gte, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, exists, sql } from 'drizzle-orm'
 import type { Database } from '../database/client'
-import { projects, submissionRateLimits, submissions } from '../database/schema'
+import { prepareBuilderSubmission } from './builder-submissions'
+import { reviewText } from './builder-profile'
+import { publicAttribution, publishedProject } from './projects'
+import { builders, builderSubmissions, projectBuilders, projects, submissionRateLimits, submissions, webReceipts } from '../database/schema'
 import {
   normalizeProjectUrl,
   ProjectUrlError,
@@ -8,14 +11,17 @@ import {
   type SubmissionStatus,
 } from '../../shared/projects'
 import {
+  parseProjectDraft,
+  parseSubmissionBody,
+  PROJECT_HOURLY_LIMIT,
   SUBMISSION_GLOBAL_LIMIT,
   SUBMISSION_GLOBAL_WINDOW_SECONDS,
   SUBMISSION_IP_LIMIT,
   SUBMISSION_IP_WINDOW_SECONDS,
   SUBMISSION_URL_MAX,
   type ProjectDraft,
-  type SubmissionListData,
-  type SubmissionPublic,
+  type AdminSubmissionListData,
+  type AdminSubmission,
   type SubmissionProjectDetails,
   type SubmissionReceipt,
 } from '../../shared/submissions'
@@ -28,9 +34,10 @@ function asStatus(value: string): SubmissionStatus {
   return value as SubmissionStatus
 }
 
-function toPublic(row: typeof submissions.$inferSelect): SubmissionPublic {
+function toAdminSubmission(row: typeof submissions.$inferSelect): AdminSubmission {
   return {
     id: row.id,
+    followUp: row.followUp,
     url: row.url,
     normalizedUrl: row.normalizedUrl,
     status: asStatus(row.status),
@@ -45,12 +52,20 @@ function toPublic(row: typeof submissions.$inferSelect): SubmissionPublic {
     previewImageUrl: row.previewImageUrl,
     category: row.category,
     stage: row.stage,
+    kind: row.kind,
+    revision: row.revision,
+    sourceUrl: row.sourceUrl,
+    builderReceiptId: row.builderReceiptId,
+    evidence: row.evidence,
+    suggestedBuilderId: row.suggestedBuilderId,
+    reviewNote: row.reviewNote,
+    submittedBy: row.submittedBy,
   }
 }
 
-async function consumeIpWindow(database: Database, bucketKey: string, now: Date) {
+export async function consumeIpWindow(database: Database, bucketKey: string, now: Date, limit = SUBMISSION_IP_LIMIT, windowSeconds = SUBMISSION_IP_WINDOW_SECONDS) {
   const nowSeconds = Math.floor(now.getTime() / 1000)
-  const cutoff = nowSeconds - SUBMISSION_IP_WINDOW_SECONDS
+  const cutoff = nowSeconds - windowSeconds
   const rows = await database
     .insert(submissionRateLimits)
     .values({
@@ -67,15 +82,65 @@ async function consumeIpWindow(database: Database, bucketKey: string, now: Date)
     })
     .returning({ attemptCount: submissionRateLimits.attemptCount })
 
-  if (Number(rows[0]?.attemptCount ?? 0) > SUBMISSION_IP_LIMIT) {
+  if (Number(rows[0]?.attemptCount ?? 0) > limit) {
     throw new DirectoryError('RATE_LIMITED')
   }
 }
 
-export async function createSubmission(
-  database: Database,
-  input: { projectUrl: string, project?: SubmissionProjectDetails, bucketKey: string, now: Date },
-): Promise<SubmissionReceipt> {
+// Put these counters in the same D1 batch as the accepted row. A full window
+// trips the existing count >= 0 CHECK, rolling back all writes including counters.
+export function submissionWindows(db: Database, bucket: string, now: Date, project: boolean,
+  limits = { writes: SUBMISSION_IP_LIMIT, hourly: PROJECT_HOURLY_LIMIT }) {
+  const seconds = Math.floor(now.getTime() / 1000)
+  const reserve = (key: string, limit: number, window: number) => {
+    const reset = sql`${submissionRateLimits.windowStartedAt} <= ${seconds - window}`
+    const used = submissionRateLimits.attemptCount
+    return db.insert(submissionRateLimits).values({ bucketKey: key, windowStartedAt: seconds, attemptCount: 1 })
+      .onConflictDoUpdate({ target: submissionRateLimits.bucketKey, set: {
+        attemptCount: sql`case when ${reset} then 1 when ${used} >= ${limit} then -1 else ${used}+1 end`,
+        windowStartedAt: sql`case when ${reset} then ${seconds} else ${submissionRateLimits.windowStartedAt} end`,
+      } })
+  }
+  return [
+    reserve('write:' + bucket, limits.writes, SUBMISSION_IP_WINDOW_SECONDS),
+    ...(project ? [reserve('project:' + bucket, limits.hourly, 3600)] : []),
+    reserve('submission:global', SUBMISSION_GLOBAL_LIMIT, SUBMISSION_GLOBAL_WINDOW_SECONDS),
+    // Discard expired request buckets without tying a visitor identifier to any job.
+    db.delete(submissionRateLimits).where(sql`bucket_key in (select bucket_key from submission_rate_limits
+      where window_started_at <= ${seconds - 3600}
+        and (bucket_key like 'write:%' or bucket_key like 'project:%' or bucket_key like 'v1:%' or bucket_key like 'web:%'
+          or bucket_key like 'notice:%' or (bucket_key like 'mail:%' and window_started_at <= ${seconds - 86400}))
+      limit 64)`),
+  ]
+}
+
+export async function assertAvailableProjectUrl(database: Database, normalizedUrl: string) {
+  const existingProject = await database
+    .select({ publishedAt: projects.publishedAt })
+    .from(projects)
+    .where(eq(projects.normalizedUrl, normalizedUrl))
+    .limit(1)
+  if (existingProject[0]?.publishedAt) throw new DirectoryError('ALREADY_PUBLISHED')
+  if (existingProject[0]) throw new DirectoryError('URL_TAKEN')
+
+  // Keep alternate platform URLs that an editor has already resolved reserved.
+  const previous = await database
+    .select({ status: submissions.status })
+    .from(submissions)
+    .where(and(eq(submissions.normalizedUrl, normalizedUrl), sql`${submissions.status} in ('pending', 'approved')`))
+    .limit(1)
+  if (previous[0]) throw new DirectoryError(previous[0].status === 'approved' ? 'URL_TAKEN' : 'ALREADY_PENDING')
+}
+
+interface SubmissionInput {
+  projectUrl: string
+  project?: SubmissionProjectDetails
+  author?: unknown
+  submittedBy?: string
+  now: Date
+}
+
+export async function prepareSubmission(database: Database, input: SubmissionInput, id: string) {
   let normalizedUrl: string
   try {
     normalizedUrl = normalizeProjectUrl(input.projectUrl)
@@ -88,56 +153,59 @@ export async function createSubmission(
     throw new DirectoryError('INVALID_URL')
   }
 
-  await consumeIpWindow(database, input.bucketKey, input.now)
-
-  const hourAgo = new Date(input.now.getTime() - SUBMISSION_GLOBAL_WINDOW_SECONDS * 1000)
-  const recent = await database
-    .select({ total: count() })
-    .from(submissions)
-    .where(gte(submissions.submittedAt, hourAgo))
-  if (Number(recent[0]?.total ?? 0) >= SUBMISSION_GLOBAL_LIMIT) {
-    throw new DirectoryError('RATE_LIMITED')
+  if (input.project && !parseSubmissionBody({ ...input.project, projectUrl: input.projectUrl }).ok) {
+    throw new DirectoryError('INVALID_PROJECT')
   }
+  await assertAvailableProjectUrl(database, normalizedUrl)
 
-  const existingProject = await database
-    .select({ publishedAt: projects.publishedAt })
-    .from(projects)
-    .where(eq(projects.normalizedUrl, normalizedUrl))
-    .limit(1)
-  if (existingProject[0]?.publishedAt) throw new DirectoryError('ALREADY_PUBLISHED')
-  if (existingProject[0]) throw new DirectoryError('URL_TAKEN')
+  let suggestedBuilderId: string | null = null
+  let evidence: string | null = null
+  let paired
+  if (input.author != null) {
+    if (typeof input.author !== 'object') throw new DirectoryError('INVALID_BODY')
+    const author = input.author as Record<string, unknown>
+    if (typeof author.builderId === 'string' && !author.profile) {
+      const match = await database.select({ id: builders.id }).from(builders)
+        .innerJoin(projectBuilders, eq(projectBuilders.builderId, builders.id))
+        .innerJoin(projects, eq(projectBuilders.projectId, projects.id))
+        .where(and(eq(builders.id, author.builderId), publicAttribution)).get()
+      if (!match) throw new DirectoryError('INVALID_BODY')
+      suggestedBuilderId = match.id
+      evidence = reviewText(author.evidence, true)
+    } else if (author.builderId === undefined && author.profile) {
+      paired = await prepareBuilderSubmission(database, author, input.now, input.submittedBy ?? null, id)
+    } else {
+      throw new DirectoryError('INVALID_BODY')
+    }
+  }
+  const project = {
+    ...input.project, submittedBy: input.submittedBy, suggestedBuilderId, evidence, id,
+    url: input.projectUrl, normalizedUrl, status: 'pending' as const, submittedAt: input.now,
+  }
+  return { project, paired }
+}
 
-  const pending = await database
-    .select({ id: submissions.id })
-    .from(submissions)
-    .where(and(eq(submissions.normalizedUrl, normalizedUrl), eq(submissions.status, 'pending')))
-    .limit(1)
-  if (pending[0]) throw new DirectoryError('ALREADY_PENDING')
-
+export async function createSubmission(
+  database: Database,
+  input: SubmissionInput & { bucketKey: string, track?: (id: string, builderId?: string) => (typeof webReceipts.$inferInsert)[] },
+): Promise<SubmissionReceipt> {
   const id = crypto.randomUUID()
+  const { project, paired } = await prepareSubmission(database, input, id)
   try {
-    await database.insert(submissions).values({
-      id,
-      url: input.projectUrl,
-      normalizedUrl,
-      name: input.project?.name ?? null,
-      tagline: input.project?.tagline ?? null,
-      description: input.project?.description ?? null,
-      logoUrl: input.project?.logoUrl ?? null,
-      previewImageUrl: input.project?.previewImageUrl ?? null,
-      category: input.project?.category ?? null,
-      stage: input.project?.stage ?? null,
-      status: 'pending',
-      projectId: null,
-      reviewedBy: null,
-      reviewNote: null,
-      submittedAt: input.now,
-      reviewedAt: null,
-    })
+    await database.batch([
+      database.insert(submissions).values({
+        ...project,
+        id: sql`case when not exists (select 1 from agent_jobs where entity = ${'project:' + project.normalizedUrl}
+          and state in ('queued','unsent')) then ${id} end`,
+      }),
+      ...(paired ? [database.insert(builderSubmissions).values(paired)] : []),
+      ...(input.track ? [database.insert(webReceipts).values(input.track(id, paired?.id))] : []),
+      ...submissionWindows(database, input.bucketKey, input.now, true),
+    ])
   }
   catch (error) {
     const mapped = directoryErrorFromDatabase(error, 'INVALID_URL')
-    if (mapped.code === 'ALREADY_PENDING') throw mapped
+    if (mapped.code !== 'INTERNAL_ERROR') throw mapped
     throw error
   }
 
@@ -151,7 +219,7 @@ export async function createSubmission(
 export async function listSubmissions(
   database: Database,
   query: { page: number, pageSize: number, status: SubmissionStatus },
-): Promise<SubmissionListData> {
+): Promise<AdminSubmissionListData> {
   const where = eq(submissions.status, query.status)
   const [rows, totalRows, grouped] = await Promise.all([
     database
@@ -172,7 +240,7 @@ export async function listSubmissions(
   for (const row of grouped) counts[asStatus(row.status)] = Number(row.total ?? 0)
 
   return {
-    submissions: rows.map(toPublic),
+    submissions: rows.map(toAdminSubmission),
     page: query.page,
     pageSize: query.pageSize,
     total,
@@ -181,23 +249,25 @@ export async function listSubmissions(
   }
 }
 
-export async function getSubmission(database: Database, id: string): Promise<SubmissionPublic> {
+export async function getSubmission(database: Database, id: string): Promise<AdminSubmission> {
   const rows = await database.select().from(submissions).where(eq(submissions.id, id)).limit(1)
   const row = rows[0]
   if (!row) throw new DirectoryError('NOT_FOUND')
-  return toPublic(row)
+  return toAdminSubmission(row)
 }
 
 export async function approveSubmission(
   database: Database,
-  input: { submissionId: string, reviewerId: string, draft: ProjectDraft, now: Date },
+  input: { submissionId: string, reviewerId: string, revision?: unknown, draft?: ProjectDraft, existingProjectId?: unknown, reviewNote?: unknown, feedback?: unknown, now: Date },
 ) {
   if (input.reviewerId.length < 1 || input.reviewerId.length > 200) {
     throw new DirectoryError('INTERNAL_ERROR')
   }
 
+  const revision = input.revision ?? 0
+  if (typeof revision !== 'number') throw new DirectoryError('INVALID_BODY')
   const currentRows = await database
-    .select({ id: submissions.id, status: submissions.status })
+    .select({ id: submissions.id, status: submissions.status, revision: submissions.revision, followUp: submissions.followUp, projectId: submissions.projectId })
     .from(submissions)
     .where(eq(submissions.id, input.submissionId))
     .limit(1)
@@ -205,22 +275,43 @@ export async function approveSubmission(
   if (!current) throw new DirectoryError('NOT_FOUND')
   if (current.status !== 'pending') throw new DirectoryError('NOT_PENDING')
 
+  if (current.followUp?.feedback && !current.followUp.reply) throw new DirectoryError('NOT_PENDING')
+  if (current.revision !== revision) throw new DirectoryError('STALE_REVISION')
+  if (current.projectId && current.projectId !== input.existingProjectId) throw new DirectoryError('INVALID_BODY')
+  const reviewNote = reviewText(input.reviewNote)
+  const feedback = reviewText(input.feedback)
+  const followUp = feedback ? { ...current.followUp, feedback } : undefined
+  if (input.existingProjectId != null) {
+    const projectId = input.existingProjectId
+    if (typeof projectId !== 'string') throw new DirectoryError('INVALID_BODY')
+    const eligible = database.select({ id: projects.id }).from(projects).where(and(eq(projects.id, projectId), publishedProject))
+    const [saved] = await database.update(submissions).set({
+      status: 'approved', projectId, reviewNote, followUp, reviewedBy: input.reviewerId, reviewedAt: input.now,
+    }).where(and(eq(submissions.id, input.submissionId), eq(submissions.status, 'pending'), eq(submissions.revision, revision), exists(eligible))).returning()
+    if (!saved) throw new DirectoryError('NO_PUBLIC_PROJECT')
+    return { submissionId: input.submissionId, projectId, status: 'approved' as const }
+  }
+  const parsed = parseProjectDraft(input.draft)
+  if (!parsed.ok) throw new DirectoryError(parsed.code)
+  const draft = parsed.draft
   const slugOwner = await database
     .select({ id: projects.id })
     .from(projects)
-    .where(eq(projects.slug, input.draft.slug))
+    .where(eq(projects.slug, draft.slug))
     .limit(1)
   if (slugOwner[0]) throw new DirectoryError('SLUG_TAKEN')
 
   const urlOwner = await database
     .select({ id: projects.id })
     .from(projects)
-    .where(eq(projects.normalizedUrl, input.draft.normalizedUrl))
+    .where(eq(projects.normalizedUrl, draft.normalizedUrl))
     .limit(1)
   if (urlOwner[0]) throw new DirectoryError('URL_TAKEN')
+  const alias = await database.select({ id: submissions.id }).from(submissions)
+    .where(and(eq(submissions.normalizedUrl, draft.normalizedUrl), eq(submissions.status, 'approved'))).get()
+  if (alias) throw new DirectoryError('URL_TAKEN')
 
   const projectId = crypto.randomUUID()
-  const draft = input.draft
   const seconds = Math.floor(input.now.getTime() / 1000)
   try {
     await database.batch([
@@ -244,20 +335,22 @@ export async function approveSubmission(
           updatedAt: sql<number>`${seconds}`.as('updated_at'),
         }).from(submissions).where(and(
           eq(submissions.id, input.submissionId),
-          eq(submissions.status, 'pending'),
+          eq(submissions.status, 'pending'), eq(submissions.revision, revision),
         )).limit(1),
       ),
       database
         .update(submissions)
         .set({
           status: 'approved',
+          reviewNote,
+          followUp,
           projectId,
           reviewedBy: input.reviewerId,
           reviewedAt: input.now,
         })
         .where(and(
           eq(submissions.id, input.submissionId),
-          eq(submissions.status, 'pending'),
+          eq(submissions.status, 'pending'), eq(submissions.revision, revision),
           sql`exists (select 1 from ${projects} where ${projects.id} = ${projectId})`,
         )),
     ])
@@ -289,27 +382,32 @@ export async function approveSubmission(
 
 export async function rejectSubmission(
   database: Database,
-  input: { submissionId: string, reviewerId: string, now: Date },
+  input: { submissionId: string, reviewerId: string, revision?: unknown, reviewNote?: unknown, feedback?: unknown, now: Date },
 ) {
   if (input.reviewerId.length < 1 || input.reviewerId.length > 200) {
     throw new DirectoryError('INTERNAL_ERROR')
   }
 
+  const revision = input.revision ?? 0
+  if (typeof revision !== 'number') throw new DirectoryError('INVALID_BODY')
   const existing = await database
-    .select({ id: submissions.id })
+    .select({ id: submissions.id, followUp: submissions.followUp })
     .from(submissions)
     .where(eq(submissions.id, input.submissionId))
     .limit(1)
   if (!existing[0]) throw new DirectoryError('NOT_FOUND')
 
+  const feedback = reviewText(input.feedback)
   const updated = await database
     .update(submissions)
     .set({
       status: 'rejected',
+      followUp: feedback ? { ...existing[0].followUp, feedback } : undefined,
+      reviewNote: reviewText(input.reviewNote),
       reviewedBy: input.reviewerId,
       reviewedAt: input.now,
     })
-    .where(and(eq(submissions.id, input.submissionId), eq(submissions.status, 'pending')))
+    .where(and(eq(submissions.id, input.submissionId), eq(submissions.status, 'pending'), eq(submissions.revision, revision)))
     .returning({ id: submissions.id })
 
   if (!updated[0]) throw new DirectoryError('NOT_PENDING')

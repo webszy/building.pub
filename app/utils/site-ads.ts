@@ -38,3 +38,6 @@ export function completedAuth(sessionId?: string | null, client?: { signUp: Cler
 
 // A visible product can resolve after the route, including on retry.
 export const visibleProduct = ref<string>()
+
+// Mounted public DTO only, never a route parameter, preview or server request.
+export const activeDetail = ref<{ kind: 'project' | 'builder', id: string, slug: string }>()

@@ -1,136 +1,166 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { setResponseStatus, useRequestEvent, useRoute } from '#imports'
-import { findBuilderProfile } from '~/data/builder-profiles'
+import { computed, onMounted, watch, onBeforeUnmount } from 'vue'
+import { activeDetail } from '~/utils/site-ads'
+import { setResponseStatus, useFetch, useRequestEvent, useRoute } from '#imports'
+import type { BuilderDetailResponse } from '~~/shared/builders'
+import { builderGraph } from '~~/shared/geo'
+import { formatProjectPublishedAt } from '~~/shared/projects'
+import { profileLinks } from '~/data/builders'
 import { usePageMeta } from '~/composables/usePageMeta'
 import { seo } from '~/config/seo'
 
-const linkIcons = { github: 'i-lucide-github', x: 'i-lucide-at-sign', website: 'i-lucide-globe' }
 const route = useRoute()
 const slug = computed(() => typeof route.params.slug === 'string' ? route.params.slug : '')
-const profile = computed(() => findBuilderProfile(slug.value))
+const endpoint = computed(() => `/api/builders/${encodeURIComponent(slug.value)}`)
+const { data, status, error, refresh } = await useFetch<BuilderDetailResponse>(endpoint, {
+  retry: 0,
+  getCachedData: (key, nuxtApp) => nuxtApp.isHydrating ? nuxtApp.payload.data[key] : undefined,
+})
+const profile = computed(() => status.value === 'success' && data.value?.success && data.value.data.slug === slug.value
+  ? data.value.data
+  : null)
+const contentStatus = computed(() => {
+  if (status.value === 'idle' || status.value === 'pending') return 'loading'
+  return profile.value ? 'ready' : 'error'
+})
+const notFound = computed(() => error.value?.statusCode === 404 || (data.value?.success === false && data.value.code === 'NOT_FOUND'))
 const projectCountLabel = computed(() => {
-  const count = profile.value?.projects.length ?? 0
+  const count = profile.value?.projectCount ?? 0
   return `${count} ${count === 1 ? 'Project' : 'Projects'}`
 })
 
-usePageMeta(() => profile.value
-  ? {
-      title: `${profile.value.name} · ${seo.site.name}`,
-      description: profile.value.bio,
-      path: `/builder/${profile.value.slug}`,
-    }
-  : {
-      title: `Builder · ${seo.site.name}`,
-      description: 'This builder profile is unavailable.',
-      robots: 'noindex, nofollow',
-    })
+usePageMeta(() => seo.pages.builder(profile.value))
+usePublicGraph(() => builderGraph(profile.value))
+onMounted(() => {
+  watch(profile, (item) => {
+    activeDetail.value = item ? { kind: 'builder', id: item.id, slug: item.slug } : undefined
+  }, { immediate: true })
+})
+onBeforeUnmount(() => {
+  if (activeDetail.value?.kind === 'builder' && activeDetail.value.id === profile.value?.id) activeDetail.value = undefined
+})
 
-if (import.meta.server && !profile.value) {
+if (import.meta.server && contentStatus.value === 'error') {
   const event = useRequestEvent()
-  if (event) setResponseStatus(event, 404)
+  if (event) setResponseStatus(event, notFound.value ? 404 : error.value?.statusCode === 503 ? 503 : 500)
 }
 </script>
 
 <template>
   <div class="builder-profile">
-    <nav aria-label="Breadcrumb" class="builder-crumb">
-      <NuxtLink to="/builders" class="builder-crumb-link">Builders</NuxtLink>
-      <span class="builder-crumb-sep" aria-hidden="true">/</span>
-      <span class="builder-crumb-current" aria-current="page">{{ profile?.name ?? 'Builder' }}</span>
+    <nav aria-label="Breadcrumb">
+      <ol class="builder-crumb">
+        <li class="inline-flex shrink-0 items-center gap-2">
+          <NuxtLink to="/builders" class="builder-crumb-link">Builders</NuxtLink>
+          <span class="builder-crumb-sep" aria-hidden="true">/</span>
+        </li>
+        <li class="builder-crumb-current" aria-current="page">{{ profile?.name ?? 'Builder' }}</li>
+      </ol>
     </nav>
 
-    <template v-if="profile">
-      <section class="builder-hero">
-        <div class="builder-avatar">
-          <img :src="profile.avatarUrl" :alt="profile.avatarAlt">
-          <span v-if="profile.active" class="builder-active" title="Active craft builder">
-            <span />
-          </span>
-        </div>
-
-        <h1>{{ profile.name }}</h1>
-        <p class="builder-role">{{ profile.role }}</p>
-
-        <div class="builder-tags">
-          <span v-for="tag in profile.tags" :key="tag.label" class="builder-tag">
-            <UIcon :name="tag.icon" class="size-3.5 text-catalog-primary" aria-hidden="true" />
-            {{ tag.label }}
-          </span>
-        </div>
-
-        <p class="builder-bio">{{ profile.bio }}</p>
-
-        <div class="builder-links">
-          <a
-            v-for="link in profile.links"
-            :key="link.kind"
-            :href="link.href"
-            :aria-label="link.label"
-            :title="link.title"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <UIcon :name="linkIcons[link.kind]" class="size-4" aria-hidden="true" />
-          </a>
-        </div>
-      </section>
-
-      <div class="builder-divider" />
-
-      <section class="builder-projects">
-        <div class="builder-projects-head">
-          <div>
-            <h2>Projects</h2>
-            <span class="builder-projects-badge">{{ profile.projectsBadge }}</span>
-          </div>
-          <span class="builder-projects-count">{{ projectCountLabel }}</span>
-        </div>
-
-        <div class="builder-project-grid">
-          <article v-for="project in profile.projects" :key="project.slug">
-            <NuxtLink :to="`/product/${project.slug}`" class="builder-preview">
-              <img :src="project.previewImageUrl" :alt="project.previewAlt">
-              <span>View Product <UIcon name="i-lucide-arrow-right" class="size-3" aria-hidden="true" /></span>
-            </NuxtLink>
-
-            <div class="builder-project-id">
-              <div>
-                <span class="builder-mark">{{ project.mark }}</span>
-                <span>
-                  <NuxtLink :to="`/product/${project.slug}`">{{ project.name }}</NuxtLink>
-                  <small>{{ project.versionLabel }}</small>
-                </span>
-              </div>
-              <span class="builder-stage"><span />{{ project.stage }}</span>
-            </div>
-
-            <p>{{ project.description }}</p>
-
-            <div class="builder-project-foot">
-              <div>
-                <span v-for="item in project.stack" :key="item">{{ item }}</span>
-              </div>
-              <NuxtLink :to="`/product/${project.slug}`">
-                Explore
-                <UIcon name="i-lucide-chevron-right" class="size-3.5" aria-hidden="true" />
-              </NuxtLink>
-            </div>
-          </article>
-        </div>
-      </section>
-    </template>
-
-    <UCard
-      v-else
-      class="rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0"
-      :ui="{ body: 'flex flex-col items-center gap-4 px-6 py-16 text-center sm:px-8' }"
+    <UiAsyncState
+      :status="contentStatus"
+      loading-label="Loading builder…"
+      error-title="Couldn’t load this builder"
+      retry-label="Try Again"
+      @retry="refresh()"
     >
-      <UIcon name="i-lucide-user-round" class="size-10 text-catalog-muted-foreground" aria-hidden="true" />
-      <h1 class="text-[22px] font-semibold">Builder not found</h1>
-      <p class="text-catalog-muted-foreground">This builder profile is unavailable.</p>
-      <UButton to="/builders" color="neutral" variant="soft">Meet the Builders</UButton>
-    </UCard>
+      <template v-if="notFound" #error>
+        <UCard
+          class="rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0"
+          :ui="{ body: 'flex flex-col items-center gap-4 px-6 py-16 text-center sm:px-8' }"
+        >
+          <UIcon name="i-lucide-user-round" class="size-10 text-catalog-muted-foreground" aria-hidden="true" />
+          <h1 class="text-[22px] font-semibold">Builder not found</h1>
+          <p class="text-catalog-muted-foreground">This builder profile is unavailable.</p>
+          <UButton to="/builders" color="neutral" variant="soft">Meet the Builders</UButton>
+        </UCard>
+      </template>
+      <template v-if="profile">
+        <section class="builder-hero">
+          <div class="builder-avatar">
+            <UAvatar :src="profile.avatarUrl || undefined" :alt="profile.name" class="size-24" />
+          </div>
+
+          <h1>{{ profile.name }}</h1>
+          <p v-if="profile.headline" class="builder-role">{{ profile.headline }}</p>
+
+          <div class="builder-tags">
+            <span v-if="profile.type" class="builder-tag">{{ profile.type }}</span>
+            <span class="builder-tag">{{ profile.claimStatus === 'claimed' ? 'Claimed profile' : 'Unclaimed profile' }}</span>
+          </div>
+
+          <p v-if="profile.bio" class="builder-bio">{{ profile.bio }}</p>
+          <p v-if="profile.updatedAt" class="mt-3 text-xs text-catalog-muted-foreground">
+            Updated <time :datetime="profile.updatedAt">{{ formatProjectPublishedAt(profile.updatedAt) }}</time>
+          </p>
+
+          <div v-if="profileLinks(profile).length" class="builder-links">
+            <a
+              v-for="link in profileLinks(profile)"
+              :key="link.title"
+              :href="link.href"
+              :aria-label="link.title"
+              :title="link.title"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <UIcon :name="link.icon" class="size-4" aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+
+        <div class="flex flex-wrap items-center gap-3 text-sm text-catalog-primary">
+          <UButton :to="`/manage/builder/${profile.slug}`" icon="i-lucide-badge-check">
+            {{ profile.claimStatus === 'claimed' ? 'Manage or dispute this profile' : 'Claim This Builder' }}
+          </UButton>
+          <NuxtLink :to="{ path: '/submissions', query: { target: 'builder', id: profile.id, action: 'update' } }">Suggest an update</NuxtLink>
+          <NuxtLink :to="{ path: '/submissions', query: { target: 'builder', id: profile.id, action: 'removal' } }">Request removal</NuxtLink>
+        </div>
+        <div class="builder-divider" />
+
+        <section id="projects" class="builder-projects">
+          <div class="builder-projects-head">
+            <div>
+              <h2>Projects</h2>
+            </div>
+            <span class="builder-projects-count">{{ projectCountLabel }}</span>
+          </div>
+
+          <div class="builder-project-grid">
+            <article v-for="project in profile.projects" :key="project.slug">
+              <NuxtLink v-if="project.previewImageUrl" :to="`/product/${project.slug}`" class="builder-preview">
+                <img :src="project.previewImageUrl" :alt="project.name">
+                <span>View Product <UIcon name="i-lucide-arrow-right" class="size-3" aria-hidden="true" /></span>
+              </NuxtLink>
+
+              <div class="builder-project-id">
+                <div>
+                  <span class="builder-mark" aria-hidden="true">{{ project.name.slice(0, 1) }}</span>
+                  <div class="min-w-0">
+                    <h3><NuxtLink :to="`/product/${project.slug}`">{{ project.name }}</NuxtLink></h3>
+                    <small v-if="project.kind">{{ project.kind }}</small>
+                  </div>
+                </div>
+                <span class="builder-stage"><span />{{ project.stage }}</span>
+              </div>
+
+              <p v-if="project.tagline || project.description">{{ project.tagline || project.description }}</p>
+
+              <div class="builder-project-foot">
+                <div>
+                  <span>{{ project.category }}</span>
+                </div>
+                <NuxtLink :to="`/product/${project.slug}`" :aria-label="`Explore ${project.name}`">
+                  Explore
+                  <UIcon name="i-lucide-chevron-right" class="size-3.5" aria-hidden="true" />
+                </NuxtLink>
+              </div>
+            </article>
+          </div>
+        </section>
+      </template>
+    </UiAsyncState>
   </div>
 </template>
 
@@ -141,6 +171,7 @@ if (import.meta.server && !profile.value) {
 }
 
 .builder-profile {
+  overflow-wrap: anywhere;
   display: flex;
   width: 100%;
   min-width: 0;
@@ -194,42 +225,6 @@ if (import.meta.server && !profile.value) {
   width: 6rem;
   height: 6rem;
   margin-bottom: 1.25rem;
-}
-
-.builder-avatar img {
-  width: 6rem;
-  height: 6rem;
-  border-radius: 9999px;
-  object-fit: cover;
-  background: var(--secondary);
-  border: 1px solid var(--border);
-  transition: transform 300ms;
-}
-
-.builder-avatar:hover img {
-  transform: scale(1.02);
-}
-
-.builder-active {
-  position: absolute;
-  right: 0.25rem;
-  bottom: 0.25rem;
-  display: flex;
-  width: 1rem;
-  height: 1rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: var(--primary);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
-}
-
-.builder-active span {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 9999px;
-  background: #fff;
-  animation: builder-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 .builder-hero h1 {
@@ -340,19 +335,6 @@ if (import.meta.server && !profile.value) {
   letter-spacing: -0.005em;
 }
 
-.builder-projects-badge {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 9999px;
-  background: var(--accent);
-  padding: 0.125rem 0.5rem;
-  color: var(--primary);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 14px;
-  letter-spacing: 0.03em;
-}
-
 .builder-projects-count {
   border-radius: 9999px;
   background: var(--secondary);
@@ -447,10 +429,6 @@ if (import.meta.server && !profile.value) {
   flex: 1;
   align-items: center;
   gap: 0.75rem;
-}
-
-.builder-project-id > div > span:last-child {
-  min-width: 0;
 }
 
 .builder-mark {
@@ -588,7 +566,4 @@ if (import.meta.server && !profile.value) {
   }
 }
 
-@keyframes builder-pulse {
-  50% { opacity: 0.5; }
-}
 </style>

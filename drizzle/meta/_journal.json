@@ -36,6 +36,69 @@
       "when": 1798359099625,
       "tag": "0004_ads_attribution",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798546605832,
+      "tag": "0005_builder_publication",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798549255387,
+      "tag": "0006_content_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798550405195,
+      "tag": "0007_agent_intake",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798551805409,
+      "tag": "0008_discover_impressions",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1798552865540,
+      "tag": "0009_web_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798556520365,
+      "tag": "0010_publication_analytics",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1798560739890,
+      "tag": "0011_anonymous_mcp",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798561654903,
+      "tag": "0012_submission_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798562585606,
+      "tag": "0013_creator_claims",
+      "breakpoints": true
     }
   ]
 }

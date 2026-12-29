@@ -15,7 +15,7 @@ const methods = [
 ]
 
 function continueProject() {
-  if (mode.value.name !== 'Project') return
+  if (mode.value.name === 'Builder') return navigateTo({ path: '/submit', query: { type: 'builder', profileUrl: urls.Builder.trim() || undefined } })
   const projectUrl = urls.Project.trim()
   return navigateTo(projectUrl ? { path: '/submit', query: { projectUrl } } : '/submit')
 }
@@ -59,7 +59,7 @@ function continueProject() {
           v-model="urls[mode.name]"
           :aria-label="mode.placeholder"
           :placeholder="mode.placeholder"
-          :maxlength="mode.name === 'Project' ? SUBMISSION_URL_MAX : undefined"
+          :maxlength="SUBMISSION_URL_MAX"
           type="url"
           autocomplete="off"
           autocapitalize="none"
@@ -68,7 +68,6 @@ function continueProject() {
         >
         <button
           type="submit"
-          :disabled="mode.name !== 'Project'"
           class="bg-catalog-primary text-catalog-primary-foreground hover:bg-catalog-primary/90 active:bg-catalog-primary/80 inline-flex h-9 shrink-0 items-center gap-1 rounded-[15px] px-2 text-xs font-semibold transition-colors @min-[325px]:px-2.5 @min-[325px]:text-[13px] @sm:px-3.5 @sm:text-sm"
         >
           Continue
