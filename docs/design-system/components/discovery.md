@@ -53,7 +53,7 @@ import { homeBuilders } from '~/data/discover-home'
 
 ## HomeSubmissionCard
 
-仅在首页展示。默认选择 Project，点击 Continue 或按回车进入 `/submit`。有输入时通过 `projectUrl` 查询参数预填项目地址，留空则直接打开提交页。Project 和 Builder 分别保留本地输入。Builder 的 Continue 进入 `/submit?type=builder`，仅预填公开来源。Copy Prompt 与 /mcp 共用经过确认的提交提示词，复制失败时提供手动复制的页面入口。MCP 打开该页，CLI 继续禁用。无 Props 或插槽。
+仅在首页展示。默认选择 Project，点击 Continue 或按回车进入 `/submit`。有输入时通过 `projectUrl` 查询参数预填项目地址，留空则直接打开提交页。Project 和 Builder 分别保留本地输入。Builder 的 Continue 进入 `/submit?type=builder`，仅预填公开来源。Copy Prompt 与 /mcp 共用经过确认的提交提示词，复制失败时提供手动复制的页面入口。MCP 打开该页，CLI 继续禁用。投稿卡片底部直接链接 `/terms` 和 `/privacy`，无需输入网址或登录。无 Props 或插槽。
 
 ```vue
 <HomeSubmissionCard />
@@ -80,18 +80,31 @@ import { directoryTool } from '~/data/directory'
 
 ## SiteBrand
 
-返回首页的品牌链接
+返回首页的品牌链接。侧栏、折叠后的桌面页头与页脚复用同一份 SVG 字标，颜色继承根主题。无 Props 或插槽。
 
 
 ```vue
 <SiteBrand />
 ```
 
+## UiPolicyDocument
+
+协议页共用导航和生效说明。必填属性 `page` 取自 `shared/policies.ts`，可选路径为 `/privacy`、`/terms` 和 `/refund-policy`。无参数插槽 `default` 放正文和带唯一 id 的二级标题。组件提供一级标题，只有 ready 状态，支持直接打开某一节。
+
+```vue
+<UiPolicyDocument page="/privacy">
+  <h2 id="requests">Your privacy requests</h2>
+  <p>Contact the site operator.</p>
+</UiPolicyDocument>
+```
+
 ## SiteFooter
 
-全站品牌页脚由默认布局渲染一次。Privacy choices 提供默认关闭的站内统计选项，已配置的 GA4 使用同一统计授权，X 广告独立授权。底部版权行右侧依次放置 Privacy policy、Terms of service 和 Refund policy。窄屏时链接换行，保持右对齐。
+全站品牌页脚由默认布局渲染一次。Privacy choices 提供默认关闭的站内统计选项，已配置的 GA4 使用同一统计授权，X 广告独立授权。底部版权行右侧依次放置 Privacy Policy、Terms of Service、Refund Policy 和指向 `/privacy#requests` 的 Privacy requests。窄屏时链接换行，保持右对齐。
 
-启用 AdsManager 且配置平台 ID 后，客户端在页脚显示 Privacy choices。展开后可分别授权或撤回已配置的 Google Analytics 和 X，默认关闭。浏览器拒绝保存偏好时显示提示。本地可按 [模块指南](../../../ads/README.md) 使用开发环境调试。
+首次访问、记录损坏、政策版本或服务范围改变时，客户端打开 Cookie preferences。Accept all 和 Reject all 立即应用；Customize 中的修改仅在 Save choices 后生效。关闭或按 Esc 不产生授权记录。页脚 Privacy choices 可重新打开设置，查看保存时间、修改或撤回。浏览器拒绝保存时显示本次访问有效的提示。无公开 Props 或插槽。
+
+本地示例：在新的浏览器配置中打开首页，选择 Customize → Site analytics → Save choices，刷新后从页脚打开设置，再选 Reject all。即使没有外部广告配置也有站内统计选项。X 仅在配置后出现。按 [模块指南](../../../ads/README.md) 使用开发环境调试。
 
 
 ```vue
@@ -100,7 +113,9 @@ import { directoryTool } from '~/data/directory'
 
 ## SiteHeader
 
-全站搜索、主题、侧栏开关和账户入口。侧栏开关位于搜索框左侧。桌面端展开侧栏时，开关位于侧栏品牌旁，搜索框与正文共用 `--page-inset`。登录页直接展示登录面板，其他页面复用 AuthActions。项目目录的 ⌘K / Ctrl+K 保留给项目筛选，全站搜索可从页头打开。
+全站搜索、主题、侧栏开关和账户入口。无 Props 或插槽。主题菜单固定在账户入口旁，窄屏只显示双色圆点。点击或用方向键和回车选择，Esc 或点击外部收起。菜单状态和主题切换均不更改页面路由。开发模式下可在 `/__dev/design-system` 页头切换并观察原生组件、弹层和各种状态。
+
+侧栏开关位于搜索框左侧。桌面端展开侧栏时，开关位于侧栏品牌旁，搜索框与正文共用 `--page-inset`。登录页直接展示登录面板，其他页面复用 AuthActions。项目目录的 ⌘K / Ctrl+K 保留给项目筛选，全站搜索可从页头打开。
 
 
 ```vue

@@ -13,6 +13,7 @@ const props = defineProps<{
   extractionNotice: string
   submitting: boolean
   submissionError: string
+  submitDisabled?: boolean
 }>()
 const emit = defineEmits<{
   update: [field: keyof SubmissionDraft, value: string]
@@ -42,7 +43,7 @@ const inputUi = { base: 'rounded-lg bg-catalog-card text-catalog-foreground ring
         Back
       </button>
       <div class="inline-flex items-center gap-1 rounded-full bg-catalog-secondary px-2.5 py-1 text-[11px] font-medium text-catalog-muted-foreground">
-        <span class="h-1.5 w-1.5 rounded-full bg-catalog-primary" />
+        <span class="h-1.5 w-1.5 rounded-full bg-catalog-brand" />
         Step 2 of 3: Review Details
       </div>
     </div>
@@ -87,7 +88,7 @@ const inputUi = { base: 'rounded-lg bg-catalog-card text-catalog-foreground ring
         </UButton>
       </div>
 
-      <form class="space-y-6" novalidate @submit.prevent="emit('submit')">
+      <form class="space-y-6" novalidate @submit.prevent="!submitDisabled && emit('submit')">
         <fieldset :disabled="submitting" :aria-busy="submitting" class="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
           <legend class="sr-only">Project details</legend>
           <UFormField label="Website URL" name="projectUrl" required :error="errors.projectUrl" class="md:col-span-2" help="Your entered website address is kept, including when extraction follows a redirect.">
@@ -150,7 +151,7 @@ const inputUi = { base: 'rounded-lg bg-catalog-card text-catalog-foreground ring
         <p v-if="submissionError" role="alert" class="rounded-lg bg-catalog-destructive/10 p-3 text-[13px] text-catalog-foreground">{{ submissionError }}</p>
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <UButton color="neutral" variant="outline" size="lg" :disabled="submitting" @click="emit('back')">Back</UButton>
-          <UButton type="submit" size="lg" :loading="submitting" :disabled="extractionStatus === 'loading'" class="justify-center bg-catalog-primary text-catalog-primary-foreground hover:bg-catalog-primary/90">
+          <UButton type="submit" size="lg" :loading="submitting" :disabled="submitDisabled || extractionStatus === 'loading'" class="justify-center bg-catalog-primary text-catalog-primary-foreground hover:bg-catalog-primary/90">
             {{ submitting ? 'Submitting…' : 'Submit for Review' }}
           </UButton>
         </div>

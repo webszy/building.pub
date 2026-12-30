@@ -152,7 +152,7 @@ test('submission writes cap bytes without content-length and reject malformed js
   assert.equal(declared.status, 413)
   assert.equal(declaredResult.code, 'PAYLOAD_TOO_LARGE')
 
-  const allowed = writeEvent(JSON.stringify({ projectUrl: 'https://building.pub/item' }))
+  const allowed = writeEvent(JSON.stringify({ projectUrl: 'https://building.pub/item', adultTermsAccepted: true }))
   const allowedResult = await submit(allowed as never) as { success: false, code: string }
   assert.equal(allowed.status, 503)
   assert.equal(allowedResult.code, 'SERVICE_UNAVAILABLE')

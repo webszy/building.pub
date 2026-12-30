@@ -28,7 +28,7 @@ function fixture(t) {
     insert into projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at)
     values('p','work','Work','https://p.example','https://p.example/','Design','Building',1,1,1),
           ('q','other','Other','https://q.example','https://q.example/','Design','Building',1,1,1);
-    insert into builders(id,slug,name,published_at,created_at) values('b','maker','Maker',1,1),('c','different','Different',1,1);
+    insert into builders(type,id,slug,name,published_at,created_at) values('Team','b','maker','Maker',1,1),('Team','c','different','Different',1,1);
     insert into project_builders(project_id,builder_id,verified_at) values('q','b',1);`)
   const admin = { context: { cloudflare: { env: {
     DB: binding, APP_URL: 'https://site.example', PUBLICATION_EMAIL_ENABLED: 'true',
@@ -116,7 +116,7 @@ test('both joint result links follow the queue without exposing a failure reason
 
 test('first unpublished builder waiting for a specific work closes when another author wins', async (t) => {
   const { db, admin, sqlite, id, job, read } = fixture(t)
-  sqlite.exec("insert into builders(id,slug,name,created_at) values('d','first','First',1)")
+  sqlite.exec("insert into builders(type,id,slug,name,created_at) values('Team','d','first','First',1)")
   await db.insert(agentJobs).values({ ...job, operation: 'builder', credit: 'work:p', payload: '{"projectId":"p"}' })
   await db.insert(builderSubmissions).values({ id, projectId: 'p', status: 'pending', slug: 'first',
     profile: { name: 'First', type: 'Team' }, sourceUrl: 'https://p.example', submittedAt: new Date() })
@@ -135,7 +135,7 @@ test('first unpublished builder waiting for a specific work closes when another 
 
 test('approved work reservations expire without disturbing valid pending applications or general first works', async (t) => {
   const { db, admin, sqlite, id, job, read } = fixture(t)
-  sqlite.exec("insert into builders(id,slug,name,created_at) values('d','first','First',1)")
+  sqlite.exec("insert into builders(type,id,slug,name,created_at) values('Team','d','first','First',1)")
   await db.insert(agentJobs).values({ ...job, operation: 'builder', credit: 'work:p', payload: '{"projectId":"p"}' })
   await db.insert(builderSubmissions).values({ id, projectId: 'p', status: 'pending', slug: 'first',
     profile: { name: 'First', type: 'Team' }, sourceUrl: 'https://p.example', submittedAt: new Date() })

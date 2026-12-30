@@ -24,7 +24,7 @@ interface HttpResult {
 }
 type Framing = 'length' | 'chunked' | 'no-length'
 
-function paddedJson(base: Record<string, string>, size: number): Buffer {
+function paddedJson(base: Record<string, string | boolean>, size: number): Buffer {
   const overhead = Buffer.byteLength(JSON.stringify({ ...base, pad: '' }))
   const bytes = Buffer.from(JSON.stringify({ ...base, pad: 'a'.repeat(size - overhead) }))
   assert.equal(bytes.byteLength, size)
@@ -104,7 +104,7 @@ test('real H3 Node HTTP enforces all four write limits without resetting the res
     targetFetches += 1
     return new Response('<title>H3 &amp; QA</title>', { headers: { 'content-type': 'text/html' } })
   }
-  const endpoints: Array<{ name: string, path: string, max: number, allowed: number, base: Record<string, string>, handler: Handler }> = [
+  const endpoints: Array<{ name: string, path: string, max: number, allowed: number, base: Record<string, string | boolean>, handler: Handler }> = [
     {
       name: 'metadata',
       path: '/api/metadata/extract',
@@ -118,7 +118,7 @@ test('real H3 Node HTTP enforces all four write limits without resetting the res
       path: '/api/submissions',
       max: 8192,
       allowed: 503,
-      base: { projectUrl: 'https://example.com' },
+      base: { projectUrl: 'https://example.com', adultTermsAccepted: true },
       handler: (await import('./submissions/index.post.ts')).default,
     },
     {
@@ -170,7 +170,7 @@ test('real H3 Node HTTP enforces all four write limits without resetting the res
 
   try {
     for (const endpoint of endpoints) {
-      const base: Record<string, string> = { ...endpoint.base }
+      const base: Record<string, string | boolean> = { ...endpoint.base }
       const unicodeBase = { ...base, note: '中文😀' }
       const cases: Array<{ name: string, bytes: Buffer, framing: Framing, expected: number, incomplete?: boolean }> = [
         { name: 'normal', bytes: Buffer.from(JSON.stringify(base)), framing: 'length', expected: endpoint.allowed },

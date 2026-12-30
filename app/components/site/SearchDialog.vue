@@ -51,7 +51,7 @@ function openProduct(slug: string) {
       role="dialog"
       aria-modal="true"
       aria-label="Search products"
-      class="border-catalog-border bg-catalog-popover text-catalog-popover-foreground relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border shadow-2xl"
+      class="border-catalog-border bg-catalog-popover text-catalog-popover-foreground relative z-10 w-full max-w-xl overflow-hidden rounded-2xl border shadow-md"
     >
       <div class="border-catalog-border flex items-center gap-2 border-b px-4">
         <UIcon name="i-lucide-search" class="text-catalog-muted-foreground size-4 shrink-0" aria-hidden="true" />

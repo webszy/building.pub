@@ -57,7 +57,7 @@ test('empty and small catalogs, public filters and verified unclaimed credits', 
   sqlite.exec(`update projects set published_at=null where id='p6';
     update projects set published_at=unixepoch()+9999 where id='p7';
     update projects set is_open_source=1,updated_at=unixepoch() where id='p1';
-    insert into builders(id,slug,name,published_at,created_at) values ('b','one','One',1,1),('c','two','Two',null,2);
+    insert into builders(type,id,slug,name,published_at,created_at) values ('Team','b','one','One',1,1),('Team','c','two','Two',null,2);
     insert into project_builders(project_id,builder_id,verified_at) values ('p1','b',1),('p2','c',1),('p3','b',null);
     insert into submissions(id,url,normalized_url,status,submitted_at,name) values ('edit','https://p1.example/','https://p1.example/','pending',1,'Pending title');`)
   const all = await page({ home: '1' })
@@ -252,7 +252,7 @@ test('opt-in, batching, reload deduplication, expiry, withdrawal and automation 
 test('restoring a listing preserves its initial date, ordering and latest real update', async (t) => {
   const { page, database, sqlite } = setup(t, 2)
   sqlite.exec(`
-    insert into builders(id,slug,name,created_at) values('b','studio','Studio',1);
+    insert into builders(type,id,slug,name,created_at) values('Team','b','studio','Studio',1);
     insert into project_builders(project_id,builder_id,verified_at) values('p1','b',3);
     update builders set published_at=3;
     update projects set published_at=null where id='p1';
@@ -299,7 +299,7 @@ test('0013 upgrade only backfills verifiable first dates and keeps unknown dates
     insert into submissions(id,url,normalized_url,status,submitted_at,reviewed_at,project_id)
       values('first','https://one.example','https://one.example/','approved',1,1,'p1'),
         ('alias','https://alias.example','https://alias.example/','approved',1,42,'p2');
-    insert into builders(id,slug,name,created_at,published_at) values('b','studio','Studio',1,88);
+    insert into builders(type,id,slug,name,created_at,published_at) values('Team','b','studio','Studio',1,88);
     insert into project_builders(project_id,builder_id,verified_at) values('p1','b',33);
     insert into publication_changes(id,kind,target,operation,status,author,reviewed) values
       ('a','project','p1','restore','approved','admin',77),

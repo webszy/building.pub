@@ -1,26 +1,53 @@
 import { ref } from 'vue'
-import { AdsManager, type Consent } from '../../ads/client/index'
+import { AdsManager, type AdsConfig, type Consent } from '../../ads/client/index'
+import { consentOptions, parseConsent, policyVersion, type ConsentRecord } from '../../shared/consent'
 
 export const ads = new AdsManager()
 export const withdrawalFailed = ref(false)
 export const preferences = ref<Consent>({ analytics: false, advertising: false })
 export const preferenceKey = 'building.pub:consent:v1'
+export const consentRecord = ref<ConsentRecord | null>(null)
+export const consentOpen = ref(false)
+export const temporaryConsent = ref(false)
+let options = consentOptions({ enabled: false, production: false })
 
-export function readConsent(): Consent {
+function applyConsent(value: Consent) {
+  preferences.value = { analytics: value.analytics === true, advertising: options.advertising && value.advertising === true }
+}
+
+export function restoreConsent(config: AdsConfig, defaults?: Consent) {
+  options = consentOptions(config)
+  let raw: string | null
   try {
-    const value = JSON.parse(localStorage.getItem(preferenceKey) || '{}')
-    return { analytics: value.analytics === true, advertising: value.advertising === true }
+    raw = localStorage.getItem(preferenceKey)
   }
-  catch { return { analytics: false, advertising: false } }
+  catch { raw = '' }
+  const record = raw ? parseConsent(raw, options.scope) : null
+  // An old policy, an unreadable store or a malformed decision is never a
+  // fresh visit. In particular, do not replace a previous refusal with opt-out.
+  const initial = raw === null ? defaults : undefined
+  temporaryConsent.value = false
+  consentRecord.value = record
+  applyConsent(record ?? initial ?? { analytics: false, advertising: false })
+  consentOpen.value = !record
 }
 
 export function saveConsent(value: Consent) {
-  preferences.value = value
+  applyConsent(value)
+  const record = { ...preferences.value, policyVersion, scope: options.scope, savedAt: Date.now() }
+  consentRecord.value = record
+  consentOpen.value = false
   try {
-    localStorage.setItem(preferenceKey, JSON.stringify(value))
+    localStorage.setItem(preferenceKey, JSON.stringify(record))
+    temporaryConsent.value = false
     return true
   }
-  catch { return false }
+  catch {
+    // A failed write must not leave an earlier grant in a full store.
+    try { localStorage.removeItem(preferenceKey) } catch { /* Storage blocked. */ }
+    temporaryConsent.value = true
+    return false
+  }
 }
 
 // Keep session identifiers out of event payloads and storage. A sync alone

@@ -10,6 +10,7 @@ export interface ManagedResource {
   description: string | null
   published: boolean
   claimId: string
+  profile?: { verified: boolean, consented: boolean, revision: number, links: string[] }
 }
 
 export interface Claim {
@@ -22,6 +23,7 @@ export interface Claim {
   revision: number
   feedback: string | null
   created: number
+  consented?: boolean
 }
 
 export interface AdminClaim extends Claim {
@@ -30,6 +32,7 @@ export interface AdminClaim extends Claim {
   evidence: string | null
   note: string | null
   occupied: boolean
+  needsIdentityCheck: boolean
 }
 
 export interface ManageData {

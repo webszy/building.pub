@@ -29,11 +29,11 @@ globals.setResponseHeader = () => {}
 globals.setResponseStatus = (event: TestEvent, status: number) => { event.status = status }
 
 // Authentication facts are synthetic; keep requireAdmin and its D1 role lookup
-// real, while failing if the test accidentally reaches the external Clerk SDK.
+// real. Supply only the matching subject for the upstream write check.
 const clerkHooks = registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === '@clerk/nuxt/server') {
-      return { url: 'data:text/javascript,export function clerkClient(){throw new Error("Unexpected Clerk backend call")}', shortCircuit: true }
+      return { url: 'data:text/javascript,export function clerkClient(){return {users:{getUser:async id=>({id})}}}', shortCircuit: true }
     }
     return nextResolve(specifier, context)
   },
@@ -109,11 +109,11 @@ test('the generated migration preserves a URL-only row and all Project/Billing d
 test('the actual Submission handler persists structured fields with fixed pending ownership and returns a real receipt', async () => {
   const db = createTestDatabase()
   try {
-    const forged = event({ ...body, status: 'approved', reviewedBy: 'attacker', reviewedAt: 'now', projectId: 'attacker', publishedAt: 'now', role: 'admin' }, db.binding)
+    const forged = event({ adultTermsAccepted: true, ...body, status: 'approved', reviewedBy: 'attacker', reviewedAt: 'now', projectId: 'attacker', publishedAt: 'now', role: 'admin' }, db.binding)
     assert.equal((await post(handlerEvent(forged))).success, false)
     assert.equal(forged.status, 400)
     assert.equal((await db.database.select().from(submissions)).length, 0)
-    const request = event(body, db.binding)
+    const request = event({ ...body, adultTermsAccepted: true }, db.binding)
     const result = await post(handlerEvent(request))
     assert.equal(request.status, 201)
     assert.equal(result.success, true)
@@ -142,7 +142,7 @@ test('Metadata → editable Draft → actual API → isolated D1 adapter → Adm
     let writes = 0
     const session = createSubmitSession({
       extract: async url => metadataPost(handlerEvent(event({ url }, db.binding))),
-      submit: async payload => { writes++; return post(handlerEvent(event(payload, db.binding))) },
+      submit: async payload => { writes++; return post(handlerEvent(event({ ...payload, adultTermsAccepted: true }, db.binding))) },
     })
     session.update('projectUrl', 'https://example.com/entered')
     await session.extract()
@@ -198,7 +198,7 @@ test('legacy URL-only submissions can still be manually completed and approved; 
   try {
     await admin(db)
     for (const path of ['legacy', 'rejected', 'pending']) {
-      const response = await post(handlerEvent(event({ projectUrl: `https://legacy.example/${path}` }, db.binding)))
+      const response = await post(handlerEvent(event({ adultTermsAccepted: true, projectUrl: `https://legacy.example/${path}` }, db.binding)))
       assert.equal(response.success, true)
       if (!response.success) return
       const id = response.data.id
@@ -226,7 +226,7 @@ test('legacy URL-only submissions can still be manually completed and approved; 
 test('same-URL concurrent submissions retain the existing pending unique-index protection', async () => {
   const db = createTestDatabase()
   try {
-    const requests = [event(body, db.binding), event({ ...body, projectUrl: 'https://example.com/edited?utm_source=other' }, db.binding)]
+    const requests = [event({ ...body, adultTermsAccepted: true }, db.binding), event({ ...body, adultTermsAccepted: true, projectUrl: 'https://example.com/edited?utm_source=other' }, db.binding)]
     const results = await Promise.all(requests.map(input => post(handlerEvent(input))))
     assert.deepEqual(requests.map(input => input.status).sort(), [201, 409])
     assert.equal(results.filter(result => result.success).length, 1)
@@ -242,7 +242,9 @@ test('invalid structured fields, oversized bodies, missing bindings and failed i
     for (const [name, payload, binding, expected, raw] of [
       ['partial draft', { projectUrl: body.projectUrl, tagline: 'cannot silently drop' }, db.binding, 400],
       ['invalid image', { ...body, logoUrl: 'javascript:alert(1)' }, db.binding, 400],
-      ['missing binding', body, undefined, 503],
+      ['missing age and terms', body, db.binding, 400],
+      ['unconfirmed age and terms', { ...body, adultTermsAccepted: false }, db.binding, 400],
+      ['missing binding', { ...body, adultTermsAccepted: true }, undefined, 503],
       ['body over 8192 bytes', body, db.binding, 413, JSON.stringify({ ...body, pad: '😀'.repeat(3000) })],
     ] as const) {
       await t.test(name, async () => {
@@ -253,7 +255,7 @@ test('invalid structured fields, oversized bodies, missing bindings and failed i
       })
     }
     db.sqlite.exec("CREATE TRIGGER fail_submission BEFORE INSERT ON submissions BEGIN SELECT RAISE(ABORT, 'forced-test-failure'); END")
-    const request = event(body, db.binding)
+    const request = event({ ...body, adultTermsAccepted: true }, db.binding)
     const failed = await post(handlerEvent(request))
     assert.equal(request.status, 500)
     assert.equal(failed.success, false)
@@ -266,7 +268,7 @@ test('anonymous and ordinary users cannot read or review stored structured detai
   const db = createTestDatabase()
   try {
     await admin(db)
-    const created = await post(handlerEvent(event(body, db.binding)))
+    const created = await post(handlerEvent(event({ ...body, adultTermsAccepted: true }, db.binding)))
     if (!created.success) assert.fail('creation failed')
     const anonymous = event({}, db.binding, { id: created.data.id })
     const denied = await detail(handlerEvent(anonymous))
@@ -291,7 +293,7 @@ test('joint intake, independent review, explicit publication, duplicate and fail
   t.after(db.close)
   await admin(db)
   const request = (payload: unknown, id?: string) => handlerEvent(event(payload, db.binding, { admin: true, id }))
-  const created = await post(handlerEvent(event({ ...body, kind: 'CLI', author }, db.binding)))
+  const created = await post(handlerEvent(event({ ...body, adultTermsAccepted: true, kind: 'CLI', author }, db.binding)))
   assert.ok(created.success)
   assert.equal(Object.hasOwn(created.data, 'author'), false)
   const queue = await builderQueue(request({}))
@@ -328,7 +330,7 @@ test('joint intake, independent review, explicit publication, duplicate and fail
   const works = await publicProjects(request({}))
   assert.equal(works.data?.projects[0]?.builders[0]?.id, builderId)
   assert.doesNotMatch(JSON.stringify([works, published]), /private proof|private note|source.example|internal|verifiedBy/)
-  const next = await post(handlerEvent(event({ projectUrl: 'https://two.example', author: { builderId, evidence: 'byline' } }, db.binding)))
+  const next = await post(handlerEvent(event({ adultTermsAccepted: true, projectUrl: 'https://two.example', author: { builderId, evidence: 'byline' } }, db.binding)))
   assert.ok(next.success)
   assert.equal((await getSubmission(db.database, next.data.id)).suggestedBuilderId, builderId)
   const work = await approve(request({ ...draft, websiteUrl: 'https://two.example', slug: 'two' }, next.data.id))
@@ -353,7 +355,7 @@ test('admin intake can resolve alternate entries, keep namesakes separate, rejec
   const alternate = await addProject(request({ projectUrl: 'https://store.example/app' }))
   assert.ok(alternate.success)
   assert.equal((await approve(request({ existingProjectId: projectId }, alternate.data.id))).success, true)
-  const repeated = await post(handlerEvent(event({ projectUrl: 'https://store.example/app/?utm_source=again' }, db.binding)))
+  const repeated = await post(handlerEvent(event({ adultTermsAccepted: true, projectUrl: 'https://store.example/app/?utm_source=again' }, db.binding)))
   assert.equal(!repeated.success && repeated.code, 'URL_TAKEN')
   const builder = await addBuilder(request({ ...author, projectId }))
   assert.ok(builder.success)
@@ -394,7 +396,7 @@ test('a failed paired submission or approval rolls back both writes', async (t) 
   t.after(db.close)
   await admin(db)
   db.sqlite.exec("CREATE TRIGGER fail_pair BEFORE INSERT ON builder_submissions BEGIN SELECT RAISE(ABORT,'fail'); END")
-  assert.equal((await post(handlerEvent(event({ ...body, author }, db.binding)))).success, false)
+  assert.equal((await post(handlerEvent(event({ ...body, adultTermsAccepted: true, author }, db.binding)))).success, false)
   assert.equal(db.sqlite.prepare('select count(*) as n from submissions').get()?.n, 0)
   db.sqlite.exec("DROP TRIGGER fail_pair; CREATE TRIGGER fail_review BEFORE UPDATE ON builder_submissions BEGIN SELECT RAISE(ABORT,'fail'); END")
   const intake = await addBuilder(handlerEvent(event(author, db.binding, { admin: true })))
@@ -417,7 +419,7 @@ test('Web receipt handlers derive two account identities only from Clerk and D1'
   }
   for (const name of ['first', 'second']) {
     const project = { ...body, projectUrl: 'https://accounts.example/' + name }
-    const intake = { batchId: crypto.randomUUID(), codes: [], relationship: 'creator', project }
+    const intake = { batchId: crypto.randomUUID(), codes: [], relationship: 'creator', adultTermsAccepted: true, project }
     const forged = await webSubmit(as(name, { ...intake, project: { ...project, submittedBy: 'admin', status: 'approved' } }))
     assert.equal(!forged.success && forged.code, 'INVALID_BODY')
     assert.equal((await db.database.select().from(submissions).where(eq(submissions.url, project.projectUrl))).length, 0)
@@ -448,13 +450,13 @@ test('Web receipt handlers derive two account identities only from Clerk and D1'
   }
 })
 
-test('Web builder approved first is private until the project is approved and an admin verifies the credit', async (t) => {
+test('A verified personal credit alone never publishes its profile', async (t) => {
   const db = createTestDatabase()
   t.after(db.close)
   await admin(db)
   const codes = ['a'.repeat(64), 'b'.repeat(64)]
   const accepted = await webSubmit(handlerEvent(event({
-    relationship: 'creator', codes, batchId: crypto.randomUUID(), project: body,
+    relationship: 'creator', adultTermsAccepted: true, codes, batchId: crypto.randomUUID(), project: body,
     author: { profile: { name: 'Early', type: 'Person', slug: 'early', headline: 'Maker' },
       sourceUrl: 'https://early.example', evidence: 'Maker page', evidenceUrl: 'https://early.example/work' },
   }, db.binding)))
@@ -470,11 +472,11 @@ test('Web builder approved first is private until the project is approved and an
   const work = await approve(review({ ...body, slug: 'first', websiteUrl: body.projectUrl }, pid))
   assert.ok(work.success)
   assert.equal((await check())?.publicPath, null)
-  const verified = await credit(review({ action: 'verify', projectId: work.data.projectId, builderId: person.data.builderId, evidence: 'confirmed' }))
+  const verified = await credit(review({ action: 'verify', projectId: work.data.projectId, builderId: person.data.builderId, evidence: 'confirmed', publicSource: 'https://early.example/work' }))
   assert.ok(verified.success)
-  assert.equal((await check())?.publicPath, '/builder/early')
+  assert.equal((await check())?.publicPath, null)
   assert.equal((await check())?.credited, true)
-  assert.equal((await publicProjects(review({}))).data?.projects[0]?.builders[0]?.slug, 'early')
+  assert.deepEqual((await publicProjects(review({}))).data?.projects[0]?.builders, [])
   db.sqlite.exec('update projects set published_at=null')
   assert.equal((await check())?.publicPath, null)
   assert.equal((await check())?.credited, false)

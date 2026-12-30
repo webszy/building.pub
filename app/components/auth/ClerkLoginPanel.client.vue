@@ -6,6 +6,7 @@ import { SignIn } from '@clerk/nuxt/components'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { isAllowedLoginDestination } from '~~/shared/login-redirect'
 import { resolveSafeReturnTo } from '~/utils/safe-return-to'
+import { clerkTheme } from '~/utils/clerk-theme'
 import { useLoginModal } from '~/composables/useLoginModal'
 
 const props = defineProps<{ destination: string }>()
@@ -21,24 +22,21 @@ const { isLoaded, isSignedIn, userId, sessionId } = useAuth()
 const clerk = useClerk()
 const { close } = useLoginModal()
 const redirectError = ref('')
+const adultTermsAccepted = ref(false)
 let redirectStarted = false
 let redirectAttempt = 0
 let redirectController: AbortController | undefined
 
-const loginAppearance = {
-  variables: {
-    colorPrimary: 'var(--primary)',
-    colorPrimaryForeground: 'var(--primary-foreground)',
-    colorText: 'var(--foreground)',
-    colorTextSecondary: 'var(--muted-foreground)',
-    colorBackground: 'var(--background)',
-    colorInputBackground: 'var(--card)',
-    colorInputText: 'var(--foreground)',
-    borderRadius: '0.5rem',
-    fontFamily: 'var(--font-catalog-sans)',
-    fontFamilyButtons: 'var(--font-catalog-sans)',
-  },
+const modalAppearance = {
+  variables: clerkTheme,
   elements: {
+    formButtonPrimary: 'bg-catalog-primary! text-catalog-primary-foreground! shadow-none!',
+  },
+}
+const loginAppearance = {
+  ...modalAppearance,
+  elements: {
+    ...modalAppearance.elements,
     rootBox: 'w-full',
     cardBox: 'w-full shadow-none',
     card: 'w-full gap-4 bg-transparent p-0 shadow-none',
@@ -98,6 +96,7 @@ watch([isLoaded, isSignedIn, userId], ([loaded, signedIn, id]) => {
   invalidateRedirect()
   redirectError.value = ''
   if (!loaded || !signedIn || !id) return
+  adultTermsAccepted.value = false
   void completeLoginRedirect()
 }, { immediate: true })
 
@@ -111,13 +110,16 @@ onBeforeUnmount(invalidateRedirect)
     <UButton type="button" variant="outline" @click="completeLoginRedirect">Try again</UButton>
   </div>
   <p v-else-if="isSignedIn" role="status" class="text-[13px] text-muted">Redirecting…</p>
-  <SignIn
-    v-else
-    routing="hash"
-    :appearance="onLoginPage ? loginAppearance : undefined"
-    :with-sign-up="true"
-    :transferable="true"
-    :force-redirect-url="loginResumeUrl"
-    :sign-up-force-redirect-url="loginResumeUrl"
-  />
+  <div v-else class="space-y-5">
+    <UiParticipationConsent v-model="adultTermsAccepted" />
+    <SignIn
+      v-if="adultTermsAccepted"
+      routing="hash"
+      :appearance="onLoginPage ? loginAppearance : modalAppearance"
+      :with-sign-up="true"
+      :transferable="true"
+      :force-redirect-url="loginResumeUrl"
+      :sign-up-force-redirect-url="loginResumeUrl"
+    />
+  </div>
 </template>

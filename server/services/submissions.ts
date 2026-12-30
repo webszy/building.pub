@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, exists, sql, type SQL } from 'drizzle-orm'
 import type { Database } from '../database/client'
-import { activeAccount } from './account-lifecycle'
+import { activeAccount, reviewableSubmission } from './account-lifecycle'
 import { prepareBuilderSubmission } from './builder-submissions'
 import { reviewText } from './builder-profile'
 import { publicAttribution, publishedProject } from './projects'
@@ -222,14 +222,15 @@ export async function createSubmission(
   const id = crypto.randomUUID()
   const { project, paired } = await prepareSubmission(database, input, id)
   try {
+    const institutional = !!input.submittedBy && !input.track
     const authorized = input.submittedBy && !input.track ? activeAccount(database, input.submittedBy, true) : sql`1`
     await database.batch([
       database.insert(submissions).values({
-        ...project,
+        ...project, institutional,
         id: sql`case when ${authorized} and not exists (select 1 from agent_jobs where entity = ${'project:' + project.normalizedUrl}
           and state in ('queued','unsent')) then ${id} end`,
       }),
-      ...(paired ? [database.insert(builderSubmissions).values(paired)] : []),
+      ...(paired ? [database.insert(builderSubmissions).values({ ...paired, institutional })] : []),
       ...(input.track ? [insertReceipts(database, input.track(id, paired?.id))] : []),
       ...submissionWindows(database, input.bucketKey, input.now, true),
     ])
@@ -321,7 +322,7 @@ export async function approveSubmission(
   const reviewNote = reviewText(input.reviewNote)
   const feedback = reviewText(input.feedback)
   const followUp = feedback ? { ...current.followUp, feedback } : undefined
-  const pending = and(eq(submissions.id, current.id), eq(submissions.status, 'pending'), eq(submissions.revision, revision),
+  const pending = and(reviewableSubmission(submissions), eq(submissions.id, current.id), eq(submissions.status, 'pending'), eq(submissions.revision, revision),
     eq(submissions.normalizedUrl, current.normalizedUrl), activeAccount(database, input.reviewerId, true))
   if (input.existingProjectId != null) {
     const projectId = input.existingProjectId

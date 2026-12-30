@@ -1,5 +1,6 @@
-import { and, asc, count, countDistinct, desc, eq, exists, gte, inArray, isNull, lte, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+import { and, asc, count, countDistinct, desc, eq, exists, gte, inArray, lte, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import type { Database } from '../database/client'
+import { enabledUser } from './account-lifecycle'
 import { builders, claimRequests, projectBuilders, projects, users } from '../database/schema'
 import {
   normalizeProjectUrl,
@@ -50,13 +51,21 @@ function searchCondition(q: string): SQL {
 // NULL (draft/withdrawn) and future timestamps both fail these comparisons.
 export const publishedProject = lte(projects.publishedAt, sql`unixepoch()`)
 export const verifiedAttribution = lte(projectBuilders.verifiedAt, sql`unixepoch()`)
-export const publicAttribution = and(publishedProject, verifiedAttribution, lte(builders.publishedAt, sql`unixepoch()`))
+export const personalProfile = sql`(${builders.type} is null or ${builders.type}='Person')`
+export const authorizedProfile = sql`(not ${personalProfile} or exists (
+  select 1 from claim_requests c join users u on u.id=c.user_id
+  where c.builder_id=${builders.id} and c.identity_verified_by is not null and c.profile_consented_at is not null
+    and not exists (select 1 from account_cleanup ac where ac.subject=u.clerk_user_id and ac.deleted=1)
+))`
+export const publicAttribution = and(publishedProject, verifiedAttribution, authorizedProfile, lte(builders.publishedAt, sql`unixepoch()`))
+export const publicCredit = and(publishedProject, verifiedAttribution, sql`${projectBuilders.creditId} is not null`,
+  sql`((${projectBuilders.publicSource} is not null and ${projectBuilders.publicName} is not null) or (${publicAttribution}))`)
 
 export function activeClaim(db: Database, kind: 'project' | 'builder', target: string | SQLWrapper, actor?: string, claimId?: string) {
   const resource = kind === 'project' ? claimRequests.projectId : claimRequests.builderId
   return db.select({ id: claimRequests.id }).from(claimRequests)
     .innerJoin(users, eq(users.id, claimRequests.userId))
-    .where(and(eq(resource, target), eq(claimRequests.status, 'approved'), isNull(users.disabledAt),
+    .where(and(eq(resource, target), eq(claimRequests.status, 'approved'), enabledUser,
       actor === undefined ? undefined : eq(claimRequests.userId, actor),
       claimId === undefined ? undefined : eq(claimRequests.id, claimId)))
 }
@@ -95,34 +104,31 @@ async function publishedCatalog(database: Database): Promise<PublishedCatalogSta
   }
 }
 
+// One verified pair per project. An independently sourced credit never
+// inherits a private slug, avatar, biography, or free-form reviewer evidence.
 async function loadProjectBuilders(database: Database, projectIds: string[]) {
-  const buildersByProject = new Map<string, ProjectBuilderPublic[]>()
-  if (projectIds.length === 0) return buildersByProject
-
-  const links = await database
-    .select({
-      projectId: projectBuilders.projectId,
-      id: builders.id,
-      slug: builders.slug,
-      name: builders.name,
-      avatarUrl: builders.avatarUrl,
-    })
-    .from(projectBuilders)
+  const byProject = new Map<string, Pick<ProjectPublic, 'builders' | 'credit'>>()
+  if (!projectIds.length) return byProject
+  const links = await database.select({
+    projectId: projectBuilders.projectId,
+    creditId: projectBuilders.creditId, publicName: projectBuilders.publicName, publicSource: projectBuilders.publicSource,
+    visible: sql<number>`case when ${publicAttribution} then 1 else 0 end`,
+    id: builders.id, name: builders.name, slug: builders.slug, avatarUrl: builders.avatarUrl,
+  }).from(projectBuilders)
     .innerJoin(builders, eq(builders.id, projectBuilders.builderId))
     .innerJoin(projects, eq(projects.id, projectBuilders.projectId))
-    .where(and(publicAttribution, inArray(projectBuilders.projectId, projectIds)))
-    .orderBy(asc(builders.name), asc(builders.id))
+    .where(and(publishedProject, verifiedAttribution, inArray(projectBuilders.projectId, projectIds)))
   for (const link of links) {
-    const list = buildersByProject.get(link.projectId) ?? []
-    list.push({
-      id: link.id,
-      slug: link.slug,
-      name: link.name,
-      avatarUrl: link.avatarUrl,
-    })
-    buildersByProject.set(link.projectId, list)
+    const { id, name, slug, avatarUrl, creditId, publicName, publicSource } = link
+    const result: Pick<ProjectPublic, 'builders' | 'credit'> = {
+      builders: link.visible ? [{ id, name, slug, avatarUrl }] : [],
+    }
+    if (creditId && (link.visible || (publicName && publicSource))) {
+      result.credit = { id: creditId, name: publicName ?? name, sourceUrl: publicSource }
+    }
+    byProject.set(link.projectId, result)
   }
-  return buildersByProject
+  return byProject
 }
 
 export function publicProject(row: typeof projects.$inferSelect, projectBuilders: ProjectBuilderPublic[], claimStatus: ClaimStatus): ProjectPublic {
@@ -156,7 +162,7 @@ export async function getPublishedProjectBySlug(database: Database, slug: string
   if (!row) return null
 
   const buildersByProject = await loadProjectBuilders(database, [row.project.id])
-  return publicProject(row.project, buildersByProject.get(row.project.id) ?? [], row.claimStatus)
+  return { ...publicProject(row.project, [], row.claimStatus), ...buildersByProject.get(row.project.id) }
 }
 
 export async function listPublishedProjects(database: Database, query: ProjectListQuery): Promise<ProjectListData> {
@@ -190,7 +196,7 @@ export async function listPublishedProjects(database: Database, query: ProjectLi
   const buildersByProject = await loadProjectBuilders(database, rows.map(row => row.project.id))
 
   return {
-    projects: rows.map(({ project, claimStatus }) => publicProject(project, buildersByProject.get(project.id) ?? [], claimStatus)),
+    projects: rows.map(({ project, claimStatus }) => ({ ...publicProject(project, [], claimStatus), ...buildersByProject.get(project.id) })),
     page: query.page,
     pageSize: query.pageSize,
     total,

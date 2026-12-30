@@ -1,11 +1,12 @@
 import { AttributionManager } from '~~/ads/client/attribution'
-import { ads, preferenceKey, preferences, readConsent, visibleProduct, withdrawalFailed } from '~/utils/site-ads'
+import type { Consent } from '~~/ads/shared/types'
+import { ads, preferenceKey, preferences, restoreConsent, visibleProduct, withdrawalFailed } from '~/utils/site-ads'
 
 export default defineNuxtPlugin((nuxtApp) => {
   const { ads: config, siteUrl } = useRuntimeConfig().public
-  preferences.value = readConsent()
+  restoreConsent(config, useState<Consent>('consent-defaults').value)
   window.addEventListener('storage', (event) => {
-    if (event.key === preferenceKey || event.key === null) preferences.value = readConsent()
+    if (event.key === preferenceKey || event.key === null) restoreConsent(config)
   })
   if (!config.enabled || globalThis.navigator?.webdriver) return
   const production = config.production && !import.meta.dev && !import.meta.test && location.origin === siteUrl

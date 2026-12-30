@@ -42,7 +42,7 @@ const selectClass = 'h-10 w-full rounded-lg border border-catalog-input bg-catal
       :ui="{ leadingIcon: 'size-[18px]' }"
     >
       Filters
-      <span v-if="active" class="size-1.5 rounded-full bg-catalog-primary"><span class="sr-only">applied</span></span>
+      <span v-if="active" class="size-1.5 rounded-full bg-catalog-brand"><span class="sr-only">applied</span></span>
     </UButton>
     <template #content>
       <form class="grid w-72 max-w-[calc(100vw-2rem)] gap-4 bg-catalog-popover p-4 text-catalog-popover-foreground" @submit.prevent="apply">

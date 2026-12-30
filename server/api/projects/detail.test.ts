@@ -40,7 +40,7 @@ test('the detail API reads the exact published slug, its public builders and the
   await db.database.insert(projects).values(project)
   await db.database.insert(builders).values([
     { id: 'builder-z', slug: 'zoe', name: 'Zoe', avatarUrl: 'https://example.com/zoe.png', createdAt: now },
-    { id: 'builder-a', slug: 'alex', name: 'Alex', avatarUrl: null, createdAt: now, publishedAt: now },
+    { id: 'builder-a', type: 'Team', slug: 'alex', name: 'Alex', avatarUrl: null, createdAt: now, publishedAt: now },
     { id: 'unrelated', slug: 'unrelated', name: 'Unrelated', avatarUrl: null, createdAt: now },
   ])
   await db.database.insert(projectBuilders).values([

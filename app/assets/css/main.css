@@ -1,13 +1,12 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+@import "./themes.css";
 @import "./discovery.css";
 
 /* Nuxt UI derives rounded-* tokens from this base radius. Theme variants live in app.config.ts. */
 :root {
   --ui-radius: 0.5rem;
   --ui-container: 67.5rem;
-  --ui-primary: var(--ui-color-primary-600);
-  --ui-text-muted: var(--ui-color-neutral-500);
   --bp-page-bg: var(--ui-bg-muted);
 }
 
@@ -16,7 +15,7 @@
     margin: 0;
     font-family: var(--font-catalog-sans);
     color: var(--ui-text);
-    background: var(--ui-bg);
+    background: var(--background);
     overscroll-behavior: none;
   }
 
@@ -41,8 +40,8 @@
 .bp-card { background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 1.25rem; padding: clamp(1rem, 3vw, 1.75rem); }
 .bp-price { font-size: 36px; font-weight: 700; color: var(--ui-text-highlighted); margin-block: 16px; }
 .bp-auth-page { max-width: 440px; margin: 24px auto; }
-.bp-notice { padding: 16px; border-radius: var(--ui-radius); background: var(--ui-color-info-50); color: var(--ui-text); }
-.bp-error { color: var(--ui-color-error-700); }
+.bp-notice { padding: 16px; border-radius: var(--ui-radius); background: var(--accent); color: var(--ui-text); }
+.bp-error { color: var(--destructive); }
 .bp-table-wrap { overflow-x: auto; }
 .bp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .bp-table th, .bp-table td { padding: 14px 10px; text-align: left; border-bottom: 1px solid var(--ui-border); }

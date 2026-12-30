@@ -20,9 +20,11 @@ async function loadComponent(file) {
   })
   const source = stripTypeScriptTypes(`import { computed, useId } from 'vue';\n${compiled.content}`, { mode: 'transform' })
     .replace(/from ["'](vue(?:\/server-renderer)?)["']/g, (_, name) => `from ${JSON.stringify(import.meta.resolve(name))}`)
+    .replace(/from ["']~~\/shared\/policies["']/g, `from ${JSON.stringify(new URL('../shared/policies.ts', import.meta.url).href)}`)
   return (await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)).default
 }
 
+const UiPolicyDocument = await loadComponent('ui/PolicyDocument')
 const UiAsyncState = await loadComponent('ui/AsyncState')
 const UiMetricGrid = await loadComponent('ui/MetricGrid')
 const UiDetailList = await loadComponent('ui/DetailList')
@@ -31,6 +33,10 @@ const MarketingFaqSection = await loadComponent('marketing/FaqSection')
 
 async function render(component, props = {}, slots = {}, clicks = []) {
   const app = createSSRApp({ render: () => h(component, props, slots) })
+  app.component('UiPolicyDocument', UiPolicyDocument)
+  app.component('NuxtLink', defineComponent({
+    props: ['to'], setup: (props, { slots }) => () => h('a', { href: props.to }, slots.default?.()),
+  }))
   app.component('UiAsyncState', UiAsyncState)
   app.component('USkeleton', defineComponent({ setup: () => () => h('span', 'skeleton') }))
   app.component('UCard', defineComponent({ props: ['as'], setup: (props, { slots }) => () => h(props.as || 'div', slots.default?.()) }))
@@ -44,6 +50,45 @@ async function render(component, props = {}, slots = {}, clicks = []) {
   app.component('UAccordion', defineComponent({ props: ['items'], setup: (props, { slots }) => () => h('div', props.items.map(item => h('div', [item.label, slots.body?.({ item })]))) }))
   return renderToString(app)
 }
+
+function templateOf(path) {
+  const file = new URL('../app/' + path + '.vue', import.meta.url)
+  return parse(readFileSync(file, 'utf8')).descriptor.template.content
+}
+
+test('homepage offers both policies before any submit or sign-in action', async () => {
+  assert.match(templateOf('pages/index'), /<HomeDirectory\b/)
+  assert.match(templateOf('components/home/Directory'), /<HomeSubmissionCard\b/)
+  const html = await render(defineComponent({
+    template: templateOf('components/home/SubmissionCard'),
+    setup: () => ({
+      mode: { name: 'Project' }, modes: [], urls: { Project: '' }, copied: false, copyFailed: false,
+      methodStyle: '', SUBMISSION_URL_MAX: 2000, continueProject() {}, copyPrompt() {},
+    }),
+  }))
+  assert.match(html, /href="\/privacy"[^>]*>Privacy Policy<\/a>/)
+  assert.match(html, /href="\/terms"[^>]*>Terms of Service<\/a>/)
+})
+
+test('policy pages share navigation and every section reference resolves', async () => {
+  const pages = new Map()
+  for (const [path, title] of [['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service'], ['/refund-policy', 'Refund Policy']]) {
+    const html = await render(defineComponent({ template: templateOf('pages' + path) }))
+    assert.match(html, new RegExp('<h1[^>]*>' + title + '</h1>'))
+    assert.match(html, /Effective on the day building.pub opens to the public/)
+    assert.doesNotMatch(html, /during testing|has not been published|pending before launch/i)
+    assert.ok(html.includes('mailto:support@building.pub'))
+    pages.set(path, html)
+  }
+  for (const [path, html] of pages) {
+    for (const target of pages.keys()) assert.ok(html.includes('href="' + target + '"'))
+    for (const [, page, hash] of html.matchAll(/href="([^"#]*)#([\w-]+)"/g)) {
+      assert.ok(pages.get(page || path)?.includes('id="' + hash + '"'), path + ' → ' + page + '#' + hash)
+    }
+  }
+  for (const path of ['/terms', '/privacy']) assert.ok(pages.get(path).includes('mailto:privacy@building.pub'))
+  assert.match(pages.get('/privacy'), /id="requests"/)
+})
 
 test('ready renders only the default content', async () => {
   const html = await render(UiAsyncState, {}, { default: () => 'Ready content' })

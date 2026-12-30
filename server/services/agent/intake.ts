@@ -17,6 +17,7 @@ import { listPublishedBuilders } from '../builders'
 import { mailReady } from '../submission-email'
 import { exactProject } from './catalog'
 import { digest, IntakeError, seconds } from './access'
+import { replayReceipt } from './replay'
 
 type Job = typeof jobs.$inferSelect
 type Operation = 'project' | 'builder'
@@ -35,8 +36,11 @@ const anonymous = and(isNull(jobs.owner), isNull(jobs.tokenId))
 const pending = (id: string) => and(eq(jobs.id, id), anonymous, active)
 const conflict = () => new IntakeError(409, 'DUPLICATE_OR_CONFLICT')
 
-function validate(operation: Operation, data: Fields) {
+function validate(operation: Operation, data: Fields, stored = false) {
+  // The attestation is required at admission, not copied into the queue.
+  // Retain the canonical request format for jobs already accepted and their retries.
   const fields = invalidFields(operation === 'project' ? 'submit_project' : 'submit_builder', data)
+    .filter(key => !(stored && key === 'adultTermsAccepted' && !Object.hasOwn(data, key)))
   if (fields.length) throw new IntakeError(400, 'INVALID_FIELDS', undefined, fields)
 }
 
@@ -120,7 +124,7 @@ export async function accept(db: Database, queue: IntakeQueue | undefined, bucke
   validate(operation, data)
   // Contact data is private and first-write-only. Never retain it in the
   // replay payload, include it in a queue message or copy it into the draft.
-  const { idempotencyKey, projectContactEmail, contactSourceUrl, ...clean } = data
+  const { idempotencyKey, projectContactEmail, contactSourceUrl, adultTermsAccepted: _accepted, ...clean } = data
   const key = await digest(idempotencyKey!)
   if (clean.projectUrl) {
     const parsed = parseSubmissionBody(clean)
@@ -131,7 +135,10 @@ export async function accept(db: Database, queue: IntakeQueue | undefined, bucke
   const lookup = () => db.select().from(jobs).where(and(anonymous, eq(jobs.operation, operation), eq(jobs.key, key))).get()
   const replay = async (job: Job) => {
     if (job.state === 'failed') throw new IntakeError(409, 'INTAKE_CLOSED')
-    if (job.payload !== payload) throw new IntakeError(409, 'IDEMPOTENCY_CONFLICT')
+    // Older completed jobs still contain their canonical request until cleanup.
+    if (job.payload !== payload && (job.state !== 'succeeded' || job.payload !== await replayReceipt(payload, clean.projectId))) {
+      throw new IntakeError(409, 'IDEMPOTENCY_CONFLICT')
+    }
     await dispatch(db, queue, job)
     const result = base + '/submission-result/'
     return { status: 'accepted', message: 'Submitted for review.', url: result + job.id,
@@ -146,7 +153,8 @@ export async function accept(db: Database, queue: IntakeQueue | undefined, bucke
   const id = crypto.randomUUID()
   const now = seconds()
   const batch = clean.batchId ?? null
-  const capacity = sql`(select count(*) from agent_jobs where state in ('queued','unsent')) < ${quota.capacity}`
+  const capacity = sql`(select count(*) from agent_jobs where state in ('queued','unsent')
+    and (owner is null or error is null or error <> 'HANDOFF_UNCERTAIN')) < ${quota.capacity}`
   const room = sql`(select count(*) from agent_jobs where owner is null and batch_id=${batch} and created > ${now - 3600}) < ${quota.batch}`
   let saved
   try {
@@ -193,12 +201,14 @@ export async function consume(db: Database, id: string) {
   if (!job) return
   if (job.operation !== 'project' && job.operation !== 'builder') throw conflict()
   const data: Fields = JSON.parse(job.payload)
-  validate(job.operation, { ...data, idempotencyKey: 'queue-validation' })
+  validate(job.operation, { ...data, idempotencyKey: 'queue-validation' }, true)
   const { project, builder, guards, entity, credit } = await prepare(db, id, job.operation, data)
   if (job.entity !== entity || job.credit !== credit || !!data.builder !== !!job.builderResultId) throw conflict()
   const commitId = crypto.randomUUID()
   const guard = and(pending(id), eq(jobs.payload, job.payload), eq(jobs.operation, job.operation), eq(jobs.entity, entity), ...guards)
-  const claim = db.update(jobs).set({ state: 'succeeded', commitId }).where(guard)
+  const claim = db.update(jobs).set({
+    state: 'succeeded', commitId, payload: await replayReceipt(job.payload, data.projectId),
+  }).where(guard)
   // The per-delivery nonce prevents writes if another delivery won or a reference changed.
   const committed = db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.id, id), eq(jobs.commitId, commitId)))
   const guardedId = sql<string>`(${committed})`

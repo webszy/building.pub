@@ -13,8 +13,8 @@ import { parseProjectDraft } from '../shared/submissions.ts'
 const base = 'http://127.0.0.1:34813'
 const now = new Date()
 const work = { batchId: 'fixture', name: 'Fixture', projectUrl: 'https://app.example', sourceUrl: 'https://app.example',
-  confirmed: true, category: 'Design', stage: 'Building', idempotencyKey: 'new-work' }
-const author = { name: 'Fixture', slug: 'fixture', type: 'Team', sourceUrl: 'https://team.example', confirmed: true, idempotencyKey: 'new-author' }
+  confirmed: true, adultTermsAccepted: true, category: 'Design', stage: 'Building', idempotencyKey: 'new-work' }
+const author = { name: 'Fixture', slug: 'fixture', type: 'Team', sourceUrl: 'https://team.example', confirmed: true, adultTermsAccepted: true, idempotencyKey: 'new-author' }
 const evidence = { evidenceUrl: 'https://team.example/work', evidence: 'Fixture credit' }
 const quota = limits({})
 const draft = parseProjectDraft({ ...work, websiteUrl: work.projectUrl }).draft
@@ -38,6 +38,7 @@ async function setup(t) {
 const idOf = url => new URL(url).pathname.split('/').at(-1)
 const profile = { name: author.name, type: author.type, slug: author.slug, sourceUrl: author.sourceUrl }
 const joint = { ...work, ...evidence, builder: profile }
+const webProject = ({ adultTermsAccepted, ...draft }) => draft
 const next = n => ({ ...work, projectUrl: 'https://app.example/' + n, idempotencyKey: 'more-work-' + n })
 
 test('0007 preserves reviewed and pending content and existing verified credits', async (t) => {
@@ -156,15 +157,14 @@ test('only public references, exact identity and credit-only review with no proj
   sqlite.exec(`insert into projects(id,name,slug,website_url,normalized_url,stage,category,created_at,updated_at,published_at)
     values('a','One','one','https://p.example','https://p.example/','Building','Design',1,1,1),
           ('b','Two','two','https://q.example','https://q.example/','Building','Design',1,1,1);
-    insert into builders(id,name,slug,created_at,published_at,github_url)
-    values('b','Existing','public',1,1,'https://github.com/test'), ('h','Draft','private',1,NULL,NULL);
+    insert into builders(type,id,name,slug,created_at,published_at,github_url) values('Team','b','Existing','public',1,1,'https://github.com/test'), ('Team','h','Draft','private',1,NULL,NULL);
     insert into project_builders(project_id,builder_id,verified_at,verified_by) values('a','b',1,'human')`)
   const known = await submit('builder', { ...author, githubUrl: 'https://github.com/TEST/' })
   assert.equal(known.status, 'already_exists')
   assert.equal(known.url, base + '/builder/public')
   await assert.rejects(submit('project', { ...work, ...evidence, builderId: 'h' }), /INVALID_BODY/)
   const link = await submit('project', { projectId: 'b', builderId: 'b', batchId: 'credit', sourceUrl: work.sourceUrl,
-    ...evidence, idempotencyKey: 'credit-only', confirmed: true })
+    ...evidence, idempotencyKey: 'credit-only', confirmed: true, adultTermsAccepted: true })
   assert.equal(link.status, 'accepted')
   await run()
   const id = idOf(link.url)
@@ -205,12 +205,12 @@ test('batch and queue full or hourly cap roll back the admission and return retr
 
 test('Web and MCP share IP and global capacity atomically, even across a replay', async (t) => {
   const { submit, db, sqlite } = await setup(t)
-  const web = { batchId: crypto.randomUUID(), codes: ['a'.repeat(64)], relationship: 'creator', project: next(0) }
+  const web = { batchId: crypto.randomUUID(), codes: ['a'.repeat(64)], relationship: 'creator', adultTermsAccepted: true, project: webProject(next(0)) }
   await submitWeb(db, null, web, 'ip')
   for (let i = 1; i < 5; i++) await submit('project', next(i))
   await assert.rejects(submit('builder', author), { status: 429 })
   assert.ok((await submitWeb(db, null, web, 'ip')).replay)
-  const other = { ...web, batchId: crypto.randomUUID(), project: next(6), codes: ['b'.repeat(64)] }
+  const other = { ...web, batchId: crypto.randomUUID(), project: webProject(next(6)), codes: ['b'.repeat(64)] }
   await assert.rejects(submitWeb(db, null, other, 'ip'), /RATE_LIMITED/)
   sqlite.exec("update submission_rate_limits set attempt_count=59 where bucket_key='submission:global'")
   const last = await Promise.allSettled([submitWeb(db, null, other, 'other'), submit('project', next(7), quota, 'third')])
@@ -225,7 +225,7 @@ test('a queued job keeps its reservation and cannot be resent after a slow deliv
   sqlite.exec('update agent_jobs set sent=1')
   assert.deepEqual(await submit('project', work), receipt)
   assert.equal(messages.length, 1)
-  const web = { batchId: crypto.randomUUID(), codes: ['a'.repeat(64)], relationship: 'creator', project: work }
+  const web = { batchId: crypto.randomUUID(), codes: ['a'.repeat(64)], relationship: 'creator', adultTermsAccepted: true, project: webProject(work) }
   await assert.rejects(submitWeb(db, null, web, 'other'), /ALREADY_PENDING/)
   assert.equal(sqlite.prepare('select count(*) n from web_receipts').get().n, 0)
   sqlite.exec("update agent_jobs set created=1")
@@ -238,7 +238,7 @@ test('two concurrent requests for one credit admit only one applicant, including
     values('a','One','one','https://p.example','https://p.example/','Building','Design',1,1,1),
           ('b','Two','two','https://q.example','https://q.example/','Building','Design',1,1,1)`)
   const web = (projectId, slug) => submitWeb(db, null, {
-    batchId: crypto.randomUUID(), codes: [crypto.randomUUID().replaceAll('-', '').repeat(2)], relationship: 'creator', projectId,
+    batchId: crypto.randomUUID(), codes: [crypto.randomUUID().replaceAll('-', '').repeat(2)], relationship: 'creator', adultTermsAccepted: true, projectId,
     author: { ...evidence, sourceUrl: profile.sourceUrl, profile: { ...profile, headline: slug, slug } },
   }, 'other')
   const pair = await Promise.allSettled([web('a', 'one'), web('a', 'two')])
@@ -311,8 +311,7 @@ test('a slug alone cannot certify a different builder and contacts fail closed w
   const { sqlite, submit } = await setup(t)
   sqlite.exec(`insert into projects(id,name,slug,website_url,normalized_url,stage,category,created_at,updated_at,published_at)
     values('a','One','one','https://p.example','https://p.example/','Building','Design',1,1,1);
-    insert into builders(id,name,slug,created_at,published_at,github_url)
-    values('b','Existing','fixture',1,1,'https://github.com/fixture');
+    insert into builders(type,id,name,slug,created_at,published_at,github_url) values('Team','b','Existing','fixture',1,1,'https://github.com/fixture');
     insert into project_builders(project_id,builder_id,verified_at,verified_by) values('a','b',1,'human')`)
   await assert.rejects(submit('builder', { ...author, websiteUrl: 'https://other.example' }), /BUILDER_SLUG_CONFLICT_REVIEW_REQUIRED/)
   await assert.rejects(submit('project', { ...work, projectContactEmail: 'contact@app.example', contactSourceUrl: work.sourceUrl }), /NOTIFICATIONS_UNAVAILABLE/)

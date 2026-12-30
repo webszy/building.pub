@@ -1,6 +1,6 @@
 import { verifyWebhook } from '@clerk/nuxt/webhooks'
 import { runDatabaseOperation } from '../../database/client'
-import { disableLocalAccount } from '../../services/account-lifecycle'
+import { receiveAccountEvent } from '../../services/account-cleanup'
 import { readStreamLimited } from '../../utils/request-guards'
 import { DirectoryError } from '../../utils/directory-error'
 
@@ -30,7 +30,12 @@ export default defineEventHandler(async (event) => {
   if (deleted || (message.type === 'user.updated' && message.data.banned === true)) {
     const clerkUserId = message.data.id
     if (typeof clerkUserId !== 'string' || !clerkUserId.trim()) throw createError({ statusCode: 400 })
-    await runDatabaseOperation(event, db => disableLocalAccount(db, { clerkUserId }, deleted))
+    try {
+      await runDatabaseOperation(event, db => receiveAccountEvent(db, clerkUserId, deleted))
+    } catch {
+      console.error('[account-cleanup] verified delivery incomplete')
+      throw createError({ statusCode: 503 })
+    }
   }
   return { received: true }
 })

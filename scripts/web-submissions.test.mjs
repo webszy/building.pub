@@ -15,7 +15,7 @@ const project = { name: 'One', category: 'Design', stage: 'Building', projectUrl
 const profile = { name: 'Example', slug: 'example', type: 'Team', headline: 'Making things', websiteUrl: 'https://studio.example/' }
 const proof = { evidence: 'Showcase', evidenceUrl: 'https://site.example/proof' }
 const author = { profile, sourceUrl: profile.websiteUrl, ...proof }
-const guest = data => ({ batchId: crypto.randomUUID(), codes: [token()], relationship: 'creator', ...data })
+const guest = data => ({ batchId: crypto.randomUUID(), codes: [token()], relationship: 'creator', ...(!data.change && { adultTermsAccepted: true }), ...data })
 const joint = () => guest({ project, author, codes: [token(), token()], contact: 'private@example.org' })
 const admin = 'editor'
 function fixture(t) {
@@ -32,12 +32,32 @@ function fixture(t) {
   return { db, sqlite, send, view, approve, feed }
 }
 
+test('projects and builder submissions require an explicit declaration but removal and corrections do not', async t => {
+  const { send, sqlite } = fixture(t)
+  const sample = guest({ project })
+  delete sample.adultTermsAccepted
+  await assert.rejects(send(sample), { code: 'INVALID_BODY' })
+  for (const adultTermsAccepted of [false, 'true', 1, null]) {
+    await assert.rejects(send({ ...sample, adultTermsAccepted }), { code: 'INVALID_BODY' })
+  }
+  sqlite.exec(`insert into projects(id,slug,name,website_url,normalized_url,stage,category,published_at,created_at,updated_at)
+    values('p','listed','Listed','https://listed.example','https://listed.example/','Building','Design',1,1,1)`)
+  const builder = guest({ projectId: 'p', author })
+  delete builder.adultTermsAccepted
+  await assert.rejects(send(builder), { code: 'INVALID_BODY' })
+  assert.equal(sqlite.prepare('select count(*) n from web_receipts').get().n, 0)
+  for (const action of ['removal', 'update']) {
+    const change = { action, targetType: 'project', targetId: 'p', reason: 'Privacy', sourceUrl: 'https://listed.example' }
+    assert.equal((await send(guest({ change }))).receipts[0].kind, action)
+  }
+})
+
 test('0009 leaves anonymous history and existing verified credits intact, no retroactive ID access', async (t) => {
   const { sqlite, database, close } = createTestDatabase(migrationFiles.slice(0, 9))
   t.after(close)
   sqlite.exec(`insert into submissions(id,url,normalized_url,status,submitted_at) values('old','https://old.example','https://old.example/','pending',1);
     insert into projects(id,slug,name,website_url,normalized_url,stage,category,published_at,created_at,updated_at) values('p','old','Old','https://a.example','https://a.example/','Building','Design',1,1,1);
-    insert into builders(id,slug,name,published_at,created_at) values('b','old','Old',1,1);
+    insert into builders(type,id,slug,name,published_at,created_at) values('Team','b','old','Old',1,1);
     insert into project_builders(project_id,builder_id,verified_at) values('p','b',1);`)
   applyTestMigrations(sqlite, migrationFiles.slice(9))
   assert.deepEqual(sqlite.prepare('pragma foreign_key_check').all(), [])
@@ -274,7 +294,7 @@ test('Web intake rejects nested authority fields and honors outstanding Agent cr
   const { accept, consume, limits } = await import('../server/services/agent/intake.ts')
   let id
   await accept(db, { send: async message => { id = message.id } }, 'agent', 'builder', {
-    ...profile, ...proof, sourceUrl: profile.websiteUrl, projectId, confirmed: true, idempotencyKey: 'new-author',
+    ...profile, ...proof, sourceUrl: profile.websiteUrl, projectId, confirmed: true, adultTermsAccepted: true, idempotencyKey: 'new-author',
   }, limits({}), 'https://site.example')
   await consume(db, id)
   await reviewBuilderSubmission(db, id, admin, { action: 'approve' })

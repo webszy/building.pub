@@ -3,12 +3,12 @@ import { identityLinks, type BuilderProfile } from '../../shared/builders'
 import type { SubmissionStatus } from '../../shared/projects'
 import { parseHttpUrl } from '../../shared/submissions'
 import type { Database } from '../database/client'
-import { activeAccount } from './account-lifecycle'
+import { activeAccount, reviewableSubmission } from './account-lifecycle'
 import { builders, builderSubmissions as requests, projects, projectBuilders, submissions, publicationChanges } from '../database/schema'
 import { DirectoryError, directoryErrorFromDatabase } from '../utils/directory-error'
 import { requiredProfile, reviewText } from './builder-profile'
 import { getBuilderById } from './builders'
-import { publishedProject, verifiedAttribution } from './projects'
+import { authorizedProfile, publishedProject, verifiedAttribution } from './projects'
 
 const identities = {
   id: builders.id, name: builders.name, slug: builders.slug, websiteUrl: builders.websiteUrl,
@@ -52,7 +52,7 @@ export async function createBuilderSubmission(db: Database, input: unknown, subm
   const values = await prepareBuilderSubmission(db, input, now, submittedBy)
   try {
     await db.insert(requests).values({
-      ...values, id: sql`case when ${activeAccount(db, submittedBy, true)} then ${values.id} end`,
+      ...values, institutional: true, id: sql`case when ${activeAccount(db, submittedBy, true)} then ${values.id} end`,
     })
     return { id: values.id, status: values.status }
   } catch (error) {
@@ -85,7 +85,7 @@ export async function reviewBuilderSubmission(
   const request = await getBuilderSubmission(db, id)
   if (request.status !== 'pending') throw new DirectoryError('NOT_PENDING')
   if ((input.revision ?? 0) !== request.revision) throw new DirectoryError('STALE_REVISION')
-  const pending = and(activeAccount(db, reviewerId, true), eq(requests.id, id), eq(requests.status, 'pending'), eq(requests.revision, request.revision))
+  const pending = and(reviewableSubmission(requests), activeAccount(db, reviewerId, true), eq(requests.id, id), eq(requests.status, 'pending'), eq(requests.revision, request.revision))
   const feedback = reviewText(input.feedback)
   const audit = {
     reviewedBy: reviewerId, reviewedAt: now, reviewNote: reviewText(input.reviewNote),
@@ -153,7 +153,8 @@ export async function reviewBuilderSubmission(
 // Private selector data. Includes reviewed profiles still waiting for a first credit.
 export async function reviewResources(db: Database) {
   const [profiles, works, credits, suggestions, linked, paired, changes] = await Promise.all([
-    db.select({ ...identities, headline: builders.headline, bio: builders.bio, publishedAt: builders.publishedAt }).from(builders).orderBy(builders.name),
+    db.select({ ...identities, type: builders.type,
+      publicationAllowed: sql<number>`case when ${authorizedProfile} then 1 else 0 end`, headline: builders.headline, bio: builders.bio, publishedAt: builders.publishedAt }).from(builders).orderBy(builders.name),
     db.select({ id: projects.id, name: projects.name, slug: projects.slug, websiteUrl: projects.websiteUrl,
       tagline: projects.tagline, description: projects.description, normalizedUrl: projects.normalizedUrl, publishedAt: projects.publishedAt }).from(projects).orderBy(projects.name),
     db.select().from(projectBuilders).where(verifiedAttribution),

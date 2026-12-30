@@ -3,12 +3,14 @@
  * pending-order insert ownership, and Creem Test Checkout persistence.
  */
 
-import { and, eq } from 'drizzle-orm'
+import { enabledUser } from '../../../services/account-lifecycle'
+import { and, eq, sql } from 'drizzle-orm'
 import {
   billingOrders,
   billingPrices,
   billingProducts,
   productEntitlements,
+  users,
 } from '../../../database/schema'
 import type { Database } from '../../../database/client'
 import {
@@ -336,6 +338,9 @@ export async function initiateCheckout(input: {
     throw new AppError('SERVICE_UNAVAILABLE')
   }
 
+  const eligible = database.select({ id: users.id }).from(users).where(and(
+    eq(users.id, localUser.id), enabledUser, eq(users.emailVerified, true), eq(users.primaryEmail, localUser.primaryEmail!),
+  ))
   const orderId = crypto.randomUUID()
   const now = new Date()
 
@@ -345,7 +350,8 @@ export async function initiateCheckout(input: {
       .insert(billingOrders)
       .values({
         id: orderId,
-        userId: localUser.id,
+        // No matching identity makes this NOT NULL insert fail atomically.
+        userId: sql`(${eligible})`,
         productId: catalog.productId,
         priceId: catalog.priceId,
         customerId: null,
@@ -374,6 +380,7 @@ export async function initiateCheckout(input: {
     inserted = row ?? null
   }
   catch (error) {
+    if (!(await eligible.limit(1)).length) throw new AppError('UNAUTHORIZED')
     if (!isUniqueConstraintError(error)) {
       throw new AppError('INTERNAL_ERROR', { cause: error })
     }
@@ -396,7 +403,11 @@ export async function initiateCheckout(input: {
     throw new AppError('INTERNAL_ERROR')
   }
 
-  // Only the insert winner reaches this point.
+  // Only the insert winner reaches this point. Recheck just before handoff.
+  if (!(await eligible.limit(1)).length) {
+    await markOrderFailed(database, inserted.id, 'ACCOUNT_UNAVAILABLE')
+    throw new AppError('UNAUTHORIZED')
+  }
   const successUrl = buildCheckoutSuccessUrl(appOrigin, inserted.id)
   const providerResult = await createValidatedCreemCheckout(event, {
     productId: catalog.providerProductId,

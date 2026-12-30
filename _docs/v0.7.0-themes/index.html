@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>building.pub · V0.7.0 主题对比</title>
+<style>
+  * {box-sizing: border-box}
+  body {background: #f5f6f8; color: #293445; font: 15px/1.5 system-ui,sans-serif; margin: auto; max-width: 1720px; padding: 4vw}
+  header, nav, h2 {display: flex; flex-wrap: wrap; align-items: center; gap: 12px}
+  header {justify-content: space-between; margin-bottom: 24px}
+  h1 {font-size: clamp(24px, 3vw, 36px); letter-spacing: -.04em; margin: 0}
+  p, small {color: #546073; font-weight: 400; margin: 4px 0}
+  nav a {text-decoration: none; border-radius: 24px; padding: 8px 18px; background: white; color: inherit}
+  a:focus-visible {outline: 3px solid #38668e; outline-offset: 3px}
+  h2 {font-size: 18px; margin: 0 0 10px}
+  h2:before {content: ""; width: 20px; height: 20px; background: linear-gradient(135deg,var(--first) 50%,var(--second) 50%); border-radius: 50%; border: 1px solid #0001}
+  section {display: grid; gap: 28px 20px; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 60px; scroll-margin: 20px}
+  h3 {font-size: 22px; margin: 0 0 18px}
+  img {width: 100%; display: block; height: auto; border-radius: 12px; box-shadow: 0 1px 4px #27334a14; outline: 1px solid #27334a12}
+  img:hover {outline: 2px solid #617185}
+  #mobile {grid-template-columns: repeat(5,minmax(0,1fr))}
+  @media(max-width:1100px){#mobile {grid-template-columns: repeat(3,minmax(0,1fr))}}
+  @media(max-width:760px){section{grid-template-columns:1fr} #mobile{grid-template-columns:repeat(2,minmax(0,1fr))} h2{gap:6px} small {font-size:12px}}
+  @media(max-width:440px){#mobile{grid-template-columns:1fr}}
+</style>
+<header>
+  <div><h1>building.pub · 主题对比</h1><p>V0.7.0　使用本地示例数据。点击截图查看原图。</p></div>
+  <nav><a href="#desktop">桌面端</a><a href="#mobile">移动端</a><a href="selector-1440.png">桌面菜单</a><a href="selector-390.png">手机菜单</a></nav>
+</header>
+<h3>桌面端　<small>1440 × 1080</small></h3>
+<section id="desktop">
+  <article><h2 style="--first:#C57F9C;--second:#B6DAF5">Bloom <small>樱花晴空</small></h2><a href="bloom-1440.png"><img width="1440" height="1080" src="bloom-1440.png" alt="Bloom 桌面端截图"></a></article>
+  <article><h2 style="--first:#659EC6;--second:#FFE1BD">Breeze <small>晴空微风</small></h2><a href="breeze-1440.png"><img width="1440" height="1080" src="breeze-1440.png" alt="Breeze 桌面端截图"></a></article>
+  <article><h2 style="--first:#58A692;--second:#F9EAA8">Dew <small>薄荷晨露</small></h2><a href="dew-1440.png"><img width="1440" height="1080" src="dew-1440.png" alt="Dew 桌面端截图"></a></article>
+  <article><h2 style="--first:#9483C4;--second:#BBECE4">Iris <small>淡藤花海</small></h2><a href="iris-1440.png"><img width="1440" height="1080" src="iris-1440.png" alt="Iris 桌面端截图"></a></article>
+  <article><h2 style="--first:#272727;--second:#EAEAEA">Dark <small>黑白夜幕</small></h2><a href="dark-1440.png"><img width="1440" height="1080" src="dark-1440.png" alt="Dark 桌面端截图"></a></article>
+  <article><h2 style="--first:#C57F9C;--second:#B6DAF5">主题选择器 <small>展开状态</small></h2><a href="selector-1440.png"><img width="1440" height="1080" src="selector-1440.png" alt="主题选择器 桌面端截图"></a></article>
+</section>
+<h3>移动端　<small>390 × 844</small></h3>
+<section id="mobile">
+  <article><h2 style="--first:#C57F9C;--second:#B6DAF5">Bloom <small>樱花晴空</small></h2><a href="bloom-390.png"><img width="390" height="844" src="bloom-390.png" alt="Bloom 移动端截图"></a></article>
+  <article><h2 style="--first:#659EC6;--second:#FFE1BD">Breeze <small>晴空微风</small></h2><a href="breeze-390.png"><img width="390" height="844" src="breeze-390.png" alt="Breeze 移动端截图"></a></article>
+  <article><h2 style="--first:#58A692;--second:#F9EAA8">Dew <small>薄荷晨露</small></h2><a href="dew-390.png"><img width="390" height="844" src="dew-390.png" alt="Dew 移动端截图"></a></article>
+  <article><h2 style="--first:#9483C4;--second:#BBECE4">Iris <small>淡藤花海</small></h2><a href="iris-390.png"><img width="390" height="844" src="iris-390.png" alt="Iris 移动端截图"></a></article>
+  <article><h2 style="--first:#272727;--second:#EAEAEA">Dark <small>黑白夜幕</small></h2><a href="dark-390.png"><img width="390" height="844" src="dark-390.png" alt="Dark 移动端截图"></a></article>
+</section>
+</html>

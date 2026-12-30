@@ -1,3 +1,5 @@
+import { defaultTheme, resolveTheme, themeKey, type SiteTheme } from '~~/shared/site-theme'
+
 export function useSiteChrome() {
   const desktopOpen = useState('site-sidebar-desktop', () => true)
   const mobileOpen = useState('site-sidebar-mobile', () => false)
@@ -5,7 +7,7 @@ export function useSiteChrome() {
   const sidebarOpen = computed(() => isDesktop.value ? desktopOpen.value : mobileOpen.value)
   const searchOpen = useState('site-search-open', () => false)
   const searchQuery = useState('site-search-query', () => '')
-  const theme = useState<'light' | 'dark'>('site-theme', () => 'light')
+  const theme = useState<SiteTheme>(themeKey, () => defaultTheme)
 
   function toggleSidebar() {
     if (isDesktop.value) desktopOpen.value = !desktopOpen.value
@@ -24,25 +26,39 @@ export function useSiteChrome() {
     searchOpen.value = false
   }
 
-  function applyTheme(value: 'light' | 'dark') {
-    if (!import.meta.client) return
-    const root = document.querySelector<HTMLElement>('.discovery-shell')
-    if (!root) return
-    root.classList.remove('light', 'dark')
-    root.classList.add(value)
-    root.style.colorScheme = value
+  function setTheme(value: SiteTheme) {
+    theme.value = value
+    try {
+      localStorage.setItem(themeKey, value)
+    } catch { /* The in-memory preference still works for this visit. */ }
   }
 
-  function toggleTheme() {
-    theme.value = theme.value === 'light' ? 'dark' : 'light'
-    applyTheme(theme.value)
-    localStorage.setItem('site-theme', theme.value)
-  }
+  // Called once by the shared layout, including the Nuxt error page.
+  function bindTheme() {
+    let timer: ReturnType<typeof setTimeout>
+    function sync(event: StorageEvent) {
+      if (event.key !== themeKey && event.key !== null) return
+      try {
+        if (event.storageArea === localStorage) theme.value = resolveTheme(event.newValue)
+      } catch { /* Storage access may have been revoked. */ }
+    }
 
-  function restoreTheme() {
-    const stored = localStorage.getItem('site-theme')
-    if (stored === 'light' || stored === 'dark') theme.value = stored
-    applyTheme(theme.value)
+    onMounted(() => {
+      const root = document.documentElement
+      theme.value = resolveTheme(root.dataset.theme)
+      window.addEventListener('storage', sync)
+      watch(theme, (value) => {
+        root.dataset.themeChanging = ''
+        root.dataset.theme = value
+        clearTimeout(timer)
+        timer = setTimeout(() => { delete root.dataset.themeChanging }, 250)
+      }, { flush: 'sync' })
+    })
+    onBeforeUnmount(() => {
+      window.removeEventListener('storage', sync)
+      clearTimeout(timer)
+      delete document.documentElement.dataset.themeChanging
+    })
   }
 
   return {
@@ -57,7 +73,7 @@ export function useSiteChrome() {
     closeMobileSidebar,
     openSearch,
     closeSearch,
-    toggleTheme,
-    restoreTheme,
+    setTheme,
+    bindTheme,
   }
 }

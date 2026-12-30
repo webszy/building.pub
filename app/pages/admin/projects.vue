@@ -263,11 +263,26 @@ const feedback = ref('')
 const decisions = reactive<Record<string, string>>({})
 const webInfo = (id: string) => resources.value?.data?.web.find(row => row.id === id)
 const requests = computed(() => resources.value?.data?.web.filter(item => item.decision) ?? [])
+function creditLabel(id: string | null) {
+  const link = credits.value.find(row => row.creditId === id)
+  return link ? `${link.publicName ?? profileById(link.builderId)?.name} on ${workById(link.projectId)?.name}` : 'Credit no longer linked'
+}
+function resolveRequest(item: (typeof requests.value)[number]) {
+  if (item.kind === 'removal' && !window.confirm(`I verified the requester's authority. Remove this ${item.targetType} now?`)) return
+  feedback.value = item.detached ? 'Reviewed' : decisions[item.id] || ''
+  return followUp(item.id, 'resolve')
+}
 function origin(id: string) {
   const web = webInfo(id)
   if (web) return ['Web', web.relationship, 'Batch ' + web.batchId, web.contact].filter(Boolean).join(' · ')
   const agent = resources.value?.data?.agents.find(row => row.id === id)
   return agent ? 'Agent · ' + (agent.batchId ?? agent.id) : 'Legacy / manual'
+}
+function finishPrivacyReview(id: string) {
+  return perform(async () => {
+    await requestFetch('/api/admin/follow-up', { method: 'POST', body: { id, action: 'profile-reviewed' } })
+    await reloadResources()
+  })
 }
 function followUp(id: string, decision: 'request' | 'resolve' | 'decline', revision?: number) {
   return perform(async () => {
@@ -319,8 +334,14 @@ const builderMatches = computed(() => {
 const creditWork = ref('')
 const creditBuilder = ref('')
 const proofText = ref('')
+const publicSource = ref('')
+watch([creditWork, creditBuilder], () => { publicSource.value = '' }, { flush: 'sync' })
 const currentCredit = computed(() => credits.value.find(row => row.projectId === creditWork.value))
 const paired = computed(() => resources.value?.data?.paired.find(row => row.submissionId === selectedId.value))
+const missingSources = computed(() => credits.value.filter(link => {
+  const profile = profileById(link.builderId)
+  return !link.publicSource && profile && (!profile.type || profile.type === 'Person') && workById(link.projectId)?.publishedAt
+}))
 const suggestions = computed(() => resources.value?.data?.suggestions.filter(row =>
   !credits.value.some(link => link.projectId === row.projectId && link.builderId === row.builderId)) ?? [])
 
@@ -378,8 +399,9 @@ function reviewClaim(row: AdminClaim) {
   claimNote.value = row.note ?? ''
   claimReview.value = row
 }
-function decideClaim(row: AdminClaim, decision: 'approve' | 'reject' | 'request' | 'revoke') {
+function decideClaim(row: AdminClaim, decision: 'approve' | 'reject' | 'request' | 'revoke' | 'verify-person') {
   const description = {
+    'verify-person': 'Confirm you verified that the applicant is the person named on this profile',
     approve: 'Grant management access', reject: 'Reject this claim',
     request: 'Request more evidence', revoke: 'Revoke access and cancel pending changes',
   }
@@ -391,7 +413,9 @@ function decideClaim(row: AdminClaim, decision: 'approve' | 'reject' | 'request'
       feedback: claimFeedback.value.trim(), note: decision === 'revoke' ? undefined : claimNote.value.trim(),
     } })
     if (current !== claimLoad) return
-    notice.value = 'Claim decision saved.'
+    notice.value = decision === 'approve' && row.needsIdentityCheck
+      ? 'Management granted. Review the approved claim separately to verify personal identity.'
+      : 'Claim decision saved.'
     await Promise.all([fetchClaims(), reloadResources()])
   })
 }
@@ -443,6 +467,7 @@ function editBuilder(row?: Entry) {
 }
 function openCredit(projectId?: string | null, builderId?: string | null, evidence?: string | null) {
   switchSection('Credits')
+  publicSource.value = ''
   creditWork.value = projectId ?? ''
   creditBuilder.value = builderId ?? ''
   proofText.value = evidence ?? ''
@@ -484,7 +509,7 @@ function saveBuilder(decision: 'approve' | 'reject' | 'submit') {
       } })
       builderStatus.value = decision === 'approve' ? 'approved' : 'rejected'
       builderPage.value = 1
-      notice.value = decision === 'approve' ? 'Approved. Verify a project credit to make a new profile public.' : 'Builder rejected.'
+      notice.value = decision === 'approve' ? 'Approved. Verify the credit separately. Personal profiles require the creator’s consent.' : 'Builder rejected.'
     }
     builderForm.value = false
     await Promise.all([reloadQueue(), reloadResources()])
@@ -494,10 +519,10 @@ function saveCredit(decision: 'verify' | 'unlink') {
   return perform(async () => {
     const builderId = decision === 'unlink' ? currentCredit.value?.builderId : creditBuilder.value
     await requestFetch('/api/admin/attributions', { method: 'POST', body: {
-      action: decision, projectId: creditWork.value, builderId, evidence: proofText.value,
+      action: decision, projectId: creditWork.value, builderId, evidence: proofText.value, publicSource: decision === 'verify' ? publicSource.value.trim() : undefined,
     } })
-    notice.value = decision === 'verify' ? 'Credit verified and profile published.' : 'Credit removed.'
-    proofText.value = ''
+    notice.value = decision === 'verify' ? 'Credit verified. Personal profiles require separate consent.' : 'Credit removed.'
+    publicSource.value = proofText.value = ''
     await Promise.all([reloadResources(), refresh()])
   })
 }
@@ -551,6 +576,7 @@ onMounted(async () => {
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 class="font-semibold">{{ row.name }} · {{ row.kind }} · /{{ row.slug }}</h3>
+            <p v-if="row.status === 'approved' && row.needsIdentityCheck" class="text-sm text-warning">Personal identity not verified</p>
             <p class="text-catalog-muted-foreground">Applicant {{ row.userId }} · {{ new Date(row.created * 1000).toLocaleDateString('en') }}</p>
           </div>
           <UButton :disabled="busy" color="neutral" variant="outline" @click="reviewClaim(row)">Review</UButton>
@@ -569,6 +595,7 @@ onMounted(async () => {
               <UTextarea v-model="claimNote" maxlength="2000" :disabled="busy" class="w-full" />
             </UFormField>
             <div class="flex flex-wrap gap-2">
+              <UButton v-if="row.status === 'approved' && row.needsIdentityCheck" :disabled="busy" @click="decideClaim(row, 'verify-person')">Verify personal identity</UButton>
               <UButton v-if="row.status === 'approved'" color="error" :disabled="busy" @click="decideClaim(row, 'revoke')">Revoke access</UButton>
               <template v-else>
                 <template v-if="row.status === 'pending'">
@@ -627,8 +654,9 @@ onMounted(async () => {
               </div>
             </template>
             <div v-else>
-              <p class="mb-3 text-sm">Only previously withdrawn listings can be restored. Builders need a verified public project.</p>
-              <UButton :disabled="busy" @click="changePublication('restore')">Request republication</UButton>
+              <p v-if="listing.kind === 'builder' && !profileById(listing.id)?.publicationAllowed" class="mb-3 text-sm">The verified creator must consent to publication from My listings.</p>
+              <p v-else class="mb-3 text-sm">Only previously withdrawn listings can be restored. Builders need a verified public project.</p>
+              <UButton :disabled="busy || (listing.kind === 'builder' && !profileById(listing.id)?.publicationAllowed)" @click="changePublication('restore')">Request republication</UButton>
             </div>
           </template>
         </div>
@@ -659,17 +687,24 @@ onMounted(async () => {
       </UCard>
     </template>
     <template v-else-if="section === 'Requests'">
-      <p>Verify requests and handle the listing separately. Recording a decision here only updates the receipt.</p>
+      <p>Check identity and authority before approving a removal. Approval immediately removes the selected item. Apply corrections separately before marking them handled.</p>
+      <UCard v-for="review in resources?.data?.privacy" :key="review.id" class="text-sm wrap-anywhere">
+        <h2 class="font-semibold">Check profile sources · {{ profileById(review.builderId)?.name }}</h2>
+        <p>{{ review.builderId }} · Verify personal details against independent public sources. Resolve any privacy concerns before closing this review.</p>
+        <UButton class="mt-3" :disabled="busy" @click="finishPrivacyReview(review.id)">Mark profile reviewed</UButton>
+      </UCard>
       <p v-if="!requests.length">No correction or removal requests.</p>
       <UCard v-for="item in requests" :key="item.id" class="text-sm wrap-anywhere">
         <h2 class="font-semibold capitalize">{{ item.kind }} · {{ item.targetType }} · {{ item.decision }}</h2>
-        <p>{{ item.targetId }} · {{ item.targetType === 'project' ? workById(item.targetId)?.name : profileById(item.targetId)?.name }}</p>
+        <p>{{ item.targetId }} · {{ item.targetType === 'credit' ? creditLabel(item.targetId) : item.targetType === 'project' ? workById(item.targetId)?.name : profileById(item.targetId)?.name }}</p>
+        <p>Submitted {{ formatWhen(item.createdAt) }}<span v-if="item.decidedAt"> · Decided {{ formatWhen(new Date(item.decidedAt * 1000).toISOString()) }}</span></p>
+        <p v-if="item.detached">Account removed · Admin review only</p>
         <p>{{ item.reason }}</p>
         <p>{{ item.sourceUrl }}</p>
         <div v-if="item.decision === 'pending'" class="mt-3 space-y-3">
-          <UFormField label="Applicant-visible decision"><UTextarea v-model="decisions[item.id]" maxlength="2000" class="w-full" /></UFormField>
-          <UButton :disabled="busy || !decisions[item.id]?.trim()" @click="feedback = decisions[item.id] || ''; followUp(item.id, 'resolve')">Mark handled</UButton>
-          <UButton variant="outline" :disabled="busy || !decisions[item.id]?.trim()" @click="feedback = decisions[item.id] || ''; followUp(item.id, 'decline')">Decline</UButton>
+          <UFormField v-if="!item.detached" label="Applicant-visible decision"><UTextarea v-model="decisions[item.id]" maxlength="2000" class="w-full" /></UFormField>
+          <UButton :disabled="busy || (!item.detached && !decisions[item.id]?.trim())" @click="resolveRequest(item)">{{ item.kind === 'removal' ? 'Approve removal' : 'Mark handled' }}</UButton>
+          <UButton variant="outline" :disabled="busy || (!item.detached && !decisions[item.id]?.trim())" @click="feedback = item.detached ? 'Reviewed' : decisions[item.id] || ''; followUp(item.id, 'decline')">Decline</UButton>
         </div>
       </UCard>
     </template>
@@ -727,7 +762,7 @@ onMounted(async () => {
         <li v-if="!queue?.data?.items.length" class="p-4 text-sm">No {{ builderStatus }} builder submissions.</li>
         <li v-for="row in queue?.data?.items" :key="row.id" class="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
           <div class="min-w-0 space-y-1 break-words">
-            <strong>{{ row.profile.name }} · @{{ row.slug }}</strong>
+            <strong>{{ row.profile.name || 'Archived submission' }} · @{{ row.slug }}</strong>
             <p class="text-xs wrap-anywhere">{{ origin(row.id) }}</p>
             <p class="text-catalog-muted-foreground">{{ row.followUp?.withdrawn ? 'Withdrawn' : row.status }} · {{ formatWhen(row.submittedAt) }} · {{ row.sourceUrl }}</p>
             <p v-if="row.projectId || row.projectUrl">{{ workById(row.projectId)?.name || row.projectUrl }} · {{ row.evidence }}</p>
@@ -763,16 +798,24 @@ onMounted(async () => {
             <p>Verified · @{{ profileById(currentCredit.builderId)?.slug }} · {{ currentCredit.evidence }}</p>
             <UButton variant="outline" color="error" :disabled="busy" @click="saveCredit('unlink')">Remove current credit</UButton>
           </div>
-          <UFormField label="Verified evidence" required help="Check the source and both identities. This makes the credit and profile public. Evidence stays private." class="sm:col-span-2">
+          <UFormField label="Public credit source" required help="Verify the selected name against this public HTTPS page. Both the name and this link will be displayed." class="sm:col-span-2">
+            <UInput v-model="publicSource" type="url" pattern="https://.+" maxlength="2000" required class="w-full" />
+          </UFormField>
+          <UFormField label="Private verification notes" required help="Personal profiles stay hidden until the verified creator opts in." class="sm:col-span-2">
             <UTextarea v-model="proofText" required :maxlength="2000" class="w-full" />
           </UFormField>
           <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <UButton type="submit" :disabled="busy || !creditWork || !creditBuilder || !proofText.trim() || (!!currentCredit && currentCredit.builderId !== creditBuilder)">Verify &amp; publish</UButton>
+            <UButton type="submit" :disabled="busy || !creditWork || !creditBuilder || !proofText.trim() || !publicSource.startsWith('https://') || !isContactSourceUrl(publicSource) || (!!currentCredit && currentCredit.builderId !== creditBuilder)">Verify credit</UButton>
             <NuxtLink v-if="workById(creditWork)" class="text-sm underline" :to="`/product/${workById(creditWork)?.slug}`">View project</NuxtLink>
             <NuxtLink v-if="isVisible(creditBuilder)" class="text-sm underline" :to="`/builder/${profileById(creditBuilder)?.slug}`">View builder</NuxtLink>
           </div>
         </form>
       </UCard>
+      <h2 v-if="missingSources.length" class="font-semibold">Personal credits awaiting a public source</h2>
+      <div v-for="link in missingSources" :key="link.projectId" class="flex flex-wrap items-center gap-3 text-sm">
+        <span>{{ profileById(link.builderId)?.name }} · {{ workById(link.projectId)?.name }}</span>
+        <UButton variant="outline" :disabled="busy" @click="openCredit(link.projectId, link.builderId, link.evidence)">Review source</UButton>
+      </div>
       <h2 v-if="suggestions.length" class="font-semibold">Suggested credits from approved projects</h2>
       <div v-for="row in suggestions" :key="row.submissionId" class="text-sm break-words">
         <p>{{ row.source }} · @{{ profileById(row.builderId)?.slug }} · {{ row.evidence }}</p>

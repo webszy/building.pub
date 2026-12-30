@@ -18,11 +18,11 @@ const api = (await import('../server/api/v1/[...path].ts')).default
 const result = (await import('../server/middleware/submission-result.ts')).default
 const project = {
   projectUrl: 'https://intake.example', name: 'Private recommendation', category: 'Design', stage: 'Building',
-  sourceUrl: 'https://intake.example/source', batchId: 'loopback', idempotencyKey: 'loopback-first', confirmed: true,
+  sourceUrl: 'https://intake.example/source', batchId: 'loopback', idempotencyKey: 'loopback-first', confirmed: true, adultTermsAccepted: true,
 }
 const builder = {
   name: 'Private author', slug: 'recommended', type: 'Person', sourceUrl: 'https://author.example',
-  idempotencyKey: 'loopback-builder', confirmed: true,
+  idempotencyKey: 'loopback-builder', confirmed: true, adultTermsAccepted: true,
 }
 
 async function setup(t, overrides = {}) {
@@ -31,8 +31,7 @@ async function setup(t, overrides = {}) {
     insert into projects(id,slug,name,website_url,normalized_url,stage,category,created_at,updated_at,published_at)
       values ('p','public','Public tool','https://work.example','https://work.example/','Building','Design',1,2,1),
              ('h','hidden','Private listing','https://hidden.example','https://hidden.example/','Building','Design',1,2,null);
-    insert into builders(id,slug,name,created_at,published_at)
-      values ('b','studio','Public studio',1,1),('u','draft','Private author',1,1);
+    insert into builders(type,id,slug,name,created_at,published_at) values ('Team','b','studio','Public studio',1,1),('Team','u','draft','Private author',1,1);
     insert into project_builders(project_id,builder_id,verified_at,verified_by,evidence)
       values ('p','b',1,'private-reviewer','Private proof'),('h','u',1,'private-reviewer','Private proof');
   `)
@@ -84,7 +83,11 @@ async function setup(t, overrides = {}) {
 }
 
 test('Streamable HTTP SDK discovers anonymous tools and reads the same public entries as v1', async (t) => {
-  const { origin, client, call, connect } = await setup(t)
+  const { origin, client, call, connect, sqlite } = await setup(t)
+  sqlite.exec(`update projects set tagline='Site only', description='Site only', logo_url='https://image.example/logo',
+    preview_image_url='https://image.example/shot' where id='p';
+    update builders set headline='Site only', bio='Site only', avatar_url='https://image.example/face',
+    github_url='https://github.com/reviewfixture' where id='b'`)
   await connect()
   const { tools } = await client.listTools()
   assert.deepEqual(tools.map(tool => tool.name).sort(), [
@@ -93,6 +96,11 @@ test('Streamable HTTP SDK discovers anonymous tools and reads the same public en
   ])
   const schema = await call('get_submission_schema')
   for (const tool of tools) assert.deepEqual(tool.inputSchema, schema.tools[tool.name].inputSchema)
+  assert.equal(schema.termsUrl, origin + '/terms')
+  assert.equal(schema.privacyUrl, origin + '/privacy')
+  for (const name of ['submit_project', 'submit_builder']) {
+    assert.ok(schema.tools[name].inputSchema.required.includes('adultTermsAccepted'))
+  }
   const projects = await call('search_projects', { url: 'https://work.example/?utm_source=fixture' })
   const builders = await call('search_builders', { slug: 'studio' })
   assert.deepEqual(projects.items.map(row => row.id), ['p'])
@@ -104,7 +112,33 @@ test('Streamable HTTP SDK discovers anonymous tools and reads the same public en
     assert.deepEqual(item, (await http.json()).data)
     assert.equal(item.publicUrl, origin + path)
     assert.ok(Number.isFinite(Date.parse(item.updatedAt)))
+    const exact = kind === 'project' ? projects : builders
+    const fuzzy = await call('search_' + kind + 's', { q: 'Public' })
+    assert.equal(fuzzy.items.length, 1)
+    assert.deepEqual(exact.items, fuzzy.items)
+    const httpSearch = await fetch(origin + '/api/v1/' + kind + 's?q=Public')
+    assert.deepEqual((await httpSearch.json()).data, fuzzy)
+    for (const record of [item, ...exact.items]) {
+      assert.doesNotMatch(JSON.stringify(record), /Site only|image\.example|reviewfixture|tagline|description|logoUrl|avatarUrl|previewImageUrl|bio|headline|githubUrl|summary|evidence/)
+    }
+    const linked = kind === 'project' ? item.builders : item.projects
+    assert.deepEqual(Object.keys(linked[0]).sort(), ['id', 'name', 'publicUrl', 'slug'])
   }
+})
+
+test('HTTP and MCP require age and terms acceptance independently of draft confirmation', async t => {
+  const { endpoint, submitHTTP, queue } = await setup(t)
+  for (const adultTermsAccepted of [undefined, false, 'true', 1]) {
+    const http = await submitHTTP({ ...project, adultTermsAccepted })
+    assert.equal(http.status, 400)
+    assert.deepEqual((await http.json()).fields, ['adultTermsAccepted'])
+    for (const [name, data] of [['submit_builder', builder], ['submit_project', project]]) {
+      const { result } = await post(endpoint, invoke(name, { ...data, adultTermsAccepted }))
+      assert.equal(result.isError, true)
+      assert.deepEqual(result.structuredContent.fields, ['adultTermsAccepted'])
+    }
+  }
+  assert.equal(queue.length, 0)
 })
 
 test('Remote and HTTP replays share a durable job, a pending result and one official candidate', async (t) => {

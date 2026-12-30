@@ -23,6 +23,39 @@
   ],
   "components": [
     {
+      "name": "UiPolicyDocument",
+      "category": "ui",
+      "visibility": "public",
+      "purpose": "英文政策页的协议导航、标题、生效说明和可定位的正文。",
+      "keywords": ["privacy", "terms", "refund", "policy", "legal", "协议"],
+      "source": "app/components/ui/PolicyDocument.vue",
+      "docs": "docs/design-system/components/discovery.md",
+      "props": [
+        { "name": "page", "type": "keyof typeof policyTitles", "required": true, "description": "当前协议的站内路径。" }
+      ],
+      "slots": [
+        { "name": "default", "scope": "{}", "description": "正文、二级标题和页内导航。" }
+      ],
+      "states": ["ready"],
+      "composes": []
+    },
+    {
+      "name": "UiParticipationConsent",
+      "category": "ui",
+      "visibility": "public",
+      "purpose": "登录注册、投稿和认领共用的年龄及条款确认，包含政策链接。",
+      "keywords": ["age", "terms", "privacy", "18", "确认"],
+      "source": "app/components/ui/ParticipationConsent.vue",
+      "docs": "docs/design-system/domain-components.md",
+      "props": [
+        { "name": "modelValue", "type": "boolean", "required": true, "description": "用户主动确认后为 true。" },
+        { "name": "disabled", "type": "boolean", "required": false, "description": "发送期间禁用。" }
+      ],
+      "slots": [],
+      "states": ["ready", "loading"],
+      "composes": []
+    },
+    {
       "name": "UiAsyncState",
       "category": "ui",
       "visibility": "public",
@@ -722,6 +755,13 @@
           "type": "string",
           "required": true,
           "description": "提交失败提示。"
+        },
+        {
+          "name": "submitDisabled",
+          "type": "boolean",
+          "required": false,
+          "description": "等待用户确认时仅禁用最终提交。",
+          "default": "false"
         }
       ],
       "slots": [
@@ -979,7 +1019,7 @@
       "name": "HomeSubmissionCard",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "从首页预填项目或作者投稿入口、复制 Agent 提示词或打开 MCP 文档。",
+      "purpose": "首页预填投稿、复制 Agent 提示词、打开 MCP 文档和阅读服务条款及隐私政策。",
       "keywords": [
         "HomeSubmissionCard",
         "mcp",
@@ -1038,6 +1078,7 @@
       "keywords": [
         "Site",
         "SiteBrand",
+        "logo",
         "返回首页的品牌链接"
       ],
       "source": "app/components/site/Brand.vue",
@@ -1052,11 +1093,13 @@
       "name": "SiteFooter",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "全站品牌页脚、导航、协议链接及可选的统计与广告授权",
+      "purpose": "全站品牌页脚、导航、协议链接、首次 Cookie 授权弹窗及统计与广告偏好设置",
       "keywords": [
         "Site",
         "SiteFooter",
         "consent",
+        "Cookie preferences",
+        "Privacy choices",
         "隐私授权",
         "页脚",
         "Legal",
@@ -1078,6 +1121,8 @@
       "keywords": [
         "Site",
         "SiteHeader",
+        "theme",
+        "主题选择器",
         "全站搜索、主题、侧栏开关和账户入口"
       ],
       "source": "app/components/site/Header.vue",

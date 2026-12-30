@@ -16,7 +16,7 @@ export function projectCategoryIcon(category: string) {
 }
 
 export const stageStyles: Record<ProjectStage, { badge: string, dot: string }> = {
-  Building: { badge: 'bg-catalog-accent text-catalog-accent-foreground', dot: 'bg-catalog-primary' },
+  Building: { badge: 'bg-catalog-accent text-catalog-accent-foreground', dot: 'bg-catalog-brand' },
   Launched: { badge: 'bg-catalog-secondary text-catalog-foreground', dot: 'bg-emerald-500' },
   Experiment: { badge: 'bg-catalog-muted text-catalog-muted-foreground', dot: 'bg-catalog-muted-foreground' },
 }

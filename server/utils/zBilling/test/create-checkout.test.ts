@@ -21,6 +21,7 @@ import {
   billingOrders,
   billingPrices,
   productEntitlements,
+  users,
 } from '../../../database/schema/index.ts'
 import type { LocalUser } from '../../../services/user-profile.ts'
 
@@ -344,6 +345,7 @@ class FakeSelectBuilder {
   }
 
   private execute(): unknown[] {
+    if (this.source === users) return [{ id: TEST_USER.id }]
     if (this.source === billingOrders) {
       return this.database.orders.slice(0, 1)
     }
@@ -458,7 +460,8 @@ class FakeCheckoutDatabase {
   }
 
   insertOrder(value: unknown): BillingOrderRow[] {
-    const order = value as BillingOrderRow
+    // The real D1 test exercises the scalar active-account subquery.
+    const order = { ...value as BillingOrderRow, userId: TEST_USER.id }
     const duplicate = this.orders.some(existing =>
       existing.userId === order.userId
       && existing.checkoutIdempotencyKey === order.checkoutIdempotencyKey,

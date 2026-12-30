@@ -12,7 +12,7 @@
 | SubmitProcess | `draft`: SubmissionDraft、`errors`: SubmissionDraftErrors、`extractionStatus`: ExtractionStatus、`extractionError`: string、`extractionNotice`: string、`submitting`: boolean、`submissionError`: string（均必传） | update(field, value)、back、retry、submit | ready / loading / error |
 | SubmitDone | `submission`: ConfirmedSubmission（必传） | another | ready（仅服务器确认成功后） |
 
-SubmitProcess 提供无参数可选插槽 `author` 和 `preview`，由页面管理署名和公开预览。其余组件无公开插槽。ExtractionStatus 为 idle/loading/success/error。Begin 和 Process 的 loading 反映真实请求，Process 提交时锁定编辑。文字超限显示 errors 并保留原文，图片链接校验失败或加载失败显示占位。Category / Kind / Stage 消费 shared 枚举。名称、tagline 和 description 作为 Vue 文本呈现。
+SubmitProcess 的可选布尔属性 `submitDisabled` 默认 false，设为 true 时禁用最终提交，仍可编辑、预览和返回。页面持有年龄及条款确认值，不随草稿保存。SubmitProcess 提供无参数可选插槽 `author` 和 `preview`，由页面管理署名和公开预览。其余组件无公开插槽。ExtractionStatus 为 idle/loading/success/error。Begin 和 Process 的 loading 反映真实请求，Process 提交时锁定编辑。文字超限显示 errors 并保留原文，图片链接校验失败或加载失败显示占位。Category / Kind / Stage 消费 shared 枚举。名称、tagline 和 description 作为 Vue 文本呈现。
 
 页面与本地演示必须传入同一份草稿；不得在组件内修改 draft。SubmitDone 只能由真实 Submission 回执驱动；开发模式演示明确使用 fixture，不代表已保存。
 
@@ -33,11 +33,14 @@ SubmitProcess 提供无参数可选插槽 `author` 和 `preview`，由页面管�
   :extraction-notice="state.extractionNotice"
   :submitting="state.submissionStatus === 'submitting'"
   :submission-error="state.submissionError"
+  :submit-disabled="!accepted"
   @update="session.update"
   @back="session.back"
   @retry="session.extract"
   @submit="session.submit"
-/>
+>
+  <template #author><UiParticipationConsent v-model="accepted" /></template>
+</SubmitProcess>
 <SubmitDone v-if="state.confirmed" :submission="state.confirmed" @another="session.reset" />
 ```
 

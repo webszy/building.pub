@@ -84,6 +84,11 @@ async function follow(action: 'read' | 'withdraw' | 'supplement', selected?: str
     <SubmitReceipts v-if="tickets.length" :tickets="tickets" />
     <form v-else-if="change" class="space-y-5 rounded-[20px] border border-catalog-border bg-catalog-card p-5 sm:p-8" @submit.prevent="send({ relationship: 'recommender', change: { action: query.action, targetType: query.target, targetId: query.id, reason, sourceUrl } })">
       <h1 class="text-2xl font-bold">{{ query.action === 'update' ? 'Suggest an update' : 'Request removal' }}</h1>
+      <p v-if="query.action === 'removal'" class="text-sm">
+        {{ query.target === 'credit' ? 'Remove only this project credit. A profile needs at least one public project to stay visible.'
+          : query.target === 'builder' ? 'Hide this profile. Independently sourced credits may remain on projects.'
+            : 'Remove this project from the public directory.' }}
+      </p>
       <p class="text-sm wrap-anywhere">{{ query.target }} · {{ query.id }}</p>
       <p class="text-sm">Only reviewers see these details. The listing stays unchanged until an editor takes action.</p>
       <UFormField label="Reason and requested changes" required><UTextarea v-model="reason" required maxlength="2000" class="w-full" /></UFormField>

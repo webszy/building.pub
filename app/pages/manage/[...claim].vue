@@ -7,7 +7,7 @@ import type { ProjectDetailResponse } from '~~/shared/projects'
 
 definePageMeta({
   key: route => route.path,
-  validate: to => /^\/manage(?:\/(?:project|builder)\/[a-z0-9-]{1,80})?\/?$/.test(to.path),
+  validate: to => /^\/manage(?:\/(?:project|builder|credit)\/[a-z0-9-]{1,80})?\/?$/.test(to.path),
   middleware: async (to) => {
     if (import.meta.client && useNuxtApp().isHydrating) return
     const { signedIn } = await useRequestFetch()('/api/auth/access', { retry: 0 })
@@ -25,9 +25,9 @@ const path = useRoute().path.replace(/\/$/, '')
 const [, , kind, slug] = path.split('/')
 const owner = useApplicant()
 const data = ref<ManageData>()
-const candidate = ref<{ kind: ResourceKind, target: string, name: string, disputed: boolean }>()
+const candidate = ref<{ kind: ResourceKind | 'credit', target: string, name: string, disputed: boolean }>()
 const reply = ref<Claim>()
-const proof = reactive({ sourceUrl: '', evidence: '', confirmed: false })
+const proof = reactive({ sourceUrl: '', evidence: '', confirmed: false, adultTermsAccepted: false })
 const editing = ref<ManagedResource>()
 const draft = reactive({ name: '', summary: '', description: '' })
 const loading = ref(true)
@@ -49,7 +49,7 @@ let version = 0
 
 function resetForms() {
   editing.value = reply.value = undefined
-  Object.assign(proof, { sourceUrl: '', evidence: '', confirmed: false })
+  Object.assign(proof, { sourceUrl: '', evidence: '', confirmed: false, adultTermsAccepted: false })
   Object.assign(draft, { name: '', summary: '', description: '' })
 }
 
@@ -66,7 +66,13 @@ async function load() {
     data.value = result.data
     // A manager arriving through a listing link should see that listing first.
     data.value.resources.sort((a, b) => Number(b.slug === slug) - Number(a.slug === slug))
-    if ((kind === 'project' || kind === 'builder') && slug && isProjectSlug(slug)
+    if (kind === 'credit' && slug && isProjectSlug(slug)) {
+      const entry = await $fetch<ProjectDetailResponse>('/api/projects/' + slug, { retry: 0 })
+      if (attempt !== version) return
+      if (!entry.success || !entry.data.credit) throw new Error()
+      const { id, name } = entry.data.credit
+      candidate.value = { kind, target: id, name, disputed: false }
+    } else if ((kind === 'project' || kind === 'builder') && slug && isProjectSlug(slug)
       && !result.data.resources.some(row => row.kind === kind && row.slug === slug)) {
       const endpoint = kind === 'project' ? '/api/projects/' : '/api/builders/'
       const entry = await $fetch<ProjectDetailResponse | BuilderDetailResponse>(endpoint + slug, { retry: 0 })
@@ -111,6 +117,7 @@ async function send(body: Record<string, unknown>, message: string) {
     if (!result.success) throw new Error()
     notice.value = message
     busy.value = false
+    if (body.kind === 'credit') return navigateTo('/manage')
     await load()
   } catch {
     if (attempt !== version) return
@@ -121,7 +128,7 @@ async function send(body: Record<string, unknown>, message: string) {
 
 function claim() {
   const item = proposal.value
-  if (!item || !proof.confirmed || proof.evidence.trim().length < 10) return
+  if (!item || !proof.confirmed || !proof.adultTermsAccepted || proof.evidence.trim().length < 10) return
   const sourceUrl = proof.sourceUrl.trim()
   if (!sourceUrl.startsWith('https://') || !isContactSourceUrl(sourceUrl)) {
     error.value = 'Provide a public HTTPS page that reviewers can open.'
@@ -130,7 +137,7 @@ function claim() {
   const request = reply.value
     ? { action: 'supplement', id: reply.value.id, revision: reply.value.revision }
     : { action: 'claim', kind: item.kind, target: item.target }
-  return send({ ...request, sourceUrl, evidence: proof.evidence.trim() }, 'Claim submitted for review.')
+  return send({ ...request, adultTermsAccepted: proof.adultTermsAccepted, sourceUrl, evidence: proof.evidence.trim() }, 'Claim submitted for review.')
 }
 
 function supplement(row: Claim) {
@@ -147,6 +154,14 @@ function edit(item: ManagedResource) {
 function withdraw(item: ManagedResource) {
   if (!window.confirm(`Request removal of ${item.name} from the public directory? It stays live until approved.`)) return
   return send({ action: 'withdraw', kind: item.kind, target: item.id }, 'Unpublish request submitted for review.')
+}
+
+function profileConsent(id: string, revision: number, publish: boolean) {
+  if (!window.confirm(publish
+    ? 'I am the person on this profile. I consent to publishing the displayed details and links on building.pub.'
+    : 'Hide this profile now? Independently sourced project credits may remain visible.')) return
+  return send({ id, revision, action: publish ? 'publish-profile' : 'hide-profile', consent: publish || undefined },
+    publish ? 'Profile published.' : 'Profile hidden.')
 }
 
 function release(item: ManagedResource) {
@@ -175,7 +190,7 @@ function release(item: ManagedResource) {
         <p v-if="reply" class="text-sm">Include all relevant evidence. This replaces your previous response.</p>
         <p class="text-sm text-catalog-muted-foreground">
           An editor will verify your authority to manage this {{ proposal.kind }}. Public credits and access to other listings stay separate.
-          {{ proposal.kind === 'builder' ? 'You can manage one builder profile.' : '' }}
+          {{ proposal.kind !== 'project' ? 'A claim does not publish a personal profile. After identity verification you can choose whether to publish it.' : '' }}
         </p>
         <UFormField label="Public proof URL" required description="Use an official HTTPS page or repository that shows your authority. A homepage alone is insufficient.">
           <UInput v-model="proof.sourceUrl" required type="url" :disabled="busy" pattern="https://.+" maxlength="2000" class="w-full" />
@@ -183,9 +198,10 @@ function release(item: ManagedResource) {
         <UFormField label="Evidence for the reviewer" required description="Explain where to verify your role. Omit passwords, keys, private screenshots and unrelated personal information.">
           <UTextarea v-model="proof.evidence" required :disabled="busy" minlength="10" maxlength="2000" class="w-full" />
         </UFormField>
+        <UiParticipationConsent v-model="proof.adultTermsAccepted" :disabled="busy" />
         <UCheckbox v-model="proof.confirmed" :disabled="busy" required label="I am authorized to manage this listing." />
         <div class="flex gap-2">
-          <UButton type="submit" :loading="busy" :disabled="!proof.confirmed || proof.evidence.trim().length < 10">
+          <UButton type="submit" :loading="busy" :disabled="!proof.confirmed || !proof.adultTermsAccepted || proof.evidence.trim().length < 10">
             {{ reply ? 'Send evidence' : candidate?.disputed ? 'Submit dispute' : 'Submit claim' }}
           </UButton>
           <UButton v-if="reply" color="neutral" variant="ghost" :disabled="busy" @click="resetForms">Cancel</UButton>
@@ -206,6 +222,17 @@ function release(item: ManagedResource) {
             <UBadge v-if="reviewing(item)" variant="soft">Pending review</UBadge>
             <NuxtLink v-if="item.published" :to="`/${item.kind === 'project' ? 'product' : 'builder'}/${item.slug}`" class="text-sm text-catalog-primary">View listing</NuxtLink>
           </div>
+          <div v-if="item.profile && !item.profile.consented" class="space-y-2 text-sm wrap-anywhere">
+            <p v-if="!item.profile.verified">Personal publication requires a separate identity check by an editor.</p>
+            <template v-else>
+              <p>Review your name, profile address, biography, avatar and links before publishing. You can hide your profile at any time.</p>
+              <p>/builder/{{ item.slug }}</p>
+              <p>{{ item.summary }}</p>
+              <p class="whitespace-pre-line">{{ item.description }}</p>
+              <p v-for="(url, index) in item.profile.links" :key="index">{{ url }}</p>
+              <UButton :disabled="busy" @click="profileConsent(item.claimId, item.profile.revision, true)">Consent and publish my profile</UButton>
+            </template>
+          </div>
           <form v-if="editing?.claimId === item.claimId" method="post" class="space-y-3" @submit.prevent="send({ action: 'edit', kind: item.kind, target: item.id, ...draft }, 'Changes submitted for review. The current version stays public until approved.')">
             <UFormField label="Name" required><UInput v-model="draft.name" required maxlength="80" class="w-full" /></UFormField>
             <UFormField :label="item.kind === 'project' ? 'Tagline' : 'Headline'"><UInput v-model="draft.summary" maxlength="140" class="w-full" /></UFormField>
@@ -214,9 +241,10 @@ function release(item: ManagedResource) {
             <UButton color="neutral" variant="ghost" :disabled="busy" @click="editing = undefined">Cancel</UButton>
           </form>
           <div v-else class="flex flex-wrap gap-2">
+            <UButton v-if="item.profile?.consented" :disabled="busy" variant="outline" @click="profileConsent(item.claimId, item.profile.revision, false)">Withdraw consent and hide profile</UButton>
             <template v-if="item.published && !reviewing(item)">
               <UButton :disabled="busy" @click="edit(item)">Edit details</UButton>
-              <UButton :disabled="busy" color="neutral" variant="outline" @click="withdraw(item)">Request unpublish</UButton>
+              <UButton v-if="!item.profile" :disabled="busy" color="neutral" variant="outline" @click="withdraw(item)">Request unpublish</UButton>
             </template>
             <UButton :disabled="busy" color="error" variant="ghost" @click="release(item)">Give up access</UButton>
           </div>
@@ -228,6 +256,7 @@ function release(item: ManagedResource) {
         <p v-if="!data.claims.length" class="text-sm text-catalog-muted-foreground">No claims yet.</p>
         <article v-for="row in data.claims" :key="row.id" class="space-y-2 border-t border-catalog-border pt-3 text-sm wrap-anywhere">
           <p><strong>{{ row.name }}</strong> · {{ row.kind }} · {{ date(row.created) }} · {{ claimLabels[row.status] }}</p>
+          <UButton v-if="row.consented && row.status === 'revoked'" :disabled="busy" variant="outline" @click="profileConsent(row.id, row.revision, false)">Withdraw profile consent</UButton>
           <p v-if="row.feedback" class="whitespace-pre-line">{{ row.feedback }}</p>
           <UButton v-if="row.status === 'needs_info'" :disabled="busy" size="sm" @click="supplement(row)">Add evidence</UButton>
         </article>

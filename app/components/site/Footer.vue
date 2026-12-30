@@ -1,14 +1,42 @@
 <script setup lang="ts">
-import { preferences, saveConsent, withdrawalFailed } from '~/utils/site-ads'
+import { consentOpen, consentRecord, preferences, saveConsent, temporaryConsent, withdrawalFailed } from '~/utils/site-ads'
+import { consentOptions } from '~~/shared/consent'
 import { siteBrand } from '~~/shared/site'
+import { policyTitles } from '~~/shared/policies'
 
 const { ads } = useRuntimeConfig().public
-const analyticsLabel = ads.enabled && ads.ga4?.enabled && ads.ga4.measurementId ? 'Allow site analytics and Google Analytics' : 'Allow site analytics'
-const advertising = ads.enabled && (ads.xPixel?.enabled || ads.capiEnabled) && !!ads.xPixel?.pixelId
-const temporary = ref(false)
+const { google, advertising } = consentOptions(ads)
+const customizing = ref(false)
+const draft = ref({ ...preferences.value })
+const trigger = ref<HTMLButtonElement>()
+let openedFromFooter = false
+const savedDate = computed(() => consentRecord.value
+  ? new Date(consentRecord.value.savedAt).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })
+  : '')
+const toast = useToast()
 
-function updateConsent(key: 'analytics' | 'advertising', value: boolean | 'indeterminate') {
-  temporary.value = !saveConsent({ ...preferences.value, [key]: value === true })
+function openChoices() {
+  openedFromFooter = true
+  consentOpen.value = true
+}
+
+function restoreFocus(event: Event) {
+  // Auto-opening on first visit must not scroll the page down to the footer.
+  event.preventDefault()
+  if (openedFromFooter) trigger.value?.focus({ preventScroll: true })
+  openedFromFooter = false
+}
+
+watch(consentOpen, (open) => {
+  if (!open) return
+  customizing.value = !!consentRecord.value
+  draft.value = { ...preferences.value }
+})
+
+function choose(analytics: boolean, adsAllowed: boolean) {
+  if (!saveConsent({ analytics, advertising: adsAllowed })) {
+    toast.add({ title: 'Choices applied for this visit only', description: 'Your browser could not save your privacy choices.' })
+  }
 }
 
 const links = [
@@ -18,9 +46,8 @@ const links = [
 ]
 
 const legalLinks = [
-  { label: 'Privacy policy', to: '/privacy' },
-  { label: 'Terms of service', to: '/terms' },
-  { label: 'Refund policy', to: '/refund-policy' },
+  ...Object.entries(policyTitles).map(([to, label]) => ({ to, label })),
+  { label: 'Privacy requests', to: '/privacy#requests' },
 ]
 
 const linkClass = 'text-catalog-muted-foreground hover:text-catalog-foreground focus-visible:ring-catalog-ring rounded-sm leading-relaxed transition-colors outline-none hover:underline hover:underline-offset-4 focus-visible:ring-2'
@@ -29,35 +56,75 @@ const linkClass = 'text-catalog-muted-foreground hover:text-catalog-foreground f
 <template>
   <footer class="bg-catalog-muted/20 border-catalog-border mt-12 border-t">
     <div class="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:px-8">
-      <p class="text-catalog-foreground text-lg font-semibold tracking-tight">{{ siteBrand.name }}</p>
+      <SiteBrand />
       <p class="text-catalog-foreground font-catalog-serif mt-3 text-3xl leading-snug tracking-tight text-balance italic sm:text-4xl">
         {{ siteBrand.slogan }}
       </p>
       <nav class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Footer">
         <NuxtLink v-for="link in links" :key="link.to" :to="link.to" :class="linkClass">{{ link.label }}</NuxtLink>
+        <a href="mailto:support@building.pub" :class="linkClass">Contact support</a>
       </nav>
       <ClientOnly>
-        <details class="mt-4 text-sm text-catalog-muted-foreground">
-          <summary class="w-fit cursor-pointer rounded-sm py-2 focus-visible:ring-2">Privacy choices</summary>
-          <div class="grid max-w-xl gap-3 py-2">
-            <p>Optional analytics use a short-lived tab session to measure discovery, visits and website clicks. You can change either choice here at any time.</p>
-            <UCheckbox
-              :model-value="preferences.analytics"
-              :label="analyticsLabel"
-              @update:model-value="updateConsent('analytics', $event)"
-            />
-            <UCheckbox
-              v-if="advertising"
-              :model-value="preferences.advertising"
-              label="Allow X advertising and conversion tracking"
-              @update:model-value="updateConsent('advertising', $event)"
-            />
-            <p v-if="withdrawalFailed" role="alert">
-              Tracking is off here. We could not confirm removal of earlier checkout attribution on the server.
-            </p>
-            <p v-if="temporary" role="status">Your browser could not save these choices. They apply to this page only.</p>
-          </div>
-        </details>
+        <div class="text-catalog-muted-foreground mt-4 max-w-xl text-sm">
+          <button
+            ref="trigger"
+            type="button"
+            aria-haspopup="dialog"
+            :class="linkClass"
+            class="inline-flex items-center gap-2 py-2"
+            @click="openChoices"
+          >
+            <UIcon name="i-lucide-sliders-horizontal" class="size-4" aria-hidden="true" />
+            Privacy choices
+          </button>
+          <UModal
+            v-model:open="consentOpen"
+            title="Cookie preferences"
+            description="Essential cookies keep you signed in and help protect the site. You can change your optional settings anytime in Privacy choices."
+            :content="{ onCloseAutoFocus: restoreFocus }"
+            :ui="{ wrapper: 'pe-7', title: 'text-xl', description: 'leading-relaxed', footer: 'grid grid-cols-2 gap-2' }"
+          >
+            <template #body>
+              <div class="space-y-4 text-sm leading-relaxed">
+                <div v-if="customizing" class="divide-default divide-y">
+                  <USwitch
+                    v-model="draft.analytics"
+                    :label="google ? 'Site analytics and Google Analytics' : 'Site analytics'"
+                    description="Measure visits, project views and clicks to improve discovery."
+                    class="pb-4 last:pb-0"
+                  />
+                  <USwitch
+                    v-if="advertising"
+                    v-model="draft.advertising"
+                    label="X advertising"
+                    description="Share eligible visits and actions with X to measure ad performance."
+                    class="pt-4"
+                  />
+                </div>
+                <p v-else>
+                  Optional analytics help us understand visits and clicks. <template v-if="google">This includes Google Analytics. </template>
+                  <template v-if="advertising">Optional advertising shares eligible activity with X to measure ad performance.</template>
+                </p>
+                <p v-if="!consentRecord" class="text-muted text-xs">
+                  Current defaults: analytics {{ preferences.analytics ? 'on' : 'off' }}<template v-if="advertising">, advertising {{ preferences.advertising ? 'on' : 'off' }}</template>. Closing keeps these settings for this visit.
+                </p>
+                <p v-else-if="temporaryConsent" class="text-muted text-xs">Your choices apply to this visit only.</p>
+                <p v-else class="text-muted text-xs">Last saved on this browser · {{ savedDate }} · Policy v{{ consentRecord.policyVersion }}</p>
+                <NuxtLink to="/privacy" class="text-highlighted underline underline-offset-4" @click="consentOpen = false">Privacy Policy</NuxtLink>
+              </div>
+            </template>
+            <template #footer>
+              <UButton color="neutral" variant="outline" block @click="choose(false, false)">Reject all</UButton>
+              <UButton color="neutral" variant="outline" block @click="choose(true, advertising)">Accept all</UButton>
+              <UButton v-if="customizing" class="col-span-2" block @click="choose(draft.analytics, draft.advertising)">Save choices</UButton>
+              <UButton v-else color="neutral" variant="ghost" class="col-span-2" block @click="customizing = true">Customize</UButton>
+            </template>
+          </UModal>
+          <p v-if="withdrawalFailed" role="alert">
+            Tracking is off here. We could not confirm removal of earlier checkout attribution on the server.
+          </p>
+          <p v-if="temporaryConsent" role="status">Your browser could not save these choices. They apply to this visit only.</p>
+        </div>
       </ClientOnly>
     </div>
     <div class="border-catalog-border border-t">

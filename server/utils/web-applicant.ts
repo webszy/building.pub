@@ -1,5 +1,5 @@
 import { sessionClerkUserId } from './admin-access'
-import { ensureLocalUser, findLocalUserByClerkId } from '../services/users'
+import { ensureLocalUser, findLocalUserByClerkId, verifyClerkUser } from '../services/users'
 import { DirectoryError } from './directory-error'
 import { assertJsonWrite, readLimitedJson, submissionBucketKey } from './request-guards'
 import { runDatabaseOperation } from '../database/client'
@@ -9,8 +9,12 @@ type ServerEvent = Parameters<typeof getRequestURL>[0]
 export async function webApplicant(event: ServerEvent) {
   const clerk = sessionClerkUserId(event)
   if (!clerk) return null
-  const user = await findLocalUserByClerkId(event, clerk) ?? await ensureLocalUser(event)
+  const existing = await findLocalUserByClerkId(event, clerk)
+  const user = existing ?? await ensureLocalUser(event)
   if (user.disabledAt != null) throw new DirectoryError('FORBIDDEN')
+  if (existing && (event.web?.request?.method ?? event.method) === 'POST') {
+    await verifyClerkUser(event, user.clerkUserId)
+  }
   return user.id
 }
 

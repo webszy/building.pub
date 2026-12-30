@@ -58,16 +58,19 @@ export const seo = {
     },
     privacy: {
       title: `Privacy policy · ${site.name}`,
+      description: 'How building.pub uses personal data, reviews listings and handles cookie choices, account deletion and privacy requests.',
       path: '/privacy',
       robots: 'noindex',
     },
     terms: {
       title: `Terms of service · ${site.name}`,
+      description: 'Rules for submitting and claiming projects, publishing profiles, using the directory and requesting removal.',
       path: '/terms',
       robots: 'noindex',
     },
     refundPolicy: {
       title: `Refund policy · ${site.name}`,
+      description: 'What is free on building.pub and how to report an unexpected charge.',
       path: '/refund-policy',
       robots: 'noindex',
     },

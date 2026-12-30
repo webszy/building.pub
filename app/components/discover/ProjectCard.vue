@@ -11,7 +11,7 @@ if (!props.preview) useDiscoverImpressions(card, props.project.id)
 const cover = ref<HTMLImageElement | null>(null)
 const missingCover = ref(false)
 const mounted = ref(false)
-const dots = { Launched: 'bg-green-500', Building: 'bg-blue-500', Experiment: 'bg-violet-500' }
+const dots = { Launched: 'bg-success', Building: 'bg-catalog-brand', Experiment: 'bg-catalog-muted-foreground' }
 const builder = computed(() => {
   const { builder } = props.project
   if (!builder?.id.trim() || !builder.name.trim()
@@ -51,11 +51,11 @@ onMounted(() => {
           @error="missingCover = true"
         >
         <UIcon v-else name="i-lucide-image" class="size-12 text-catalog-muted-foreground" aria-hidden="true" />
-        <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs leading-4 font-semibold text-neutral-950 shadow-sm">
+        <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-catalog-accent px-2.5 py-1 text-xs leading-4 font-semibold text-catalog-accent-foreground shadow-sm">
           <span class="size-2.5 rounded-full" :class="dots[project.stage]" />
           {{ project.stage }}
         </span>
-        <span v-if="!preview" class="absolute top-3 right-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-neutral-950 shadow-sm">
+        <span v-if="!preview" class="absolute top-3 right-3 rounded-full bg-catalog-accent px-2.5 py-1 text-xs font-medium text-catalog-accent-foreground shadow-sm">
           {{ project.claimStatus === 'claimed' ? 'Project claimed' : 'Project unclaimed' }}
         </span>
       </span>
@@ -70,7 +70,7 @@ onMounted(() => {
         />
         <span class="min-w-0">
           <span class="name block truncate font-bold tracking-tight">{{ project.name }}</span>
-          <span class="tagline mt-0.5 block truncate text-catalog-foreground/75">{{ project.tagline }}</span>
+          <span class="tagline mt-0.5 block truncate text-catalog-muted-foreground">{{ project.tagline }}</span>
         </span>
       </span>
     </component>

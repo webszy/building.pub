@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { AdsManager, adsConfig } from '../ads/client/index.ts'
-import { completedAuth, readConsent } from '../app/utils/site-ads.ts'
+import {
+  completedAuth, consentOpen, consentRecord, preferenceKey, preferences, restoreConsent,
+  saveConsent, temporaryConsent, visibleProduct,
+} from '../app/utils/site-ads.ts'
+import { consentOptions, policyVersion, regionalDefaults } from '../shared/consent.ts'
 
 const consent = { analytics: true, advertising: true }
+const denied = { analytics: false, advertising: false }
 const config = adsConfig({
   ADS_ENABLED: 'true', APP_ENVIRONMENT: 'production',
   GA4_ENABLED: 'true', GA4_MEASUREMENT_ID: 'G-TEST',
@@ -27,7 +32,7 @@ function browser() {
     head: { append: script => scripts.push(script) },
   }
   globalThis.localStorage = {
-    getItem: key => storage.get(key),
+    getItem: key => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value),
     removeItem: key => storage.delete(key),
   }
@@ -44,7 +49,93 @@ test('SSR, including init before hydration, is safe', () => {
   ads.pageView(page)
   ads.track('submit_product')
   ads.setConsent(consent)
-  assert.deepEqual(readConsent(), { analytics: false, advertising: false })
+  assert.deepEqual(preferences.value, denied)
+})
+
+test('only explicitly reviewed Cloudflare countries can supply purpose-specific defaults', () => {
+  const analytics = { analytics: true, advertising: false }
+  const reviewed = new Map([['CA', analytics], ['XX', consent]])
+  assert.deepEqual(regionalDefaults({ country: 'CA' }, reviewed), analytics)
+  for (const country of [undefined, 'XX', 'T1', 'US', 'FR', 'ca', 'CA ', 123]) {
+    assert.deepEqual(regionalDefaults({ country }, reviewed), denied)
+  }
+  assert.deepEqual(regionalDefaults({ country: 'CA' }), denied)
+  assert.deepEqual(regionalDefaults(undefined), denied)
+})
+
+test('SSR sends only defaults and ignores country headers', async (t) => {
+  const payload = {}
+  globalThis.defineNuxtPlugin = fn => fn
+  globalThis.useState = (key, init) => { payload[key] = init() }
+  globalThis.useRequestEvent = () => ({ context: { cloudflare: { request: {
+    cf: { country: 'HK', city: 'private' },
+    get headers() { throw new Error('untrusted headers') },
+  } } } })
+  t.after(() => {
+    delete globalThis.defineNuxtPlugin
+    delete globalThis.useState
+    delete globalThis.useRequestEvent
+  })
+  const plugin = (await import('../app/plugins/consent.server.ts')).default
+  plugin()
+  assert.deepEqual(payload, { 'consent-defaults': denied })
+})
+
+test('no decision, explicit rejection and independent grants survive region changes correctly', () => {
+  const { storage } = browser()
+  restoreConsent(config, consent)
+  assert.equal(consentOpen.value, true)
+  assert.equal(consentRecord.value, null)
+  assert.deepEqual(preferences.value, consent)
+  consentOpen.value = false
+  assert.equal(storage.size, 0)
+  for (const choice of [denied, { analytics: false, advertising: true }, { analytics: true, advertising: false }, consent]) {
+    const start = Date.now()
+    assert.equal(saveConsent(choice), true)
+    const record = JSON.parse(storage.get(preferenceKey))
+    assert.ok(record.savedAt >= start && record.savedAt <= Date.now())
+    assert.deepEqual(record, { ...choice, savedAt: record.savedAt, policyVersion, scope: consentOptions(config).scope })
+    restoreConsent(config, consent)
+    assert.equal(consentOpen.value, false)
+    assert.deepEqual(preferences.value, choice)
+  }
+})
+
+test('stale, invalid and legacy decisions disable tracking until renewed, including provider changes', () => {
+  const { storage } = browser()
+  restoreConsent(config)
+  saveConsent(consent)
+  const record = JSON.parse(storage.get(preferenceKey))
+  for (const raw of ['{', 'null', JSON.stringify(consent), ...[
+    { policyVersion: policyVersion - 1 }, { savedAt: 0 }, { savedAt: Date.now() + 60000 },
+    { advertising: 'true' }, { analytics: undefined },
+  ].map(change => JSON.stringify({ ...record, ...change }))]) {
+    storage.set(preferenceKey, raw)
+    restoreConsent(config, consent)
+    assert.deepEqual(preferences.value, denied)
+    assert.equal(consentOpen.value, true)
+  }
+  restoreConsent({ enabled: false, production: false })
+  saveConsent(consent)
+  assert.deepEqual(preferences.value, { analytics: true, advertising: false })
+  restoreConsent(config, consent)
+  assert.deepEqual(preferences.value, denied)
+  assert.equal(consentOpen.value, true)
+})
+
+test('storage failures never restore a stale grant or silently enable regional defaults', () => {
+  const { storage } = browser()
+  restoreConsent(config)
+  saveConsent(consent)
+  localStorage.setItem = () => { throw new Error('full') }
+  assert.equal(saveConsent(denied), false)
+  assert.equal(temporaryConsent.value, true)
+  assert.equal(storage.has(preferenceKey), false)
+  assert.deepEqual(preferences.value, denied)
+  localStorage.getItem = () => { throw new Error('blocked') }
+  restoreConsent(config, consent)
+  assert.deepEqual(preferences.value, denied)
+  assert.equal(consentOpen.value, true)
 })
 
 test('explicit public config, production guard, missing IDs, disabled platforms and no consent', () => {
@@ -193,19 +284,20 @@ test('Clerk completion must match the active session', () => {
 test('Nuxt hydration, route reuse, page finish and late product data share a single visit in dry run', async (t) => {
   const { scripts, storage } = browser()
   const { nextTick, watch } = await import('vue')
-  const { preferenceKey, saveConsent, visibleProduct } = await import('../app/utils/site-ads.ts')
   const hooks = {}
   const debug = t.mock.method(console, 'debug', () => {})
   const globals = {
     nextTick, watch,
+    useState: () => ({ value: denied }),
     defineNuxtPlugin: fn => fn,
     useRouter: () => ({ afterEach: fn => { hooks.route = fn } }),
     useRuntimeConfig: () => ({ public: { siteUrl: 'https://production.example', ads: { ...config, debug: true } } }),
   }
   Object.assign(globalThis, globals)
   t.after(() => { for (const name in globals) delete globalThis[name] })
-  window.addEventListener = () => {}
-  storage.set(preferenceKey, JSON.stringify({ analytics: true }))
+  window.addEventListener = (event, handler) => { hooks[event] = handler }
+  restoreConsent(config)
+  saveConsent({ analytics: true, advertising: false })
   const plugin = (await import('../app/plugins/analytics.client.ts')).default
   plugin({ hook: (key, fn) => { hooks[key] = fn } })
   hooks['page:finish']()
@@ -218,7 +310,14 @@ test('Nuxt hydration, route reuse, page finish and late product data share a sin
   visibleProduct.value = 'example'
   hooks['page:finish']()
   await tick()
-  saveConsent({ analytics: false, advertising: false })
+  storage.set(preferenceKey, JSON.stringify({ ...consentRecord.value, ...denied }))
+  hooks.storage({ key: preferenceKey })
+  assert.deepEqual(preferences.value, denied)
+  assert.equal(consentOpen.value, false)
+  storage.clear()
+  hooks.storage({ key: null })
+  assert.equal(consentOpen.value, true)
+  assert.deepEqual(preferences.value, denied)
   location.pathname = '/submit'
   hooks['page:finish']()
   await tick()

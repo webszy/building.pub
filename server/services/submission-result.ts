@@ -5,7 +5,7 @@ import {
   agentJobs as jobs, builderSubmissions as profiles, builders, projectBuilders, projects,
   publicationChanges as changes, submissions,
 } from '../database/schema'
-import { publicAttribution, publishedProject } from './projects'
+import { publicAttribution, publicCredit, publishedProject } from './projects'
 
 type Result = 'missing' | 'waiting' | 'closed' | { path: string, target: string, name: string }
 
@@ -65,7 +65,7 @@ export async function resolveSubmissionResult(db: Database, id: string): Promise
   }).from(submissions)
     .leftJoin(projects, and(eq(projects.id, submissions.projectId), publishedProject))
     .leftJoin(projectBuilders, and(eq(projectBuilders.projectId, projects.id), eq(projectBuilders.builderId, submissions.suggestedBuilderId)))
-    .leftJoin(builders, and(eq(builders.id, projectBuilders.builderId), publicAttribution))
+    .leftJoin(builders, and(eq(builders.id, projectBuilders.builderId), or(publicAttribution, publicCredit)))
     .where(eq(submissions.id, id)).get()
   if (request?.status === 'pending') return 'waiting'
   if (request?.status !== 'approved' || !request.projectId || !request.name || !request.slug || !isProjectSlug(request.slug)) return 'closed'

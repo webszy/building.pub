@@ -1,0 +1,170 @@
+/* Bloom is also the no-script fallback. Menu swatches reuse these palettes locally. */
+:root,
+[data-theme="bloom"] {
+  --background: #FFFAFC;
+  --card: #FFFFFF;
+  --hero: #FFF5F8;
+  --brand: #C57F9C;
+  --button: #F5CFDA;
+  --primary-foreground: #60394A;
+  --foreground: #374052;
+  --muted-foreground: #636B7B;
+  --primary: #9C516E;
+  --highlight: #B6DAF5;
+  --accent: #EAF5FF;
+  --accent-foreground: #40617C;
+  --border: #ECE6ED;
+}
+
+[data-theme="breeze"] {
+  --background: #F7FBFE;
+  --card: #FFFFFF;
+  --hero: #EDF8FF;
+  --brand: #659EC6;
+  --button: #CBE8F8;
+  --primary-foreground: #254D64;
+  --foreground: #324457;
+  --muted-foreground: #5C6C7B;
+  --primary: #376F97;
+  --highlight: #FFE1BD;
+  --accent: #FFF2E3;
+  --accent-foreground: #815B39;
+  --border: #E0EDF5;
+}
+
+[data-theme="dew"] {
+  --background: #F8FCFB;
+  --card: #FFFFFF;
+  --hero: #EBF9F5;
+  --brand: #58A692;
+  --button: #C6EEE5;
+  --primary-foreground: #24574E;
+  --foreground: #354A4E;
+  --muted-foreground: #586E70;
+  --primary: #287864;
+  --highlight: #F9EAA8;
+  --accent: #E5F8F1;
+  --accent-foreground: #286855;
+  --border: #DFEEE9;
+}
+
+[data-theme="iris"] {
+  --background: #FBF9FF;
+  --card: #FFFFFF;
+  --hero: #F4F1FF;
+  --brand: #9483C4;
+  --button: #E1DAFA;
+  --primary-foreground: #503F78;
+  --foreground: #404159;
+  --muted-foreground: #686B80;
+  --primary: #715CA3;
+  --highlight: #BBECE4;
+  --accent: #E2F7F4;
+  --accent-foreground: #366861;
+  --border: #EBE7F4;
+}
+
+[data-theme="dark"] {
+  --background: #101010;
+  --card: #1A1A1A;
+  --hero: #272727;
+  --brand: #EDEDED;
+  --button: #F1F1F1;
+  --primary-foreground: #171717;
+  --foreground: #F5F5F5;
+  --muted-foreground: #B5B5B5;
+  --primary: #F5F5F5;
+  --highlight: #EAEAEA;
+  --accent: #303030;
+  --accent-foreground: #DCDCDC;
+  --border: #373737;
+}
+
+/* Use document-level tokens so Nuxt UI portals and the error layout inherit them. */
+:root {
+  color-scheme: light;
+  background-color: var(--background);
+  --logo-ink: var(--foreground);
+  --logo-brand: var(--brand);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--hero);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--hero) 88%, var(--border));
+  --destructive: var(--ui-color-error-700);
+  --input: color-mix(in srgb, var(--border) 84%, var(--muted-foreground));
+  --ring: var(--primary);
+  --radius: 0.625rem;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--button);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--hero);
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --ui-primary: var(--primary);
+  --ui-secondary: var(--accent-foreground);
+  --ui-bg: var(--card);
+  --ui-bg-muted: var(--muted);
+  --ui-bg-elevated: var(--secondary);
+  --ui-bg-accented: var(--border);
+  --ui-bg-inverted: var(--foreground);
+  --ui-border: var(--border);
+  --ui-border-muted: var(--border);
+  --ui-border-accented: var(--input);
+  --ui-border-inverted: var(--foreground);
+  --ui-text: var(--foreground);
+  --ui-text-muted: var(--muted-foreground);
+  --ui-text-dimmed: var(--muted-foreground);
+  --ui-text-toned: var(--foreground);
+  --ui-text-highlighted: var(--foreground);
+  --ui-text-inverted: var(--card);
+  --ui-error: var(--destructive);
+  --ui-success: var(--ui-color-success-800);
+  --ui-warning: var(--ui-color-warning-800);
+  --ui-info: var(--ui-color-info-800);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --logo-ink: white;
+  --logo-brand: white;
+  --destructive: var(--ui-color-error-300);
+  --ui-success: var(--ui-color-success-300);
+  --ui-warning: var(--ui-color-warning-300);
+  --ui-info: var(--ui-color-info-300);
+}
+
+body { color-scheme: inherit; }
+
+.theme-swatch {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brand) 50%, var(--highlight) 50%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 8%), 0 0 0 1px rgb(255 255 255 / 20%);
+}
+
+:root[data-theme="dark"] .theme-swatch:not([data-theme]),
+.theme-swatch[data-theme="dark"] {
+  background: linear-gradient(135deg, var(--hero) 50%, var(--highlight) 50%);
+}
+
+/* Only during a user-initiated change, never on first paint or navigation. */
+:root[data-theme-changing],
+:root[data-theme-changing] *,
+:root[data-theme-changing] *::before,
+:root[data-theme-changing] *::after,
+:root[data-theme-changing] input::placeholder {
+  /* Scoped component transitions must respect the same reduced-motion override. */
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke !important;
+  transition-duration: var(--theme-duration, 200ms) !important;
+  transition-timing-function: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --theme-duration: 0s; }
+}

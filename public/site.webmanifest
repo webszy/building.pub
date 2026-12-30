@@ -4,8 +4,8 @@
   "description": "Discover independent projects, meet the builders behind them, and explore what people are creating.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#C45A1A",
+  "background_color": "#FFFAFC",
+  "theme_color": "#FFFAFC",
   "lang": "en",
   "icons": [
     {

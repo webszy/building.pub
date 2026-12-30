@@ -107,6 +107,13 @@ export function homeGraph() {
   })
 }
 
-export function serializeGraph(data: ReturnType<typeof graph>) {
-  return JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
+export function serializeGraph(data: ReturnType<typeof graph>, previewOrigin?: string) {
+  // Only directory identities follow the preview canonical. Leave source URLs and free text intact.
+  return JSON.stringify(data, (key, value) => {
+    if (previewOrigin && (key === '@id' || key === 'url' || key === 'item')
+      && typeof value === 'string' && value.startsWith(siteBrand.canonicalOrigin + '/')) {
+      return previewOrigin + value.slice(siteBrand.canonicalOrigin.length)
+    }
+    return value
+  }).replace(/[<>&\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
 }

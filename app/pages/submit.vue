@@ -19,6 +19,7 @@ const { owner, busy, send, tickets, reset, error } = useWebIntake()
 const author = ref(authorDraft(builderEntry))
 const adding = ref(!builderEntry)
 const openSource = ref(false)
+const adultTermsAccepted = ref(false)
 const initialWork = builderEntry && typeof query.work === 'string' && /^[\w.-]{1,128}$/.test(query.work) ? query.work : ''
 const workId = ref('')
 const duplicate = ref<ProjectPublic | null>(null)
@@ -50,7 +51,7 @@ watch(workId, selectWork, { flush: 'sync' })
 const session = createSubmitSession({
   extract: (url, signal) => $fetch<unknown>('/api/metadata/extract', { method: 'POST', body: { url }, signal, retry: 0 }),
   async submit(project, signal) {
-    const receipt = await send({ project, openSource: openSource.value, ...authorInput(author.value) },
+    const receipt = await send({ project, adultTermsAccepted: adultTermsAccepted.value, openSource: openSource.value, ...authorInput(author.value) },
       author.value.mode === 'New builder' ? 2 : 1, signal)
     if (!receipt) throw new Error('Submission failed')
     return { success: true, data: { ...receipt, status: 'pending' } }
@@ -96,15 +97,19 @@ function reuseWork() {
   duplicate.value = null
 }
 function submit() {
+  if (!adultTermsAccepted.value) {
+    error.value = 'Confirm your age and acceptance of the terms before submitting.'
+    return
+  }
   const issue = validateAuthor(author.value, builderEntry)
   error.value = issue
   if (issue) return
   if (!adding.value) {
-    if (!work.value || work.value.builders.length) {
+    if (!work.value || work.value.credit || work.value.builders.length) {
       error.value = 'Choose a public project without a verified builder.'
       return
     }
-    void send({ projectId: work.value.id, ...authorInput(author.value) })
+    void send({ projectId: work.value.id, adultTermsAccepted: adultTermsAccepted.value, ...authorInput(author.value) })
   } else void session.submit()
 }
 
@@ -129,6 +134,7 @@ function clear() {
   author.value = authorDraft(builderEntry)
   workId.value = search.value = ''
   openSource.value = false
+  adultTermsAccepted.value = false
   adding.value = !builderEntry
   duplicate.value = null
   removeDraft()
@@ -144,6 +150,7 @@ function restore() {
   search.value = ''
   duplicate.value = null
   openSource.value = false
+  adultTermsAccepted.value = false
   adding.value = !builderEntry
   if (prefill) session.update('projectUrl', prefill)
   try {
@@ -209,13 +216,14 @@ onBeforeUnmount(() => { hydrated = false; check++; session.dispose() })
           <USelectMenu v-model="workId" v-model:search-term="search" :items="choices" value-key="value" placeholder="Search projects" :loading="workStatus === 'pending'" ignore-filter class="w-full" />
         </UFormField>
         <p v-if="workStatus === 'error'" role="alert">Project search unavailable. Please retry.</p>
-        <p v-if="work?.builders.length" class="text-sm">Already credited. <NuxtLink :to="'/product/' + work.slug" class="underline">Suggest an update on the project page</NuxtLink></p>
+        <p v-if="work && (work.credit || work.builders.length)" class="text-sm">Already credited. <NuxtLink :to="'/product/' + work.slug" class="underline">Suggest an update on the project page</NuxtLink></p>
         <UButton variant="outline" icon="i-lucide-plus" @click="adding = true">Add a first project</UButton>
         <fieldset :disabled="busy">
           <SubmitAuthor :draft="author" :builders="builders" required :work="work?.name || ''" @update="Object.assign(author, $event)" />
         </fieldset>
+        <UiParticipationConsent v-model="adultTermsAccepted" :disabled="busy" />
         <p v-if="error" role="alert" class="text-error">{{ error }}</p>
-        <UButton type="submit" :loading="busy" :disabled="!owner || !!work?.builders.length">Submit for review</UButton>
+        <UButton type="submit" :loading="busy" :disabled="!adultTermsAccepted || !owner || !!work?.credit || !!work?.builders.length">Submit for review</UButton>
       </form>
       <template v-else>
         <UButton v-if="builderEntry" variant="link" :disabled="busy" @click="session.back(); adding = false">Back to builder</UButton>
@@ -224,8 +232,8 @@ onBeforeUnmount(() => { hydrated = false; check++; session.dispose() })
           <div class="flex flex-wrap gap-3">
             <UButton :to="'/product/' + duplicate.slug">View Project</UButton>
             <UButton :to="{ path: '/submissions', query: { target: 'project', id: duplicate.id, action: 'update' } }" variant="outline">Suggest an update</UButton>
-            <UButton v-if="!duplicate.builders.length && builderEntry" @click="reuseWork">Use this project</UButton>
-            <UButton v-else-if="!duplicate.builders.length" :to="{ path: '/submit', query: { type: 'builder', work: duplicate.id } }">Recommend a builder</UButton>
+            <UButton v-if="!duplicate.credit && !duplicate.builders.length && builderEntry" @click="reuseWork">Use this project</UButton>
+            <UButton v-else-if="!duplicate.credit && !duplicate.builders.length" :to="{ path: '/submit', query: { type: 'builder', work: duplicate.id } }">Recommend a builder</UButton>
           </div>
         </div>
         <SubmitBegin
@@ -237,7 +245,7 @@ onBeforeUnmount(() => { hydrated = false; check++; session.dispose() })
           v-else-if="state.step === 'process'" :draft="state.draft" :errors="errors"
           :extraction-status="state.extractionStatus" :extraction-error="state.extractionError"
           :extraction-notice="state.extractionNotice" :submitting="busy || state.submissionStatus === 'submitting'"
-          :submission-error="error || state.submissionError"
+          :submission-error="error || state.submissionError" :submit-disabled="!owner || !adultTermsAccepted"
           @update="session.update" @back="session.back" @retry="begin(false)" @submit="submit"
         >
           <template #preview>
@@ -259,6 +267,7 @@ onBeforeUnmount(() => { hydrated = false; check++; session.dispose() })
           <template #author>
             <UCheckbox v-model="openSource" label="Open source" description="Subject to editorial verification." />
             <SubmitAuthor :draft="author" :builders="builders" :required="builderEntry" :work="state.draft.name" @update="Object.assign(author, $event)" />
+            <UiParticipationConsent v-model="adultTermsAccepted" :disabled="busy" class="md:col-span-2" />
           </template>
         </SubmitProcess>
       </template>

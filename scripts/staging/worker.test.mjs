@@ -62,6 +62,7 @@ test('staging protects assets, API and SSR while keeping private preview separat
     const res = await mf.dispatchFetch(origin + path, { headers, method, body, redirect: 'manual' })
     assert.equal(res.status, status, path + ' returned ' + res.status)
     assert.match(res.headers.get('x-robots-tag'), /noindex/)
+    assert.match(res.headers.get('cache-control'), /no-store/)
     const text = await res.text()
     assert.ok(!text.includes(password) && !text.includes(serviceKey))
     return text
@@ -100,7 +101,7 @@ test('staging protects assets, API and SSR while keeping private preview separat
   const { data } = JSON.parse(await read('/api/v1/submissions/projects', 202, {
     ...client, 'content-type': 'application/json', 'idempotency-key': 'local-test', 'x-forwarded-host': 'other.example',
   }, 'POST', JSON.stringify({
-    confirmed: true, batchId: 'local', projectUrl: 'https://staging.example', sourceUrl: 'https://staging.example',
+    confirmed: true, adultTermsAccepted: true, batchId: 'local', projectUrl: 'https://staging.example', sourceUrl: 'https://staging.example',
     category: 'Design', stage: 'Building', name: 'Private staging draft',
   })))
   assert.equal(data.status, 'accepted')
@@ -139,4 +140,36 @@ test('staging protects assets, API and SSR while keeping private preview separat
   const page = await read('/directory', 200, human)
   assert.ok(page.includes('rel="canonical" href="' + origin + '/directory"'))
   assert.match(page.split('</head>')[0], /name="robots" content="noindex/)
+  await db.prepare("INSERT INTO projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at) VALUES ('work','fixture-work','Fixture Work','https://work.example','https://work.example/','Design','Building',1,1,1)").run()
+  await db.prepare("INSERT INTO builders(id,slug,name,type,published_at,created_at) VALUES ('maker','fixture-maker','Fixture Maker','Person',1,1)").run()
+  await db.prepare("INSERT INTO project_builders(project_id,builder_id,verified_at) VALUES ('work','maker',1)").run()
+  async function detail(path, endpoint) {
+    await read(path, 401)
+    const html = await read(path, 200, human)
+    const head = html.split('</head>')[0]
+    assert.match(head, /<title>[^<]+<\/title>/)
+    assert.match(head, /name="description" content="[^"]+"/)
+    assert.match(html, /<h1\b/)
+    assert.match(head, /name="robots" content="noindex/)
+    assert.ok(head.includes('rel="canonical" href="' + origin + path + '"'))
+    assert.ok(head.includes('property="og:url" content="' + origin + path + '"'))
+    assert.ok(head.includes('href="' + origin + endpoint + '"'))
+    const match = head.match(/<script\b[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/s)
+    assert.ok(match, path)
+    const [page, entity] = JSON.parse(match[1])['@graph']
+    assert.equal(page.url, origin + path)
+    assert.equal(entity.url, page.url)
+    assert.equal(page.mainEntity['@id'], entity['@id'])
+    assert.doesNotMatch(await read(path + '?filter=1', 200, human), /application\/ld\+json/)
+    return entity
+  }
+  const work = await detail('/product/fixture-work', '/api/projects/fixture-work')
+  const maker = await detail('/builder/fixture-maker', '/api/builders/fixture-maker')
+  assert.equal(work.sameAs, 'https://work.example/')
+  assert.equal(work.creator[0]['@id'], maker['@id'])
+  assert.equal(maker['@reverse'].creator[0]['@id'], work['@id'])
+  assert.doesNotMatch(login, /application\/ld\+json/)
+  assert.equal(await read('/robots.txt', 200, human), 'User-agent: *\nDisallow: /\n')
+  assert.match(await read('/llms.txt', 200, human), /Indexing is disabled/)
+  assert.doesNotMatch(await read('/sitemap.xml', 200, human), /<loc>/)
 })

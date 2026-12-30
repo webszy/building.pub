@@ -15,6 +15,20 @@ const member = {
 }
 const nodes = graph => JSON.parse(serializeGraph(graph))['@graph']
 
+test('preview graph follows its canonical without rewriting public evidence or subsequent production output', () => {
+  const preview = 'https://building-pub-staging.example.workers.dev'
+  const source = 'https://building.pub/source'
+  const graph = projectGraph({ ...work, description: source, websiteUrl: source, builders: [member] })
+  const [page, entity, crumb] = JSON.parse(serializeGraph(graph, preview))['@graph']
+  assert.equal(page.url, preview + '/product/editor')
+  assert.equal(page.mainEntity['@id'], entity['@id'])
+  assert.equal(crumb.itemListElement[0].item, preview + '/directory')
+  assert.equal(entity.creator[0]['@id'], preview + '/builder/studio#builder')
+  assert.equal(entity.sameAs, source)
+  assert.equal(entity.description, source)
+  assert.equal(nodes(graph)[0].url, 'https://building.pub/product/editor')
+})
+
 test('only approved fields and recognized product types are represented', () => {
   for (const [kind, category, type] of [
     [null, 'Design', 'CreativeWork'], ['Web App', 'Web Apps', 'WebApplication'],

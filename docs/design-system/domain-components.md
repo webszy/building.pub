@@ -19,9 +19,17 @@
 
 没有公开 slots。状态由原有业务组件自行管理，不将通用 status prop 强加给业务组件。
 
+## UiParticipationConsent
+
+登录注册、项目或开发者投稿、认领和认领补充证据共用。调用方持有布尔值 `modelValue`，初始为 false，发送时可用 `disabled` 锁定。无公开插槽。按表单重新确认，不写入草稿。政策链接另开标签页，普通浏览和隐私申请不要求确认。
+
+```vue
+<UiParticipationConsent v-model="accepted" :disabled="busy" />
+```
+
 ## AuthLoginPanel
 
-按配置展示登录表单或不可用提示。
+按配置展示登录表单或不可用提示。未登录时先由用户主动确认年龄和条款，再加载 Clerk 登录注册控件。
 
 Clerk 登录成功后必须先通过 `/api/auth/redirect-target` 将当前会话的用户资料同步到 D1，再关闭弹窗并跳转。OAuth 从登录页或弹窗发起时均先回到 `/login`，携带安全返回路径；同步失败显示错误和 Try again，不继续跳转。
 

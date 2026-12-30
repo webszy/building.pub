@@ -1,7 +1,8 @@
 import { clerkClient } from '@clerk/nuxt/server'
-import { eq, isNull } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { runDatabaseOperation } from '../database/client'
-import { users } from '../database/schema'
+import { accountCleanup, users } from '../database/schema'
+import { enabledUser } from './account-lifecycle'
 import { AppError } from '../utils/errors'
 import {
   lastLoginAtInsertValue,
@@ -54,13 +55,16 @@ export async function findLocalUserByClerkId(
 ): Promise<LocalUser | null> {
   const rows = await runDatabaseOperation(event, database =>
     database
-      .select()
+      .select({ user: users, received: accountCleanup.received })
       .from(users)
+      .leftJoin(accountCleanup, eq(accountCleanup.subject, users.clerkUserId))
       .where(eq(users.clerkUserId, clerkUserId))
       .limit(1),
   )
 
-  return rows[0] ?? null
+  const row = rows[0]
+  if (row?.received != null && row.user.disabledAt == null) throw new AppError('UNAUTHORIZED')
+  return row?.user ?? null
 }
 
 export async function ensureLocalUser(
@@ -68,6 +72,29 @@ export async function ensureLocalUser(
   options?: EnsureLocalUserOptions,
 ): Promise<LocalUser> {
   return (await syncLocalUser(event, options)).user
+}
+
+// Recheck upstream status for a privileged request without refreshing local
+// profile data or treating a failed lookup as a deletion signal.
+export async function verifyClerkUser(event: ServerEvent, subject: string) {
+  // Avoid importing `@clerk/backend` directly (transitive under pnpm; vue-tsc cannot resolve it).
+  // Let getUser's return type flow into mapClerkUserToProfile(ClerkUserLike).
+  let clerkUser: Parameters<typeof mapClerkUserToProfile>[0]
+
+  try {
+    clerkUser = await getClerkBackendClient(event).users.getUser(subject)
+  }
+  catch {
+    // Do not attach raw Clerk errors as cause — messages may include request details.
+    console.error('[users] Clerk backend user fetch failed')
+    throw new AppError('SERVICE_UNAVAILABLE')
+  }
+
+  if (('banned' in clerkUser && clerkUser.banned) || ('locked' in clerkUser && clerkUser.locked)) {
+    throw new AppError('UNAUTHORIZED')
+  }
+  if (clerkUser.id !== subject) throw new AppError('INTERNAL_ERROR')
+  return clerkUser
 }
 
 export async function syncLocalUser(event: ServerEvent, options?: EnsureLocalUserOptions) {
@@ -83,22 +110,7 @@ export async function syncLocalUser(event: ServerEvent, options?: EnsureLocalUse
     throw new AppError('INTERNAL_ERROR')
   }
 
-  // Avoid importing `@clerk/backend` directly (transitive under pnpm; vue-tsc cannot resolve it).
-  // Let getUser's return type flow into mapClerkUserToProfile(ClerkUserLike).
-  let clerkUser: Parameters<typeof mapClerkUserToProfile>[0]
-
-  try {
-    clerkUser = await getClerkBackendClient(event).users.getUser(auth.userId)
-  }
-  catch {
-    // Do not attach raw Clerk errors as cause — messages may include request details.
-    console.error('[users] Clerk backend user fetch failed')
-    throw new AppError('SERVICE_UNAVAILABLE')
-  }
-
-  if (('banned' in clerkUser && clerkUser.banned) || ('locked' in clerkUser && clerkUser.locked)) {
-    throw new AppError('UNAUTHORIZED')
-  }
+  const clerkUser = await verifyClerkUser(event, auth.userId)
   const profile = mapClerkUserToProfile(clerkUser)
   if (profile.clerkUserId !== auth.userId) {
     console.error('[users] Clerk backend returned a mismatched user')
@@ -132,7 +144,7 @@ export async function syncLocalUser(event: ServerEvent, options?: EnsureLocalUse
       .onConflictDoUpdate({
         target: users.clerkUserId,
         set: conflictUpdate,
-        setWhere: isNull(users.disabledAt),
+        setWhere: enabledUser,
       })
       .returning(),
   )

@@ -15,6 +15,7 @@ export default defineEventHandler((event) => {
     '- [MCP and HTTP examples](' + site + '/mcp) — Streamable HTTP endpoint at ' + site + '/api/mcp.',
     '- [Public tools and limits](' + site + '/api/v1/submission-schema)',
     '- Read a public listing with GET /api/v1/projects/slug:{slug} or /api/v1/builders/slug:{slug}.',
+    '- Before submitting, show [Terms of Service](' + site + '/terms) and [Privacy Policy](' + site + '/privacy). Ask for explicit confirmation of age 18+, acceptance of the terms and reading the policy before setting adultTermsAccepted.',
     '- Recommendations require confirmation and human review. A receipt is not a published listing.', '',
   ].join('\n')
 })

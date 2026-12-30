@@ -1,0 +1,193 @@
+V0.6.4 local only
+Build 2026-12-30T13:44:46.553Z
+Node 24.19.0 / Wrangler 4.114.0
+lint=0
+typecheck=0
+db:check=0
+registry:check=0
+test:design-system=0
+build=0
+design-system:check-production=0
+test:agent=0
+test:remote=0
+test:geo=0
+test:discover=0
+test:products=0
+test:unit=0
+test:claims=0
+test:auth=0
+test:web=0
+test:agent
+Publication stage verified pending
+Publication stage verified published
+Publication stage verified credited
+Publication stage verified claimed
+Publication stage verified edit-pending
+Publication stage verified edited
+Publication stage verified unlinked
+Publication stage verified withdrawn
+Publication stage verified restored
+Local email capture: active project, confirmed official project, verified builder. No resend on restore.
+Same Worker HTML, JSON-LD, sitemap, API and MCP verified across claim, credits, edit, unlink, withdrawal, restoration and fixture deletion
+✔ anonymous SDK stdio MCP, HTTP, local Queue and SSR on one built Worker (13280.904375ms)
+ℹ tests 49
+ℹ pass 49
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+test:auth
+ℹ tests 24
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+test:claims
+ℹ tests 39
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+test:design-system
+ℹ tests 18
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+test:discover
+ℹ tests 13
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+test:geo
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+test:products
+ℹ tests 25
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+test:remote
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+test:unit
+ℹ tests 497
+ℹ pass 497
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+test:web
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+staging
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+remote-worker
+Publication stage verified pending
+Publication stage verified published
+Publication stage verified credited
+Publication stage verified claimed
+Publication stage verified edit-pending
+Publication stage verified edited
+Publication stage verified unlinked
+Publication stage verified withdrawn
+Publication stage verified restored
+Local email capture: active project, confirmed official project, verified builder. No resend on restore.
+Same Worker HTML, JSON-LD, sitemap, API and MCP verified across claim, credits, edit, unlink, withdrawal, restoration and fixture deletion
+✔ anonymous SDK Streamable HTTP MCP, HTTP, local Queue and SSR on one built Worker (13139.007833ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+codex-stdio
+Publication stage verified pending
+Publication stage verified published
+Publication stage verified credited
+Publication stage verified claimed
+Publication stage verified edit-pending
+Publication stage verified edited
+Publication stage verified unlinked
+Publication stage verified withdrawn
+Publication stage verified restored
+Local email capture: active project, confirmed official project, verified builder. No resend on restore.
+Same Worker HTML, JSON-LD, sitemap, API and MCP verified across claim, credits, edit, unlink, withdrawal, restoration and fixture deletion
+✔ anonymous Codex stdio MCP, HTTP, local Queue and SSR on one built Worker (13685.58725ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+codex-http
+Publication stage verified pending
+Publication stage verified published
+Publication stage verified credited
+Publication stage verified claimed
+Publication stage verified edit-pending
+Publication stage verified edited
+Publication stage verified unlinked
+Publication stage verified withdrawn
+Publication stage verified restored
+Local email capture: active project, confirmed official project, verified builder. No resend on restore.
+Same Worker HTML, JSON-LD, sitemap, API and MCP verified across claim, credits, edit, unlink, withdrawal, restoration and fixture deletion
+✔ anonymous Codex Streamable HTTP MCP, HTTP, local Queue and SSR on one built Worker (13653.781666ms)
+ℹ tests 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+Local Chromium. Viewport, path, status, [horizontal overflow, h1, JSON-LD, Vue mounted], page exceptions, cumulative console messages. Clerk network blocked.
+149.0.7827.55
+1440 /product/fixture-work 200 [ 0, 1, 1, true ] 0 4
+nav /builder/fixture-maker Fixture Maker 1
+nav /product/more-work More Work 1
+1440 /builder/fixture-maker 200 [ 0, 1, 1, true ] 0 10
+1440 / 200 [ 0, 1, 1, true ] 0 14
+1440 /discover 200 [ 0, 1, 0, true ] 0 18
+1440 /directory 200 [ 0, 1, 1, true ] 0 22
+1440 /builders 200 [ 0, 1, 1, true ] 0 26
+1440 /submit 200 [ 0, 1, 0, true ] 0 30
+1440 /submit?type=builder 200 [ 0, 1, 0, true ] 0 34
+1440 /submissions 200 [ 0, 1, 0, true ] 0 38
+1440 /login 200 [ 0, 1, 0, true ] 0 42
+1440 /mcp 200 [ 0, 1, 0, true ] 0 46
+1440 /terms 200 [ 0, 1, 0, true ] 0 50
+1440 /privacy 200 [ 0, 1, 0, true ] 0 54
+1440 /missing-v064 404 [ 0, 0, 0, false ] 0 55
+errors [] console [
+  'Failed to load resource: net::ERR_FAILED',
+  'Failed to load resource: the server responded with a status of 404 (Not Found)'
+] blocked hosts [ 'qa.clerk.accounts.dev' ]
+390 /product/fixture-work 200 [ 0, 1, 1, true ] 0 4
+nav /builder/fixture-maker Fixture Maker 1
+nav /product/more-work More Work 1
+390 /builder/fixture-maker 200 [ 0, 1, 1, true ] 0 10
+390 / 200 [ 0, 1, 1, true ] 0 14
+390 /discover 200 [ 0, 1, 0, true ] 0 18
+390 /directory 200 [ 0, 1, 1, true ] 0 22
+390 /builders 200 [ 0, 1, 1, true ] 0 26
+390 /submit 200 [ 0, 1, 0, true ] 0 30
+390 /submit?type=builder 200 [ 0, 1, 0, true ] 0 34
+390 /submissions 200 [ 0, 1, 0, true ] 0 38
+390 /login 200 [ 0, 1, 0, true ] 0 42
+390 /mcp 200 [ 0, 1, 0, true ] 0 46
+390 /terms 200 [ 0, 1, 0, true ] 0 50
+390 /privacy 200 [ 0, 1, 0, true ] 0 54
+390 /missing-v064 404 [ 0, 0, 0, false ] 0 55
+errors [] console [
+  'Failed to load resource: net::ERR_FAILED',
+  'Failed to load resource: the server responded with a status of 404 (Not Found)'
+] blocked hosts [ 'qa.clerk.accounts.dev' ]

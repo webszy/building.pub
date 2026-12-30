@@ -73,7 +73,7 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
         <div class="flex flex-wrap items-center gap-3">
           <h1 id="builders-title" class="text-[32px] leading-10 font-semibold tracking-tight text-catalog-foreground">Meet the Builders</h1>
           <span v-if="list" class="inline-flex items-center gap-1.5 rounded-full bg-catalog-accent px-2.5 py-0.5 text-[11px] font-semibold text-catalog-accent-foreground">
-            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-catalog-primary" />
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-catalog-brand" />
             {{ list.total }} {{ list.total === 1 ? 'builder' : 'builders' }}
           </span>
         </div>
@@ -98,14 +98,14 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
       <div class="flex flex-col gap-6">
         <div class="flex flex-col gap-2 rounded-[20px] border border-catalog-border bg-catalog-card p-3">
           <div class="flex flex-col justify-between gap-2 lg:flex-row lg:items-center">
-            <div class="relative min-w-[280px] flex-1">
+            <div class="relative min-w-[min(100%,280px)] flex-1">
               <UIcon name="i-lucide-search" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 size-[18px] text-catalog-muted-foreground" aria-hidden="true" />
               <input
                 id="builder-search"
                 ref="searchInput"
                 v-model="search"
                 type="text"
-                class="w-full rounded-lg border border-catalog-input bg-catalog-card py-2 pr-9 pl-9 text-[13px] text-catalog-foreground transition-all placeholder:text-catalog-muted-foreground focus:bg-catalog-card focus:outline-none"
+                class="w-full rounded-lg border border-catalog-input bg-catalog-card py-2 pr-9 pl-9 text-[13px] text-catalog-foreground transition-colors placeholder:text-catalog-muted-foreground focus:bg-catalog-card focus:outline-none"
                 placeholder="Search builders by name, type or headline..."
                 aria-label="Search builders by name, type or headline"
               >
@@ -144,7 +144,7 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
               type="button"
               class="shrink-0 rounded-full border px-3 py-1.5 transition-colors"
               :class="filter === item.value
-                ? 'border-catalog-primary bg-catalog-primary font-semibold text-catalog-primary-foreground'
+                ? 'border-transparent bg-catalog-primary font-semibold text-catalog-primary-foreground'
                 : 'border-catalog-border bg-catalog-card text-catalog-muted-foreground hover:bg-catalog-muted hover:text-catalog-foreground'"
               :data-filter="item.value"
               :aria-pressed="filter === item.value"
@@ -217,7 +217,7 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
                   </td>
                   <td class="py-3 pr-6 pl-4 text-right">
                     <a
-                      class="inline-flex h-8 w-8 items-center justify-center rounded-full text-catalog-muted-foreground transition-all group-hover:translate-x-1 group-hover:bg-catalog-accent group-hover:text-catalog-primary"
+                      class="inline-flex h-8 w-8 items-center justify-center rounded-full text-catalog-muted-foreground transition-colors group-hover:translate-x-1 group-hover:bg-catalog-accent group-hover:text-catalog-primary"
                       :href="`/builder/${builder.slug}`"
                       :aria-label="`Open ${builder.name}`"
                     >

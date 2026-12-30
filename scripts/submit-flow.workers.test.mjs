@@ -58,7 +58,7 @@ test('native workerd, real D1 migrations and API handlers preserve the complete 
     bundle: true, format: 'esm', platform: 'neutral', target: 'es2022', external: ['node:*', 'cloudflare:*'], write: false, logLevel: 'silent',
     plugins: [{ name: 'isolated-clerk-boundary', setup(build) {
       build.onResolve({ filter: /^@clerk\/nuxt\/server$/ }, () => ({ path: 'clerk', namespace: 'isolated-clerk' }))
-      build.onLoad({ filter: /.*/, namespace: 'isolated-clerk' }, () => ({ contents: 'export function clerkClient(){throw new Error("External Clerk disabled in isolated test")}' }))
+      build.onLoad({ filter: /.*/, namespace: 'isolated-clerk' }, () => ({ contents: 'export function clerkClient(){return {users:{getUser:async id=>({id})}}}' }))
     } }],
   })
   const { Miniflare } = await import(requireFromWrangler.resolve('miniflare'))
@@ -93,7 +93,7 @@ test('native workerd, real D1 migrations and API handlers preserve the complete 
         assert.equal(result.status, 200, JSON.stringify(result.body))
         return result.body
       },
-      submit: async body => (await call('/api/submissions', body)).body,
+      submit: async body => (await call('/api/submissions', { ...body, adultTermsAccepted: true })).body,
     })
     session.update('projectUrl', 'https://native.example.com/app?ref=visitor')
     await session.extract()
@@ -150,6 +150,9 @@ test('native workerd, real D1 migrations and API handlers preserve the complete 
     await database.prepare("INSERT INTO project_builders(project_id,builder_id) VALUES(?,'studio')").bind(published.projects[0].id).run()
     assert.equal((await call('/api/builders/studio')).status, 404)
     await database.prepare("UPDATE project_builders SET verified_at=unixepoch() WHERE builder_id='studio'").run()
+    // Unknown profiles require consent even after a verified credit. Teams can appear directly.
+    assert.equal((await call('/api/builders/studio')).status, 404)
+    await database.prepare("UPDATE builders SET type='Team' WHERE id='studio'").run()
     const studio = (await call('/api/builders/studio')).body.data
     assert.equal(studio.projectCount, 1)
     assert.equal(studio.projects[0].id, published.projects[0].id)
@@ -161,17 +164,17 @@ test('native workerd, real D1 migrations and API handlers preserve the complete 
     assert.equal(linked.status, 'approved')
     assert.equal(linked.project_id, published.projects[0].id)
     assert.equal(linked.reviewed_by, 'admin-runtime')
-    const conflict = await call('/api/submissions', { projectUrl: session.state.draft.projectUrl })
+    const conflict = await call('/api/submissions', { adultTermsAccepted: true, projectUrl: session.state.draft.projectUrl })
     assert.equal(conflict.status, 409)
     assert.equal(conflict.body.code, 'ALREADY_PUBLISHED')
     const duplicates = await Promise.all([
-      call('/api/submissions', { projectUrl: 'https://concurrent-native.example.com/app/' }),
-      call('/api/submissions', { projectUrl: 'https://concurrent-native.example.com/app?utm_source=other' }),
+      call('/api/submissions', { adultTermsAccepted: true, projectUrl: 'https://concurrent-native.example.com/app/' }),
+      call('/api/submissions', { adultTermsAccepted: true, projectUrl: 'https://concurrent-native.example.com/app?utm_source=other' }),
     ])
     assert.deepEqual(duplicates.map(result => result.status).sort(), [201, 409])
     assert.equal(duplicates.find(result => result.status === 409).body.code, 'ALREADY_PENDING')
     assert.equal((await database.prepare("SELECT count(*) AS n FROM submissions WHERE normalized_url = 'https://concurrent-native.example.com/app' AND status = 'pending'").first()).n, 1)
-    const rejected = await call('/api/submissions', { projectUrl: 'https://rejected-native.example' })
+    const rejected = await call('/api/submissions', { adultTermsAccepted: true, projectUrl: 'https://rejected-native.example' })
     assert.equal(rejected.status, 201)
     await call(`/api/admin/submissions/${rejected.body.data.id}/reject`, {}, true)
     assert.equal((await call('/api/projects')).body.data.total, 1)
@@ -179,6 +182,7 @@ test('native workerd, real D1 migrations and API handlers preserve the complete 
     assert.equal((await database.prepare("SELECT count(*) AS n FROM submissions WHERE status = 'rejected'").first()).n, 1)
 
     const joint = await call('/api/submissions', {
+      adultTermsAccepted: true,
       projectUrl: 'https://joint.example',
       author: {
         profile: { name: 'Pair', slug: 'pair', type: 'Team', websiteUrl: 'https://pair.example' },

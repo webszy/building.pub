@@ -128,7 +128,7 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
   assert.equal(schema.data.tools.subscribe_submission_email.path, '/submission-emails')
 
   const project = { name: 'Private draft', projectUrl: 'https://one.example', category: 'Design', stage: 'Building',
-    batchId: 'QA', sourceUrl: 'https://one.example', confirmed: true }
+    batchId: 'QA', sourceUrl: 'https://one.example', confirmed: true, adultTermsAccepted: true }
   const joint = {
     ...project, builder: { name: 'Fixture', slug: 'fixture', type: 'Team', sourceUrl: 'https://fixture.example' },
     evidenceUrl: 'https://fixture.example', evidence: 'Private proof',
@@ -152,7 +152,7 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
   })
   const { data: rejected } = await call('submit_builder', {
     name: 'Private applicant', slug: 'declined', type: 'Person', sourceUrl: 'https://declined.example',
-    confirmed: true, idempotencyKey: 'declined-test',
+    confirmed: true, adultTermsAccepted: true, idempotencyKey: 'declined-test',
   })
   assert.equal(other.status, 'accepted')
   assert.equal(rejected.status, 'accepted')

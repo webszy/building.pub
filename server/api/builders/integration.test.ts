@@ -78,7 +78,7 @@ test('0005 preserves multiple historical links and keeps them private until sepa
   await verifyProjectBuilder(admin, 'old', 'b')
   await assert.rejects(verifyProjectBuilder(admin, 'old', 'c'), { code: 'BUILDER_CONFLICT' })
   assert.throws(() => db.sqlite.exec("UPDATE project_builders SET verified_at=12 WHERE builder_id='c'"), /UNIQUE/)
-  assert.equal((await project(request(db.binding, 'old') as never)).data?.builders[0]?.slug, 'one')
+  assert.deepEqual((await project(request(db.binding, 'old') as never)).data?.builders, [])
   assert.equal(db.sqlite.prepare('SELECT count(*) AS n FROM project_builders').get()?.n, 2)
 })
 

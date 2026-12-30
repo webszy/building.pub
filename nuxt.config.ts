@@ -1,3 +1,4 @@
+import { themeBootstrap } from './shared/site-theme'
 import { adsConfig } from './ads/shared/config'
 
 const clerkConfigured = Boolean(process.env.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() && process.env.NUXT_CLERK_SECRET_KEY?.trim())
@@ -24,6 +25,7 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
+      script: [{ innerHTML: themeBootstrap, tagPriority: 'critical' }],
       htmlAttrs: { lang: 'en' },
       viewport: 'width=device-width, initial-scale=1',
       link: [
@@ -54,8 +56,7 @@ export default defineNuxtConfig({
         'lucide:panel-left',
         'lucide:search',
         'lucide:languages',
-        'lucide:sun',
-        'lucide:moon',
+        'lucide:check',
         'lucide:arrow-right',
         'lucide:chevron-right',
         'lucide:code',

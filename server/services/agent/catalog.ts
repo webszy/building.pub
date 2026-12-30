@@ -1,7 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
-import { normalizeProjectUrl } from '../../../shared/projects'
-import { identityLinks } from '../../../shared/builders'
-import { tools, trustRule, type Fields, type Tool } from '../../../shared/agent-contract'
+import { normalizeProjectUrl, type ProjectPublic } from '../../../shared/projects'
+import { identityLinks, type BuilderPublic } from '../../../shared/builders'
+import { agentInfo, participationRule, tools, trustRule, type Fields, type Tool } from '../../../shared/agent-contract'
 import type { Database } from '../../database/client'
 import { projects, builders, submissions } from '../../database/schema'
 import { getPublishedProjectBySlug, listPublishedProjects, publishedProject } from '../projects'
@@ -9,15 +9,35 @@ import { getPublishedBuilderBySlug, listPublishedBuilders } from '../builders'
 import { DirectoryError } from '../../utils/directory-error'
 import { IntakeError } from './access'
 
+// Only independently written summaries reviewed for off-site use belong here.
+// Pin the official URL as well as the ID. Never fall back to submission text.
+const editorialSummaries: ReadonlyMap<string, { websiteUrl: string, summary: string }> = new Map()
+
 export async function catalog(db: Database, name: Tool, input: Fields, base: string) {
   const page = input.page ?? 1
   const pageSize = input.pageSize ?? 10
   const start = (page - 1) * pageSize
   const projectLink = (slug: string) => base + '/product/' + slug
   const builderLink = (slug: string) => base + '/builder/' + slug
+  // Explicit projections also apply to exact matches and nested relationships.
+  const projectFields = (p: ProjectPublic) => {
+    const editorial = editorialSummaries.get(p.id)
+    return {
+      id: p.id, slug: p.slug, name: p.name, websiteUrl: p.websiteUrl, publicUrl: projectLink(p.slug),
+      category: p.category, stage: p.stage, updatedAt: p.updatedAt,
+      builders: p.builders.map(({ id, slug, name }) => ({ id, slug, name, publicUrl: builderLink(slug) })),
+      ...(editorial?.websiteUrl === p.websiteUrl ? { summary: editorial.summary } : {}),
+    }
+  }
+  const builderFields = (b: BuilderPublic) => ({
+    id: b.id, slug: b.slug, name: b.name, websiteUrl: b.websiteUrl, publicUrl: builderLink(b.slug),
+    updatedAt: b.updatedAt, projectCount: b.projectCount,
+  })
   if (name === 'get_submission_schema') return {
-    schemaVersion: '0.5.0', tools, trustRule, maxBodyBytes: 16384,
+    schemaVersion: agentInfo.version, tools, trustRule, maxBodyBytes: 16384,
+    termsUrl: base + '/terms', privacyUrl: base + '/privacy',
     rules: [
+      participationRule + ' Provide both policy links before asking. Set adultTermsAccepted to true only after confirmation.',
       'Anonymous recommendations require confirmation. Supply only public facts. For submit_project and submit_builder send idempotencyKey in the Idempotency-Key header over HTTP and reuse it on retry.',
       'Use a new random idempotencyKey per submission and one random batchId for each group of projects.',
       'A new project requires projectUrl, name, category and stage. Optionally use a public builderId or a new builder object with its own sourceUrl.',
@@ -29,8 +49,8 @@ export async function catalog(db: Database, name: Tool, input: Fields, base: str
       'Share the returned url and optional builderUrl to check each result. An already_exists response links to existing public content.',
     ],
     examples: {
-      builder: { name: 'Fixture', slug: 'fixture', type: 'Person', sourceUrl: 'https://author.example', confirmed: true, idempotencyKey: 'builder-example' },
-      project: { projectUrl: 'https://app.example', sourceUrl: 'https://app.example', name: 'Fixture app', category: 'Design', stage: 'Building', batchId: 'demo', confirmed: true, idempotencyKey: 'project-example' },
+      builder: { name: 'Fixture', slug: 'fixture', type: 'Person', sourceUrl: 'https://author.example', confirmed: true, adultTermsAccepted: true, idempotencyKey: 'builder-example' },
+      project: { projectUrl: 'https://app.example', sourceUrl: 'https://app.example', name: 'Fixture app', category: 'Design', stage: 'Building', batchId: 'demo', confirmed: true, adultTermsAccepted: true, idempotencyKey: 'project-example' },
     },
   }
   if (name === 'get_project' || name === 'get_builder') {
@@ -41,10 +61,10 @@ export async function catalog(db: Database, name: Tool, input: Fields, base: str
     if (!slug) throw new IntakeError(404, 'NOT_FOUND')
     if (name === 'get_project') {
       const project = await getPublishedProjectBySlug(db, slug)
-      if (project) return { ...project, publicUrl: projectLink(slug) }
+      if (project) return projectFields(project)
     } else {
       const builder = await getPublishedBuilderBySlug(db, slug)
-      if (builder) return { ...builder, publicUrl: builderLink(slug), page, pageSize,
+      if (builder) return { ...builderFields(builder), page, pageSize,
         projects: builder.projects.slice(start, start + pageSize).map(({ id, slug, name }) => ({ id, slug, name, publicUrl: projectLink(slug) })) }
     }
     throw new IntakeError(404, 'NOT_FOUND')
@@ -52,16 +72,16 @@ export async function catalog(db: Database, name: Tool, input: Fields, base: str
   if (name === 'search_projects') {
     if (input.url) {
       const project = await exactProject(db, input.url)
-      return { match: 'exact', items: project && page === 1 ? [{ ...project, publicUrl: projectLink(project.slug) }] : [] }
+      return { match: 'exact', items: project && page === 1 ? [projectFields(project)] : [] }
     }
     const result = await listPublishedProjects(db, { page, pageSize, q: input.q!, sort: 'published' })
-    return { match: 'candidate', page, total: result.total, items: result.projects.map(p => ({ ...p, publicUrl: projectLink(p.slug) })) }
+    return { match: 'candidate', page, total: result.total, items: result.projects.map(projectFields) }
   }
   const link = identityLinks({ websiteUrl: input.url })[0]
   const rows = (await listPublishedBuilders(db)).builders.filter(b => input.slug ? b.slug === input.slug
     : input.url ? !!link && identityLinks(b).includes(link) : b.name.toLowerCase().includes(input.q!.toLowerCase()))
   return { match: input.q ? 'candidate' : 'exact', page, total: rows.length,
-    items: rows.slice(start, start + pageSize).map(b => ({ ...b, publicUrl: builderLink(b.slug) })) }
+    items: rows.slice(start, start + pageSize).map(builderFields) }
 }
 
 export async function exactProject(db: Database, raw: string) {

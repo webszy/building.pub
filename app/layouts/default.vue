@@ -1,7 +1,8 @@
 <script setup lang="ts">
 const route = useRoute()
 const scrollEl = ref<HTMLElement | null>(null)
-const { searchOpen, closeSearch } = useSiteChrome()
+const { searchOpen, closeSearch, bindTheme } = useSiteChrome()
+bindTheme()
 
 watch(() => route.path, async () => {
   closeSearch()

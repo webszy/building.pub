@@ -399,7 +399,7 @@ if (import.meta.server && contentStatus.value === 'error') {
   display: flex;
   align-items: flex-end;
   gap: 0.25rem;
-  background: linear-gradient(to top, rgb(0 0 0 / 40%), transparent);
+  background: linear-gradient(to top, rgb(0 0 0 / 80%), transparent);
   padding: 0.75rem;
   color: #fff;
   font-size: 11px;

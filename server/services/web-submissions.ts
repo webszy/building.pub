@@ -9,7 +9,7 @@ import { DirectoryError, directoryErrorFromDatabase } from '../utils/directory-e
 import { digest } from './agent/access'
 import { exactProject } from './agent/catalog'
 import { prepareBuilderSubmission } from './builder-submissions'
-import { getPublishedProjectBySlug, publicAttribution, publishedProject } from './projects'
+import { getPublishedProjectBySlug, publicAttribution, publicCredit, publishedProject } from './projects'
 import { createSubmission, editableProject, insertReceipts, publicProfile, submissionWindows } from './submissions'
 
 const id = z.string().regex(/^[\w.-]{1,128}$/)
@@ -23,11 +23,12 @@ const authorSchema = z.union([
 const schema = z.strictObject({
   batchId: z.uuidv4(), codes: z.array(z.string().regex(/^[a-f0-9]{64}$/)).max(2),
   relationship: z.enum(['creator', 'recommender']),
+  adultTermsAccepted: z.literal(true).optional(),
   contact: z.email().max(254).optional(),
   project: z.record(z.string(), z.unknown()).refine(editableProject).optional(),
   openSource: z.boolean().optional(),
   projectId: id.optional(), author: authorSchema.optional(),
-  change: z.strictObject({ action: z.enum(['update', 'removal']), targetType: z.enum(['project', 'builder']),
+  change: z.strictObject({ action: z.enum(['update', 'removal']), targetType: z.enum(['project', 'builder', 'credit']),
     targetId: id, reason: note, sourceUrl: url }).optional(),
 })
 
@@ -49,8 +50,12 @@ async function publicWork(db: Database, key: string) {
     .from(projects).where(and(eq(projects.id, key), publishedProject)).get()
 }
 
-export async function publicTarget(db: Database, type: 'project' | 'builder', key: string) {
+export async function publicTarget(db: Database, type: 'project' | 'builder' | 'credit', key: string) {
   if (type === 'project') return publicWork(db, key)
+  if (type === 'credit') return db.select({ id: projectBuilders.creditId, slug: projects.slug }).from(projectBuilders)
+    .innerJoin(builders, eq(builders.id, projectBuilders.builderId))
+    .innerJoin(projects, eq(projects.id, projectBuilders.projectId))
+    .where(and(eq(projectBuilders.creditId, key), publicCredit)).get()
   return db.select({ id: builders.id, slug: builders.slug }).from(builders)
     .innerJoin(projectBuilders, eq(projectBuilders.builderId, builders.id))
     .innerJoin(projects, eq(projects.id, projectBuilders.projectId))
@@ -93,7 +98,9 @@ export async function prepareCredit(db: Database, projectId: string, candidate:
 export async function submitWeb(db: Database, owner: string | null, raw: unknown, bucket: string): Promise<Acceptance> {
   const parsed = schema.safeParse(raw)
   if (!parsed.success) throw new DirectoryError('INVALID_BODY')
-  const { codes, ...data } = parsed.data
+  // Consent is checked per request and is never part of a saved draft or replay fingerprint.
+  const { codes, adultTermsAccepted, ...data } = parsed.data
+  if (!data.change && adultTermsAccepted !== true) throw new DirectoryError('INVALID_BODY')
   const { batchId, project, projectId, author, change, contact, relationship, openSource } = data
   const joint = project && author && 'profile' in author
   if ([project, projectId, change].filter(Boolean).length !== 1 || (change && author)
@@ -119,7 +126,7 @@ export async function submitWeb(db: Database, owner: string | null, raw: unknown
   const previous = async () => {
     const rows = await db.select().from(webReceipts).where(and(eq(webReceipts.batchId, batchId), owner ? activeAccount(db, owner) : undefined)).orderBy(asc(webReceipts.position))
     if (!rows.length) return null
-    if (rows.some(item => item.fingerprint !== fingerprint || item.owner !== owner)) throw new DirectoryError('STALE_REVISION')
+    if (rows.some(item => item.detached || item.fingerprint !== fingerprint || item.owner !== owner)) throw new DirectoryError('STALE_REVISION')
     return accepted(rows, true)
   }
   const replay = await previous()
@@ -127,6 +134,7 @@ export async function submitWeb(db: Database, owner: string | null, raw: unknown
   try {
     if (change) {
       const { action, ...fields } = change
+      if (fields.targetType === 'credit' && action !== 'removal') throw new DirectoryError('INVALID_BODY')
       if (!await publicTarget(db, fields.targetType, fields.targetId)) throw new DirectoryError('NOT_FOUND')
       const receipt = { ...row(crypto.randomUUID(), action), ...fields, decision: 'pending' as const }
       await db.batch([insertReceipts(db, [receipt]), ...submissionWindows(db, bucket, now, false)])

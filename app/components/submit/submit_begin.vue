@@ -24,7 +24,7 @@ const sources = [
   <div class="mx-auto flex w-full min-w-0 max-w-4xl flex-col items-center py-10">
     <div class="mb-4 flex items-center gap-2">
       <span class="inline-flex items-center gap-1.5 rounded-full bg-catalog-accent px-3 py-1 text-[11px] tracking-wide text-catalog-accent-foreground uppercase">
-        <span class="h-1.5 w-1.5 rounded-full bg-catalog-primary" />
+        <span class="h-1.5 w-1.5 rounded-full bg-catalog-brand" />
         Step 1 of 3
       </span>
       <span class="text-[11px] font-medium text-catalog-muted-foreground">Link Extraction</span>
@@ -77,7 +77,7 @@ const sources = [
               maxlength="2000"
               autocomplete="off"
               placeholder="https://yourproject.com"
-              class="h-11 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm leading-[22px] text-catalog-foreground outline-none placeholder:text-catalog-muted-foreground/60 focus:ring-0 disabled:opacity-70"
+              class="h-11 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm leading-[22px] text-catalog-foreground outline-none placeholder:text-catalog-muted-foreground focus:ring-0 disabled:opacity-70"
               @input="emit('updateUrl', ($event.target as HTMLInputElement).value)"
             >
             <button

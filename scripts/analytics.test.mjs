@@ -14,7 +14,7 @@ function setup(t) {
     sqlite.prepare(`insert into projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at)
     values(?,?,?,?,?,'Design','Building',unixepoch()-60,1,unixepoch()-60)`).run(id, id, id, 'https://' + id + '.example', 'https://' + id + '.example')
   }
-  sqlite.exec(`insert into builders(id,slug,name,published_at,created_at) values('owner','owner','Owner',1,1);
+  sqlite.exec(`insert into builders(type,id,slug,name,published_at,created_at) values('Team','owner','owner','Owner',1,1);
     insert into project_builders(project_id,builder_id,verified_at) values ('a','owner',1),('b','owner',1);`)
   return { db: database, sqlite }
 }

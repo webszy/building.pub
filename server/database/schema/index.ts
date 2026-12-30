@@ -1033,6 +1033,7 @@ export const submissions = sqliteTable(
     suggestedBuilderId: text('suggested_builder_id').references(() => builders.id),
     evidence: text('evidence'),
     submittedBy: text('submitted_by'),
+    institutional: integer('institutional', { mode: 'boolean' }).notNull().default(false),
     followUp: text('follow_up', { mode: 'json' }).$type<FollowUp>(),
     revision: integer('revision').notNull().default(0),
     status: text('status', {
@@ -1147,6 +1148,7 @@ export const builderSubmissions = sqliteTable(
     builderId: text('builder_id').references(() => builders.id),
     status: text('status', { enum: submissionStatuses }).notNull(),
     submittedBy: text('submitted_by'),
+    institutional: integer('institutional', { mode: 'boolean' }).notNull().default(false),
     followUp: text('follow_up', { mode: 'json' }).$type<FollowUp>(),
     revision: integer('revision').notNull().default(0),
     submittedAt: integer('submitted_at', { mode: 'timestamp' }).notNull(),
@@ -1167,6 +1169,9 @@ export const builderSubmissions = sqliteTable(
 export const projectBuilders = sqliteTable(
   'project_builders',
   {
+    creditId: text('credit_id'),
+    publicName: text('public_name'),
+    publicSource: text('public_source'),
     verifiedAt: integer('verified_at', { mode: 'timestamp' }),
     verifiedBy: text('verified_by'),
     evidence: text('evidence'),
@@ -1185,6 +1190,7 @@ export const projectBuilders = sqliteTable(
   },
   table => [
     primaryKey({ columns: [table.projectId, table.builderId] }),
+    uniqueIndex('project_credit_id').on(table.creditId),
     uniqueIndex('project_builders_verified_project_unique')
       .on(table.projectId)
       .where(sql`${table.verifiedAt} is not null`),
@@ -1236,8 +1242,10 @@ export const webReceipts = sqliteTable('web_receipts', {
   relationship: text('relationship').notNull(),
   contact: text('contact'),
   openSource: integer('open_source', { mode: 'boolean' }),
+  detached: integer('detached', { mode: 'boolean' }).notNull().default(false),
+  decidedAt: integer('decided_at'),
   // Only correction/removal requests have their own decision.
-  targetType: text('target_type', { enum: ['project', 'builder'] }),
+  targetType: text('target_type', { enum: ['project', 'builder', 'credit'] }),
   targetId: text('target_id'),
   reason: text('reason'),
   sourceUrl: text('source_url'),
@@ -1247,12 +1255,16 @@ export const webReceipts = sqliteTable('web_receipts', {
 }, t => [
   uniqueIndex('web_batch_position').on(t.batchId, t.position),
   index('web_owner_created').on(t.owner, t.createdAt),
-  check('web_authority', sql`(${t.owner} is null) <> (${t.codeHash} is null)`),
+  check('web_authority', sql`(${t.detached}=0 and ((${t.owner} is null) <> (${t.codeHash} is null)))
+    or (${t.detached}=1 and ${t.kind}='removal' and ${t.owner} is null and ${t.codeHash} is null
+      and ${t.contact} is null and ${t.decision} is not null and ${t.targetType} is not null and ${t.targetId} is not null)`),
 ])
 
 // An approved row is the grant. Attribution and submission records confer no access.
 export const claimRequests = sqliteTable('claim_requests', {
   id: text('id').primaryKey(),
+  identityVerifiedBy: text('identity_verified_by').references(() => users.id),
+  profileConsentedAt: integer('profile_consented_at'),
   userId: text('user_id').notNull().references(() => users.id),
   projectId: text('project_id').references(() => projects.id),
   builderId: text('builder_id').references(() => builders.id),
@@ -1305,3 +1317,22 @@ export const discoveryEvents = sqliteTable('discovery_events', {
   via: text('via'),
   occurred: integer('occurred').notNull().default(sql`(unixepoch())`),
 }, t => [index('discovery_time').on(t.occurred), index('discovery_session').on(t.sessionHash, t.occurred)])
+
+/** Verified signals only. One monotonic record per subject, never a webhook payload. */
+export const accountCleanup = sqliteTable('account_cleanup', {
+  subject: text('subject').primaryKey(),
+  deleted: integer('deleted', { mode: 'boolean' }).notNull(),
+  received: integer('received').notNull(),
+  completed: integer('completed'),
+  attempts: integer('attempts').notNull().default(0),
+  attempted: integer('attempted'),
+}, t => [index('cleanup_due').on(t.completed, t.attempted)])
+
+/** A verified credit does not establish consent for every profile field. */
+export const builderPrivacyReviews = sqliteTable('builder_privacy_reviews', {
+  id: text('id').primaryKey(),
+  builderId: text('builder_id').notNull().references(() => builders.id),
+  created: integer('created').notNull(),
+  reviewed: integer('reviewed'),
+  reviewer: text('reviewer'),
+}, t => [uniqueIndex('builder_privacy_open').on(t.builderId).where(sql`${t.reviewed} is null`)])

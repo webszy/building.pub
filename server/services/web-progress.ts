@@ -1,13 +1,13 @@
-import { and, desc, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Progress } from '../../shared/web-receipts'
 import { PROJECT_DESCRIPTION_MAX, PROJECT_TAGLINE_MAX } from '../../shared/projects'
 import type { Database } from '../database/client'
 import { activeAccount } from './account-lifecycle'
-import { agentJobs, builderSubmissions, projects, submissions, webReceipts as receipts } from '../database/schema'
+import { builderPrivacyReviews, agentJobs, builderSubmissions, builders, projectBuilders, projects, submissions, webReceipts as receipts } from '../database/schema'
 import { DirectoryError } from '../utils/directory-error'
 import { digest } from './agent/access'
-import { getPublishedProjectBySlug } from './projects'
+import { publicAttribution, publicCredit } from './projects'
 import { publicTarget } from './web-submissions'
 
 type Receipt = typeof receipts.$inferSelect
@@ -52,8 +52,10 @@ async function progress(db: Database, receipt: Receipt): Promise<Progress> {
 }
 
 async function hasCredit(db: Database, workId: string, builderId: string) {
-  const work = await db.select({ slug: projects.slug }).from(projects).where(eq(projects.id, workId)).get()
-  return !!work && !!(await getPublishedProjectBySlug(db, work.slug))?.builders.some(b => b.id === builderId)
+  return !!await db.select({ id: projects.id }).from(projectBuilders)
+    .innerJoin(projects, eq(projects.id, projectBuilders.projectId))
+    .innerJoin(builders, eq(builders.id, projectBuilders.builderId))
+    .where(and(eq(projects.id, workId), eq(builders.id, builderId), sql`(${publicCredit} or ${publicAttribution})`)).get()
 }
 
 export async function myReceipts(db: Database, owner: string | null) {
@@ -68,7 +70,7 @@ export async function followReceipt(db: Database, owner: string | null, input: u
   const { id, code, action, revision, reply, ...edits } = parsed.data
   const hash = await digest(code ?? '')
   const receipt = await db.select().from(receipts).where(eq(receipts.id, id)).get()
-  if (!receipt || (receipt.owner !== null ? receipt.owner !== owner : !code || receipt.codeHash !== hash)) {
+  if (!receipt || receipt.detached || (receipt.owner !== null ? receipt.owner !== owner : !code || receipt.codeHash !== hash)) {
     throw new DirectoryError('NOT_FOUND')
   }
   const authority = receipt.owner ? activeAccount(db, receipt.owner) : undefined
@@ -76,7 +78,7 @@ export async function followReceipt(db: Database, owner: string | null, input: u
   if (revision === undefined) throw new DirectoryError('INVALID_BODY')
   if (receipt.decision) {
     if (action !== 'withdraw') throw new DirectoryError('INVALID_BODY')
-    const saved = await db.update(receipts).set({ decision: 'withdrawn' })
+    const saved = await db.update(receipts).set({ decision: 'withdrawn', decidedAt: sql`unixepoch()` })
       .where(and(eq(receipts.id, id), eq(receipts.decision, 'pending'), authority)).returning()
     if (!saved.length) throw new DirectoryError('NOT_PENDING')
   } else {
@@ -88,7 +90,9 @@ export async function followReceipt(db: Database, owner: string | null, input: u
     const followUp = row.followUp ?? {}
     const next = { revision: revision + 1 }
     if (action === 'withdraw') {
-      const saved = await db.update(table).set({ ...next, status: 'rejected', followUp: { ...followUp, withdrawn: true } })
+      const saved = await db.update(table).set({
+        ...next, status: 'rejected', reviewedAt: sql`unixepoch()`, followUp: { ...followUp, withdrawn: true },
+      })
         .where(pending).returning({ id: table.id })
       if (!saved.length) throw new DirectoryError('STALE_REVISION')
     } else {
@@ -111,25 +115,39 @@ export async function followReceipt(db: Database, owner: string | null, input: u
 
 // Admin-only. Credential hashes and payload digests must never reach any browser.
 export async function reviewContext(db: Database) {
-  const { id, batchId, kind, relationship, contact, openSource, targetType, targetId, reason, sourceUrl, decision } = receipts
-  const web = await db.select({ id, batchId, kind, relationship, contact, openSource, targetType, targetId, reason, sourceUrl, decision })
+  const { id, batchId, kind, relationship, contact, openSource, targetType, targetId, reason, sourceUrl, decision, detached, createdAt, decidedAt } = receipts
+  const web = await db.select({ id, batchId, kind, relationship, contact, openSource, targetType, targetId, reason, sourceUrl, decision, detached, createdAt, decidedAt })
     .from(receipts).orderBy(desc(receipts.createdAt))
   const jobs = await db.select({ id: agentJobs.id, batchId: agentJobs.batchId, paired: agentJobs.builderResultId })
     .from(agentJobs).where(isNotNull(agentJobs.commitId))
   const agents = jobs.flatMap(({ id, batchId, paired }) => paired
     ? [{ id, batchId }, { id: paired, batchId }]
     : [{ id, batchId }])
-  return { web, agents }
+  const privacy = await db.select({ id: builderPrivacyReviews.id, builderId: builderPrivacyReviews.builderId })
+    .from(builderPrivacyReviews).where(isNull(builderPrivacyReviews.reviewed))
+  return { web, agents, privacy }
 }
 
 export async function reviewFollowUp(db: Database, reviewer: string, input: unknown) {
+  const review = z.strictObject({ action: z.literal('profile-reviewed'), id: z.string().length(32) }).safeParse(input)
+  if (review.success) {
+    const [saved] = await db.update(builderPrivacyReviews).set({ reviewer, reviewed: sql`unixepoch()` })
+      .where(and(eq(builderPrivacyReviews.id, review.data.id), isNull(builderPrivacyReviews.reviewed), activeAccount(db, reviewer, true)))
+      .returning({ id: builderPrivacyReviews.id })
+    if (!saved) throw new DirectoryError('NOT_PENDING')
+    return
+  }
   const parsed = adminAction.safeParse(input)
   if (!parsed.success) throw new DirectoryError('INVALID_BODY')
   const { id, action, feedback, revision } = parsed.data
   if (action !== 'request') {
     const saved = await db.update(receipts).set({
-      decision: action === 'resolve' ? 'approved' : 'rejected', reviewedBy: reviewer, feedback,
-    }).where(and(eq(receipts.id, id), eq(receipts.decision, 'pending'), activeAccount(db, reviewer, true))).returning({ id: receipts.id })
+      decision: action === 'resolve' ? 'approved' : 'rejected', reviewedBy: reviewer, decidedAt: sql`unixepoch()`,
+      feedback: sql`case when detached=0 then ${feedback} end`,
+    }).where(and(eq(receipts.id, id), eq(receipts.decision, 'pending'), activeAccount(db, reviewer, true),
+      action === 'resolve' ? sql`(${receipts.targetType} <> 'credit' or exists (
+        select 1 from project_builders pb where pb.credit_id=${receipts.targetId}
+      ))` : undefined)).returning({ id: receipts.id })
     if (!saved.length) throw new DirectoryError('NOT_PENDING')
     return
   }

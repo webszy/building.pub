@@ -11,6 +11,7 @@ useSeoMeta({ title: 'Design system — local development', robots: 'noindex, nof
 const status = ref<ContentStatus>('ready')
 const statuses: ContentStatus[] = ['ready', 'loading', 'empty', 'error']
 const retries = ref(0)
+const accepted = ref(false)
 const discover = reactive({
   filters: { category: '', stage: '' } as DiscoverFilters,
   projects: [...discoverProjects],
@@ -95,6 +96,12 @@ function updateSubmitExample(field: keyof SubmissionDraft, value: string) {
         @reset="discover.resetFilters(); status = 'ready'"
       />
     </section>
+    <section aria-label="Policy document example">
+      <UiPolicyDocument page="/privacy">
+        <h2 id="requests">Privacy requests</h2>
+        <p>Example section for checking the document layout and navigation.</p>
+      </UiPolicyDocument>
+    </section>
     <section aria-label="Submit components" class="space-y-4">
       <h2 class="text-xl font-semibold">Submit flow — fixture only, no requests or persistence</h2>
       <SubmitAuthor :draft="demoAuthor" :builders="[]" :required="false" work="Example" @update="demoAuthor = $event" />
@@ -104,8 +111,8 @@ function updateSubmitExample(field: keyof SubmissionDraft, value: string) {
         <UButton v-for="step in (['begin', 'process', 'done'] as const)" :key="step" variant="outline" @click="submitExampleStep = step">{{ step }}</UButton>
       </div>
       <SubmitBegin v-if="submitExampleStep === 'begin'" :project-url="submitExampleDraft.projectUrl" :extraction-status="status === 'loading' ? 'loading' : status === 'error' ? 'error' : 'idle'" :error="status === 'error' ? 'Fixture extraction error' : ''" @update-url="submitExampleDraft.projectUrl = $event" @extract="submitExampleStep = 'process'" @manual="submitExampleStep = 'process'" />
-      <SubmitProcess v-else-if="submitExampleStep === 'process'" :draft="submitExampleDraft" :errors="submissionDraftErrors(submitExampleDraft)" :extraction-status="status === 'loading' ? 'loading' : 'success'" :extraction-error="status === 'error' ? 'Fixture extraction error' : ''" extraction-notice="Local fixture; no website has been fetched." :submitting="false" :submission-error="status === 'error' ? 'Fixture submission error' : ''" @update="updateSubmitExample" @back="submitExampleStep = 'begin'" @submit="submitExampleStep = 'done'">
-        <template #author><p class="text-sm">No builder suggested for this fixture.</p></template>
+      <SubmitProcess v-else-if="submitExampleStep === 'process'" :draft="submitExampleDraft" :errors="submissionDraftErrors(submitExampleDraft)" :extraction-status="status === 'loading' ? 'loading' : 'success'" :extraction-error="status === 'error' ? 'Fixture extraction error' : ''" extraction-notice="Local fixture; no website has been fetched." :submitting="false" :submit-disabled="!accepted" :submission-error="status === 'error' ? 'Fixture submission error' : ''" @update="updateSubmitExample" @back="submitExampleStep = 'begin'" @submit="submitExampleStep = 'done'">
+        <template #author><UiParticipationConsent v-model="accepted" class="md:col-span-2" /></template>
       </SubmitProcess>
       <SubmitDone v-else :submission="submitExampleReceipt" @another="submitExampleStep = 'begin'" />
     </section>

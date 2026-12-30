@@ -16,8 +16,13 @@ const contactSourceUrl = { ...url, description: 'Public official page showing th
 const id = { ...text(128), pattern: '^[A-Za-z0-9_.-]+$' }
 const paging = { page: { type: 'integer', minimum: 1, maximum: 1000 }, pageSize: { type: 'integer', minimum: 1, maximum: 20 } }
 const proof = { evidenceUrl: url, evidence: text(500) }
-const write = { confirmed: { type: 'boolean', const: true }, idempotencyKey: { ...id, minLength: 8 } }
-const base = ['confirmed', 'idempotencyKey']
+export const participationRule = 'Ask the person submitting to explicitly confirm they are at least 18, agree to the Terms of Service and have read the Privacy Policy. Never infer this from approval of the draft.'
+const write = {
+  confirmed: { type: 'boolean', const: true },
+  adultTermsAccepted: { type: 'boolean', const: true, description: participationRule },
+  idempotencyKey: { ...id, minLength: 8 },
+}
+const base = ['confirmed', 'adultTermsAccepted', 'idempotencyKey']
 const target = { idOrSlug: { ...text(133), pattern: '^(id:[A-Za-z0-9_.-]{1,128}|slug:[a-z0-9-]{1,80})$' } }
 const projectExtras = { tagline: text(PROJECT_TAGLINE_MAX), description: text(PROJECT_DESCRIPTION_MAX) }
 const builderExtras = { headline: text(140), bio: text(2000), websiteUrl: url, avatarUrl: url, githubUrl: url, xUrl: url, linkedinUrl: url }
@@ -51,17 +56,17 @@ export const tools = {
     resultId, email, contactSourceUrl,
   }, ['resultId', 'email', 'contactSourceUrl']),
 }
-export const agentInfo = { name: 'building-pub', version: '0.5.0' }
+export const agentInfo = { name: 'building-pub', version: '0.6.0' }
 export const mcpTools = Object.entries(tools).map(([name, item]) => ({
   name, inputSchema: item.inputSchema,
   description: item.description + ' ' + trustRule + ('idempotencyKey' in item.inputSchema.properties
-    ? ' Writes a queued application, never publishes. Confirm scope first. Retry with the same key.' : ''),
+    ? ' Writes a queued application, never publishes. Confirm scope first. Retry with the same key. ' + participationRule : ''),
   annotations: { readOnlyHint: item.method === 'GET', destructiveHint: false, idempotentHint: true, openWorldHint: true },
 }))
 
 export type Tool = keyof typeof tools
 type Keys = { [K in Tool]: keyof (typeof tools)[K]['inputSchema']['properties'] }[Tool]
-type NonText = { builder?: BuilderInput, confirmed?: boolean, page?: number, pageSize?: number }
+type NonText = { builder?: BuilderInput, confirmed?: boolean, adultTermsAccepted?: boolean, page?: number, pageSize?: number }
 export type Fields = Partial<Record<Exclude<Keys, keyof NonText>, string>> & NonText
 
 function validate(properties: Record<string, Field>, required: string[], input: Record<string, unknown>) {

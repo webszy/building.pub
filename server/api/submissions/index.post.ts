@@ -16,7 +16,8 @@ export default defineEventHandler(async (event) => {
     const body = await readLimitedJson(event, SUBMISSION_BODY_MAX)
     const parsed = parseSubmissionBody(body)
     if (!parsed.ok) throw new DirectoryError(parsed.code)
-    const { author, ...fields } = body as Record<string, unknown>
+    const { author, adultTermsAccepted, ...fields } = body as Record<string, unknown>
+    if (adultTermsAccepted !== true) throw new DirectoryError('INVALID_BODY')
     // The original URL-only endpoint ignores extra flat client metadata.
     // It never accepts nested data or server-owned identity/review fields.
     const reserved = /^(?:id|projectId|owner(?:User)?Id|owner|userId|role|(?:is)?admin|actor|status|approved|published|verified|claimId|(?:reviewed|submitted|published|approved|verified)(?:At|By))$/i

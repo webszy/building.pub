@@ -23,7 +23,7 @@ const tabs = [...discoverTabs]
           :ui="{
             list: 'gap-1 border-0 p-0 mb-0 sm:gap-3',
             trigger: 'h-12 shrink-0 px-1.5 text-[13px] sm:px-3 sm:text-base data-[state=inactive]:text-catalog-foreground/80 data-[state=active]:font-semibold focus-visible:-outline-offset-2',
-            indicator: 'bottom-0 h-[3px] bg-catalog-primary',
+            indicator: 'bottom-0 h-[3px] bg-catalog-brand',
           }"
         />
       </div>

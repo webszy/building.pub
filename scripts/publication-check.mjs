@@ -6,7 +6,7 @@ import { setTimeout as wait } from 'node:timers/promises'
 export async function reviewHandlers(db, env) {
   const hooks = registerHooks({
     resolve(specifier, context, next) {
-      if (specifier === '@clerk/nuxt/server') return { shortCircuit: true, url: 'data:text/javascript,export function clerkClient(){throw Error("No external services")}' }
+      if (specifier === '@clerk/nuxt/server') return { shortCircuit: true, url: 'data:text/javascript,export function clerkClient(){return {users:{getUser:async id=>({id})}}}' }
       return next(specifier, context)
     },
   })
@@ -115,7 +115,7 @@ async function listing(read, call, kind, slug, claimStatus, relations) {
   assert.match(html, /name="robots" content="index, follow"/)
   const endpoint = '/api/' + kind + 's/' + slug
   const alternate = html.match(/<link\b[^>]*rel="alternate"[^>]*>/g) ?? []
-  assert.ok(alternate.some(tag => tag.includes('type="application/json"') && tag.includes('href="' + site + endpoint + '"')), endpoint)
+  assert.ok(alternate.some(tag => tag.includes('type="application/json"') && tag.includes('href="' + site + '/api/v1/' + kind + 's/slug:' + slug + '"')), endpoint)
   const dto = JSON.parse(await read(endpoint)).data
   const api = JSON.parse(await read('/api/v1/' + kind + 's/slug:' + slug)).data
   const mcp = (await call('get_' + kind, { idOrSlug: 'slug:' + slug })).data
@@ -143,7 +143,11 @@ async function listing(read, call, kind, slug, claimStatus, relations) {
     assert.ok(body.includes('href="' + prefix + row.slug + '"') && body.includes(row.name))
   }
   if (project) {
-    assert.deepEqual(api, { ...dto, publicUrl: canonical })
+    assert.deepEqual(api, {
+      id: dto.id, slug: dto.slug, name: dto.name, websiteUrl: dto.websiteUrl, publicUrl: canonical,
+      category: dto.category, stage: dto.stage, updatedAt: dto.updatedAt,
+      builders: linked.map(({ id, name, slug }) => ({ id, name, slug, publicUrl: site + '/builder/' + slug })),
+    })
     assert.deepEqual(entity.creator, references.length ? references : undefined)
     if (!references.length) {
       assert.doesNotMatch(body, /href="\/builder\//)
@@ -156,7 +160,8 @@ async function listing(read, call, kind, slug, claimStatus, relations) {
     assert.ok(body.includes(description) && html.includes('name="description" content="' + description + '"'))
   } else {
     assert.deepEqual(api, {
-      ...dto, publicUrl: canonical, page: 1, pageSize: 10,
+      id: dto.id, slug: dto.slug, name: dto.name, websiteUrl: dto.websiteUrl, publicUrl: canonical,
+      updatedAt: dto.updatedAt, projectCount: dto.projectCount, page: 1, pageSize: 10,
       projects: linked.map(({ id, name, slug }) => ({ id, name, slug, publicUrl: site + '/product/' + slug })),
     })
     assert.equal(dto.projectCount, relations.length)
@@ -433,7 +438,7 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
   await db.prepare(`insert into users(id,clerk_user_id,role,primary_email,created_at,updated_at,last_seen_at)
     values ('qa-member','qa-clerk-member','user','qa-member@example.org',1,1,1)`).run()
   const request = await admin('manage', {
-    ...target, action: 'claim', sourceUrl: 'https://one.example/control', evidence: 'Private proof of control',
+    ...target, action: 'claim', adultTermsAccepted: true, sourceUrl: 'https://one.example/control', evidence: 'Private proof of control',
   })
   await admin('claim', { action: 'approve', id: request.id, revision: 0, confirmed: true, note: 'Private proof' })
   await stage('claimed', originalName, 2, true)

@@ -26,6 +26,12 @@ const source = stripTypeScriptTypes(compiled.content, { mode: 'transform' })
   .replace(/from ["']~~\/([^"']+)["']/g, (_, path) => `from ${JSON.stringify(new URL(`../${path}.ts`, import.meta.url).href)}`)
   .replace(/from ["']~\/([^"']+)["']/g, (_, path) => `from ${JSON.stringify(new URL(`../app/${path}.ts`, import.meta.url).href)}`)
 const LoginPanel = (await import(dataModule(source))).default
+const checkboxPath = fileURLToPath(new URL('../app/components/ui/ParticipationConsent.vue', import.meta.url))
+const checkbox = parse(readFileSync(checkboxPath, 'utf8'), { filename: checkboxPath })
+const checkboxScript = compileScript(checkbox.descriptor, { id: 'participation', inlineTemplate: true })
+const checkboxSource = stripTypeScriptTypes(checkboxScript.content, { mode: 'transform' })
+  .replace(/from ["']vue["']/g, `from ${JSON.stringify(import.meta.resolve('vue'))}`)
+const ParticipationConsent = (await import(dataModule(checkboxSource))).default
 
 // Exercise the real component's watches, cleanup, props and click handlers.
 // Only the browser host and external Clerk widget are replaced.
@@ -79,6 +85,14 @@ function mount({ clerk, path = '/login', query = {}, destination = '/', signedIn
   const root = node('root')
   activeApp = renderer.createApp(LoginPanel, { destination })
   activeApp.component('UButton', defineComponent({ setup: (_, { attrs, slots }) => () => h('button', attrs, slots.default?.()) }))
+  activeApp.component('UiParticipationConsent', ParticipationConsent)
+  activeApp.component('NuxtLink', defineComponent({ setup: (_, { attrs, slots }) => () => h('a', attrs, slots.default?.()) }))
+  activeApp.component('UCheckbox', defineComponent({
+    props: ['modelValue', 'label'], emits: ['update:modelValue'],
+    setup: (props, { emit, slots }) => () => h('consent', {
+      checked: props.modelValue, label: props.label, toggle: () => emit('update:modelValue', !props.modelValue),
+    }, slots.description?.()),
+  }))
   activeApp.mount(root)
   return { auth, route, root, calls, navigations, modalOpen }
 }
@@ -94,9 +108,21 @@ test('Clerk redirects for both page and modal flows resume at /login with their 
     ['/directory', {}, '/pricing', '/login?returnTo=%2Fpricing'],
   ]) {
     const state = mount({ path, query, destination, signedIn: false })
+    const consent = find(state.root, element => element.type === 'consent')
+    assert.equal(consent.props.checked, false)
+    assert.match(consent.props.label, /at least 18/)
+    for (const to of ['/terms', '/privacy']) {
+      assert.equal(find(state.root, el => el.type === 'a' && el.props.to === to).props.target, '_blank')
+    }
+    assert.equal(find(state.root, element => element.type === 'clerk-sign-in'), undefined)
+    consent.props.toggle()
+    await flush()
     const widget = find(state.root, element => element.type === 'clerk-sign-in')
     assert.equal(widget.props.forceRedirectUrl, expected)
     assert.equal(widget.props.signUpForceRedirectUrl, expected)
+    consent.props.toggle()
+    await flush()
+    assert.equal(find(state.root, element => element.type === 'clerk-sign-in'), undefined)
     assert.equal(state.calls.length, 0)
     activeApp.unmount(); activeApp = undefined
   }

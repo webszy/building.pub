@@ -18,6 +18,7 @@ Registry 是开发工具读取的本地 JSON，不放在 public/，不从远端�
 | --- | --- | --- |
 | UiAsyncState | 请求之外的状态呈现、加载读屏提示、显式 retry 事件 | [AsyncState](components/async-state.md) |
 | UiMetricGrid | dl 指标网格、0 值、响应式布局 | [MetricGrid](components/metric-grid.md) |
+| UiPolicyDocument | 协议导航、标题、生效说明和分节正文 | [PolicyDocument](components/discovery.md#uipolicydocument) |
 | UiDetailList | 键值详情、缺失值、长文本、自定义值 | [DetailList](components/detail-list.md) |
 | MarketingFeatureGrid | 首页提取的功能卡片网格、卡片操作和状态 | [FeatureGrid](components/feature-grid.md) |
 | MarketingFaqSection | 带标题的 FAQ、原生 Accordion、状态和支持信息 | [FaqSection](components/faq-section.md) |
@@ -49,11 +50,43 @@ const features: FeatureItem[] = [
 
 ## 主题与样式
 
-`app/app.config.ts` 是语义颜色和组件默认样式入口：primary=blue、secondary=slate、success=emerald、info=sky、warning=amber、error=red、neutral=slate。Button 默认 primary/solid/md，Card 默认 outline，Alert 默认 info/soft。这些字段已对照安装包类型和生成的主题核实。
+主题 ID 依次为 `bloom`（樱花晴空）、`breeze`（晴空微风）、`dew`（薄荷晨露）、`iris`（淡藤花海）和 `dark`（黑白夜幕）。四个浅色主题与一个中性深色主题共用组件和页面结构。
 
-圆角通过 Nuxt UI 官方 CSS 变量 `--ui-radius: 0.5rem` 定义在 `app/assets/css/main.css`，app.config 中组件的 rounded-md/rounded-lg 消费它；不虚构 Nuxt UI 未支持的 ui.radius 配置。容器宽度沿用 1080px。原站布局使用 `bp-*` 类名，色彩引用 `--ui-*` 语义变量；新组合组件使用 Tailwind 语义 utilities，例如 text-muted、text-highlighted、border-default。
+### 状态和首屏
 
-不要重新引入全局 `.container`、`.card`、`.error`、h1、p、table 样式。已有业务组件仅迁移展示类名，原有事件绑定、ClientOnly、请求和付款逻辑保持原样。本阶段仍沿用项目关闭 color-mode 的设置，不承诺完整暗色模式。
+- `shared/site-theme.ts` 维护主题列表、默认值和存储键。`nuxt.config.ts` 在 head 内同步执行初始化脚本，在绘制前写入 `html[data-theme]`。不读取系统明暗偏好。缺少偏好时使用 Bloom，旧 light 与无效值会尝试写回 bloom，dark 保留。
+- `app/layouts/default.vue` 挂载时通过 `useSiteChrome().bindTheme()` 将根节点的值同步到 Nuxt 状态，监听跨标签页的 storage 事件。手动选择调用 `setTheme`，只更新状态、根节点和 localStorage 的 `site-theme`。禁用存储时，当前文档内的页面跳转仍保留选择。整页重载后无法持久化。
+- 选择器使用 Nuxt UI 的 UDropdownMenu。颜色从根节点继承，Teleport 的登录弹窗、菜单、Toast 和错误页都可使用。切换时仅对颜色类属性做 200ms 过渡，减少动态效果时为 0ms。无须重建页面组件。
+
+### 调色板
+
+`app/assets/css/themes.css` 定义下表和派生语义变量。`main.css` 导入它并保留 `--ui-radius` 和容器宽度。`discovery.css` 映射 catalog 工具类，`app/app.config.ts` 设置 Nuxt UI 默认样式。主按钮底色由 Tailwind 的 `--background-color-catalog-primary` 指向 `--button`，`text-catalog-primary` 和 `--ui-primary` 仍读取深色强调文字。成功、错误、警告、信息使用独立语义色。
+
+| 用途 | CSS 变量 | Bloom | Breeze | Dew | Iris | Dark |
+|---|---|---|---|---|---|---|
+| 页面 | `--background` | #FFFAFC | #F7FBFE | #F8FCFB | #FBF9FF | #101010 |
+| 卡片与弹层 | `--card` | #FFFFFF | #FFFFFF | #FFFFFF | #FFFFFF | #1A1A1A |
+| Hero | `--hero` | #FFF5F8 | #EDF8FF | #EBF9F5 | #F4F1FF | #272727 |
+| 品牌 | `--brand` | #C57F9C | #659EC6 | #58A692 | #9483C4 | #EDEDED |
+| 主按钮 | `--button` | #F5CFDA | #CBE8F8 | #C6EEE5 | #E1DAFA | #F1F1F1 |
+| 按钮文字 | `--primary-foreground` | #60394A | #254D64 | #24574E | #503F78 | #171717 |
+| 正文 | `--foreground` | #374052 | #324457 | #354A4E | #404159 | #F5F5F5 |
+| 次要文字 | `--muted-foreground` | #636B7B | #5C6C7B | #586E70 | #686B80 | #B5B5B5 |
+| 链接与强调 | `--primary` | #9C516E | #376F97 | #287864 | #715CA3 | #F5F5F5 |
+| 高光 | `--highlight` | #B6DAF5 | #FFE1BD | #F9EAA8 | #BBECE4 | #EAEAEA |
+| 标签 | `--accent` | #EAF5FF | #FFF2E3 | #E5F8F1 | #E2F7F4 | #303030 |
+| 标签文字 | `--accent-foreground` | #40617C | #815B39 | #286855 | #366861 | #DCDCDC |
+| 边框 | `--border` | #ECE6ED | #E0EDF5 | #DFEEE9 | #EBE7F4 | #373737 |
+
+站点 Logo 采用 `_docs/logo_assets` 的模块化 b 和无标语字标。SiteBrand 复用 `public/media/brand-mark.svg` 图形，保留原始坐标、比例和字距。浅色下深色部分使用正文色，原绿色部分使用品牌色。Dark 的图形和字标均为白色。独立 SVG、favicon、Apple 触屏图标、分享图与 manifest 使用静态 Bloom 配色。第三方图片保留原色。
+
+### 新增一个浅色主题
+
+1. 在 `shared/site-theme.ts` 的 `siteThemes` 中加入小写 ID，保留 bloom 首位。菜单按数组顺序渲染英文名，并自动参与恢复、持久化和同步。
+2. 在 `themes.css` 添加对应的 `[data-theme="…"]`，提供上表 13 个值。双色预览自动取品牌和高光色。
+3. 更新表格，运行 `node --experimental-transform-types --test scripts/site-theme.test.mjs`、注册表和设计系统测试，在桌面和手机浏览器检查菜单、对比度与刷新。
+
+不要引入全局 `.container`、`.card`、`.error` 或无作用域的排版规则。已有业务组件保持原有事件绑定、请求和付款逻辑。
 
 ## 本地展示与生产边界
 

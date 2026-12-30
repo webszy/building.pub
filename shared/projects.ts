@@ -74,6 +74,8 @@ export interface ProjectPublic {
   /** Derived from a current management grant, independent of public attribution. */
   claimStatus: ClaimStatus
   builders: ProjectBuilderPublic[]
+  /** A reviewed byline can remain public without a profile. */
+  credit?: { id: string, name: string, sourceUrl: string | null }
 }
 
 export interface PublishedCatalogStats {

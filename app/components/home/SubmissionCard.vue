@@ -19,15 +19,28 @@ function continueProject() {
 </script>
 
 <template>
-  <div class="border-catalog-border from-catalog-primary/10 via-catalog-card to-catalog-card relative flex min-w-0 flex-col justify-center overflow-hidden rounded-[28px] border bg-linear-to-br px-3 py-5 @min-[325px]:px-4 @sm:px-6 @sm:pt-7">
+  <div class="@container/submission border-catalog-border bg-catalog-hero relative flex min-w-0 flex-col justify-center overflow-hidden rounded-[28px] border px-3 py-5 @min-[325px]:px-4 @sm:px-6 @sm:pt-7">
     <div
       aria-hidden="true"
-      class="text-catalog-primary/20 pointer-events-none absolute inset-y-0 right-0 w-1/2 [mask-image:linear-gradient(to_left,black,transparent)]"
+      class="text-catalog-brand/35 pointer-events-none absolute inset-y-0 right-0 w-1/2 [mask-image:linear-gradient(to_left,black,transparent)]"
       style="background-image:radial-gradient(currentColor 0.8px, transparent 0.8px);background-size:13px 13px"
     />
     <div class="relative">
       <h3 class="text-2xl leading-tight font-bold tracking-[-0.04em] @sm:text-[28px] @3xl:text-3xl">What are you building?</h3>
-      <div role="group" aria-label="Submission type" class="mt-3 flex gap-5">
+      <div role="group" aria-label="Submission type" class="relative mt-3 flex gap-5">
+        <svg
+          class="pointer-events-none absolute right-0 bottom-0 hidden w-[30%] max-w-36 text-catalog-brand @min-[310px]/submission:block"
+          viewBox="0 0 144 64" fill="none" aria-hidden="true"
+        >
+          <path d="M3 51C36 61 66 28 50 25C29 21 46 70 94 35" stroke="currentColor" stroke-dasharray="3 5" stroke-linecap="round" stroke-width="1.5" />
+          <g stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <path d="M83 26 135 6 116 52 104 34Z" fill="var(--card)" />
+            <path d="M104 34 135 6 97 30 96 45Z" fill="var(--button)" />
+            <path d="M96 45 104 34 108 40Z" fill="currentColor" />
+            <path d="M104 34 116 52 135 6Z" fill="var(--highlight)" />
+          </g>
+          <path d="M72 6v10m-5-5h10m55 31v7m-3.5-3.5h7" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" />
+        </svg>
         <button
           v-for="option in modes"
           :key="option.name"
@@ -80,13 +93,17 @@ function continueProject() {
             <span aria-live="polite">{{ copied ? 'Copied' : 'Copy Prompt' }}</span>
           </button>
           <NuxtLink to="/mcp" external :class="methodStyle">MCP</NuxtLink>
-          <button type="button" disabled :class="methodStyle" class="opacity-60">
+          <button type="button" disabled :class="methodStyle" class="text-catalog-muted-foreground">
             <UIcon name="i-lucide-terminal" class="size-3.5" aria-hidden="true" />
             CLI
           </button>
         </div>
         <p v-if="copyFailed" role="status">Couldn't copy automatically. <NuxtLink to="/mcp" external class="underline">Copy from the MCP page</NuxtLink>.</p>
       </div>
+      <nav aria-label="Submission policies" class="text-catalog-muted-foreground mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs leading-5">
+        <NuxtLink to="/terms" class="hover:text-catalog-foreground underline underline-offset-4">Terms of Service</NuxtLink>
+        <NuxtLink to="/privacy" class="hover:text-catalog-foreground underline underline-offset-4">Privacy Policy</NuxtLink>
+      </nav>
     </div>
   </div>
 </template>

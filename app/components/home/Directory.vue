@@ -31,7 +31,7 @@ async function selectShortcut(category: DiscoverFilters['category']) {
     <div class="grid grid-cols-1 gap-y-10 @min-[976px]/page:grid-cols-[minmax(0,1fr)_280px] @min-[976px]/page:gap-x-7 @min-[1100px]/page:gap-x-10">
       <div class="@container min-w-0">
         <header class="mb-8">
-          <h1 class="text-balance text-2xl leading-tight font-bold tracking-[-0.04em] @sm:text-[28px]">Every builder deserves to be seen.</h1>
+          <h1 class="text-balance text-2xl leading-tight font-bold tracking-[-0.04em] @sm:text-[28px]">Every <span class="text-catalog-primary">builder</span> deserves to be seen.</h1>
           <p class="text-catalog-muted-foreground mt-1.5 text-sm sm:text-[15px]">Not just what you built. What you're building.</p>
         </header>
 
@@ -53,7 +53,7 @@ async function selectShortcut(category: DiscoverFilters['category']) {
                 class="group border-catalog-border bg-catalog-card hover:border-catalog-primary/35 active:bg-catalog-accent flex min-w-0 items-center gap-3 rounded-[28px] border p-3 text-left transition-colors @min-[760px]:py-3.5"
                 @click="selectShortcut(shortcut.title)"
               >
-                <span class="bg-catalog-primary/10 text-catalog-primary grid size-10 shrink-0 place-items-center rounded-full">
+                <span class="bg-catalog-accent text-catalog-accent-foreground grid size-10 shrink-0 place-items-center rounded-full">
                   <UIcon :name="shortcut.icon" class="size-5" aria-hidden="true" />
                 </span>
                 <span class="min-w-0 flex-1">
@@ -128,7 +128,7 @@ async function selectShortcut(category: DiscoverFilters['category']) {
               :key="category"
               type="button"
               class="inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-sm font-medium tracking-tight whitespace-nowrap transition-colors @min-[660px]:min-h-8"
-              :class="activeCategory === category ? 'border-catalog-primary bg-catalog-primary text-catalog-primary-foreground' : 'border-catalog-border bg-catalog-card text-catalog-muted-foreground hover:text-catalog-foreground'"
+              :class="activeCategory === category ? 'border-transparent bg-catalog-primary text-catalog-primary-foreground' : 'border-catalog-border bg-catalog-card text-catalog-muted-foreground hover:text-catalog-foreground'"
               :aria-pressed="activeCategory === category"
               @click="filters = { category: category === 'All' ? '' : category, stage: '' }"
             >
@@ -176,7 +176,7 @@ async function selectShortcut(category: DiscoverFilters['category']) {
               v-for="category in projectCategories"
               :key="category"
               :to="{ path: '/directory', query: { category } }"
-              class="bg-catalog-secondary text-catalog-secondary-foreground hover:bg-catalog-primary/10 hover:text-catalog-primary inline-flex h-8 items-center rounded-full px-3 text-sm font-medium transition"
+              class="bg-catalog-accent text-catalog-accent-foreground hover:bg-catalog-highlight/50 inline-flex h-8 items-center rounded-full px-3 text-sm font-medium transition"
             >{{ category }}</NuxtLink>
           </div>
         </section>

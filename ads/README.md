@@ -55,6 +55,8 @@ export function submitted(receipt: ConversionReceipt) {
 
 ## 授权、归因和数据保留
 
+- 首访弹窗和页脚 Privacy choices 共用一份状态。SSR 从 Cloudflare 原始请求的 `cf.country` 读取国家代码，只向客户端传递两项默认值。仅 `shared/consent.ts` 的已审核地区可按用途例外开启，目前名单为空。未知地区、读取失败、旧版或损坏记录均关闭可选追踪。地区默认值仅适用于没有记录的首次访问，不能覆盖主动拒绝。
+- 浏览器 localStorage 的 `building.pub:consent:v1` 仅保留最近一次明确选择，包含 `savedAt`（毫秒）、`policyVersion`、`scope`、`analytics` 和 `advertising`，不写 D1。存储键与政策版本独立，重大政策调整时递增 `policyVersion`，不要更换键。GA4、Pixel、CAPI 启用组合变化时自动重新征求选择。关闭弹窗不写记录，存储失败时只在当前页面会话生效。清除本地数据后将重新询问。
 - 页脚 Privacy choices 分别控制站内统计（含已启用的 GA4）和 X，默认拒绝。未授权事件直接丢弃，授权后只重新评估当前页面和产品。GA4 拒绝广告存储、广告用户数据和个性化，关闭 Google Signals。撤回停止分发、清空队列和对应去重记录。已发送数据和第三方 Cookie 需要另按平台规则处理。
 - 广告授权后在当前落地页读取 twclid、utm_source、utm_medium、utm_campaign、utm_content、utm_term。使用 Secure、SameSite=Lax、Path=/ 的第一方 `__Host-bp_attribution` Cookie，最多 7 天。新 Click ID 替换旧归因，普通导航不延长旧点击。离开落地页后才授权可能无法恢复原参数。扩展 Click ID 请更新 shared/attribution 的键和校验规则。
 - 归因只能作为匹配线索，不能证明注册或支付。只把 twclid 用作 X CAPI 匹配字段，不哈希。无有效点击跳过。UTM 保留在第一方归因上下文，不提交给 CAPI。未采集邮箱、电话、IP 或 UA 作匹配。新增邮箱或手机号匹配前须另行确认授权，并按 [X 匹配规范](https://docs.x.com/x-ads-api/measurement/web-conversions) 规范化后做无盐 SHA-256。禁止把个人信息写进 UTM。

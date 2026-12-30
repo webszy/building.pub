@@ -16,7 +16,7 @@ const alice = 'member-alice'
 const bob = 'member-bob'
 const admin = 'site-admin'
 const origin = 'https://building.pub'
-const proof = { sourceUrl: 'https://one.example/control', evidence: 'Private evidence in the project maintainer list.' }
+const proof = { adultTermsAccepted: true, sourceUrl: 'https://one.example/control', evidence: 'Private evidence in the project maintainer list.' }
 const edit = { ...project, action: 'edit', name: 'New public title', summary: 'Published summary', description: 'New public description', confirmed: true }
 
 function fixture(t, files) {
@@ -31,8 +31,8 @@ function fixture(t, files) {
       ('product-one','one','First','https://one.example','https://one.example/','Design','Building',1,1,1),
       ('product-two','two','Second','https://two.example','https://two.example/','Design','Building',1,1,1),
       ('draft','hidden','Not public','https://draft.example','https://draft.example/','Design','Building',null,1,1);
-    insert into builders(id,slug,name,published_at,created_at) values
-      ('maker-one','author','Maker',1,1),('maker-two','editor','Editor',1,1),('no-credit','inactive','Other',1,1);
+    insert into builders(type,id,slug,name,published_at,created_at) values
+      ('Team','maker-one','author','Maker',1,1),('Team','maker-two','editor','Editor',1,1),('Team','no-credit','inactive','Other',1,1);
     insert into project_builders(project_id,builder_id,verified_at,verified_by,evidence) values
       ('product-one','maker-one',1,'site-admin','Private proof'),('product-two','maker-two',1,'site-admin','Private proof');
     update projects set updated_at=1;
@@ -88,7 +88,7 @@ const routes = {}
 async function loadControllers() {
   const hooks = registerHooks({
     resolve(specifier, context, next) {
-      if (specifier === '@clerk/nuxt/server') return { shortCircuit: true, url: 'data:text/javascript,export function clerkClient(){throw Error("No external services")}' }
+      if (specifier === '@clerk/nuxt/server') return { shortCircuit: true, url: 'data:text/javascript,export function clerkClient(){return {users:{getUser:async id=>({id})}}}' }
       return next(specifier, context)
     },
   })
@@ -171,7 +171,7 @@ test('controllers reject unauthenticated requests, forged authority, cross-origi
 test('claims require evidence, confirmation and a currently public entity', async (t) => {
   const { denied, mine } = setup(t)
   const body = { ...proof, ...project, action: 'claim', confirmed: true }
-  for (const patch of [{ evidence: 'me' }, { sourceUrl: 'javascript:void(0)' }, { sourceUrl: '' }, { confirmed: false }]) {
+  for (const patch of [{ evidence: 'me' }, { sourceUrl: 'javascript:void(0)' }, { sourceUrl: '' }, { confirmed: false }, { adultTermsAccepted: false }, { adultTermsAccepted: undefined }]) {
     await denied(alice, 'manage', { ...body, ...patch })
   }
   for (const patch of [{ target: 'draft' }, { kind: 'builder', target: 'no-credit' }, { target: crypto.randomUUID() }]) {

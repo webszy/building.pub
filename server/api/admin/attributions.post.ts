@@ -10,9 +10,9 @@ export default defineEventHandler(async (event) => {
     assertJsonWrite(event)
     const body = await readLimitedJson(event, REVIEW_BODY_MAX)
     if (!body || typeof body !== 'object') throw new DirectoryError('INVALID_BODY')
-    const { action, projectId, builderId, evidence } = body as Record<string, unknown>
+    const { action, projectId, builderId, evidence, publicSource } = body as Record<string, unknown>
     if (typeof projectId !== 'string' || typeof builderId !== 'string') throw new DirectoryError('INVALID_BODY')
-    if (action === 'verify') await verifyProjectBuilder(event, projectId, builderId, { evidence, publish: true })
+    if (action === 'verify') await verifyProjectBuilder(event, projectId, builderId, { evidence, publicSource, publish: true })
     else if (action === 'unlink') await unlinkProjectBuilder(event, projectId, builderId)
     else throw new DirectoryError('INVALID_BODY')
     if (action === 'verify') await afterReview(event, { builderId, projectId })

@@ -54,7 +54,7 @@ function setup(t) {
     const projectUrl = 'https://' + slug + '.example'
     const data = {
       projectUrl, sourceUrl: projectUrl, name: 'Private draft', category: 'Design', stage: 'Building',
-      batchId: 'fixture', confirmed: true, idempotencyKey: crypto.randomUUID(),
+      batchId: 'fixture', confirmed: true, adultTermsAccepted: true, idempotencyKey: crypto.randomUUID(),
       ...(contact && { projectContactEmail: contact.email, contactSourceUrl: contact.contactSourceUrl }),
     }
     const result = await accept(db, { send: async () => {} }, 'local', 'project', data, limits({}), env.APP_URL, env)
@@ -203,7 +203,7 @@ test('a terminal intake failure clears both addresses reserved before joint cons
   const { db, sqlite, env, queue, subscribe, finished } = setup(t)
   const { builderUrl } = await accept(db, env.INTAKE_QUEUE, 'local', 'project', {
     projectUrl: 'https://tool.example', sourceUrl: 'https://tool.example', name: 'Tool', category: 'Design', stage: 'Building',
-    batchId: 'fixture', confirmed: true, idempotencyKey: crypto.randomUUID(),
+    batchId: 'fixture', confirmed: true, adultTermsAccepted: true, idempotencyKey: crypto.randomUUID(),
     projectContactEmail: candidate.email, contactSourceUrl: candidate.contactSourceUrl,
     builder: { name: 'Maker', slug: 'maker', type: 'Team', sourceUrl: 'https://team.example' },
     evidence: 'Team page', evidenceUrl: 'https://tool.example/team',

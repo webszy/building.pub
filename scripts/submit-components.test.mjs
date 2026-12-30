@@ -83,6 +83,10 @@ test('Process emits edits and final confirmation to the owner, and disables fiel
   assert.equal(back, 1)
   assert.equal(retry, 1)
   assert.equal(submits, 0) // Only the form submit event can finalize the draft.
+  const waiting = []
+  await render(Process, { ...processProps, submitDisabled: true }, (name, props) => waiting.push([name, props]))
+  assert.equal(waiting.find(([, props]) => props.type === 'submit')[1].disabled, true)
+  assert.ok(waiting.filter(([name]) => name === 'UInput').every(([, props]) => !props.disabled))
   const busyControls = []
   const busy = await render(Process, { ...processProps, submitting: true }, (name, props) => busyControls.push([name, props]))
   assert.match(busy, /aria-busy="true"/)

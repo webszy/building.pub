@@ -200,7 +200,7 @@ async function shareProject() {
                 />
                 <div class="min-w-0">
                   <h1 class="text-[26px] leading-[34px] font-bold tracking-tight wrap-anywhere sm:text-[32px] sm:leading-10">{{ project.name }}</h1>
-                  <p v-if="project.tagline" class="mt-1.5 text-base leading-snug wrap-anywhere text-catalog-foreground/75">{{ project.tagline }}</p>
+                  <p v-if="project.tagline" class="mt-1.5 text-base leading-snug wrap-anywhere text-catalog-muted-foreground">{{ project.tagline }}</p>
                 </div>
               </div>
               <div class="flex shrink-0 items-center gap-3 sm:self-start">
@@ -234,7 +234,7 @@ async function shareProject() {
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 pt-2">
-              <UBadge color="neutral" variant="soft" class="gap-1.5 rounded-full bg-catalog-muted px-3 py-1 text-xs text-catalog-foreground">
+              <UBadge color="neutral" variant="soft" class="gap-1.5 rounded-full bg-catalog-accent px-3 py-1 text-xs text-catalog-accent-foreground">
                 <UIcon :name="projectCategoryIcon(project.category)" class="size-4 text-catalog-primary" aria-hidden="true" />
                 {{ project.category }}
               </UBadge>
@@ -242,7 +242,7 @@ async function shareProject() {
                 <span class="size-2 rounded-full" :class="stageStyles[project.stage].dot" aria-hidden="true" />
                 {{ project.stage }}
               </UBadge>
-              <UBadge v-if="project.isOpenSource" color="neutral" variant="soft" class="gap-1.5 rounded-full bg-catalog-muted px-3 py-1 text-xs text-catalog-foreground/75">
+              <UBadge v-if="project.isOpenSource" color="neutral" variant="soft" class="gap-1.5 rounded-full bg-catalog-accent px-3 py-1 text-xs text-catalog-accent-foreground">
                 <UIcon name="i-lucide-code-2" class="size-4 text-catalog-muted-foreground" aria-hidden="true" />
                 Open Source
               </UBadge>
@@ -273,7 +273,7 @@ async function shareProject() {
               </span>
               <h2 class="text-[22px] font-semibold tracking-tight">About This Project</h2>
             </div>
-            <div class="space-y-5 text-base leading-relaxed wrap-anywhere text-catalog-foreground/75">
+            <div class="space-y-5 text-base leading-relaxed wrap-anywhere text-catalog-muted-foreground">
               <p v-for="(paragraph, index) in descriptionParagraphs" :key="index" class="whitespace-pre-line">{{ paragraph }}</p>
               <p v-if="descriptionParagraphs.length === 0" class="text-catalog-muted-foreground">A project description hasn’t been added yet.</p>
             </div>
@@ -308,6 +308,11 @@ async function shareProject() {
                 </div>
               </div>
             </template>
+            <template v-else-if="project.credit">
+              <h2 class="text-lg font-semibold">Project credit</h2>
+              <p class="font-medium wrap-anywhere">{{ project.credit.name }}</p>
+              <UButton :to="`/manage/credit/${project.slug}`" block variant="outline">Claim this credit</UButton>
+            </template>
             <template v-else>
               <div class="flex items-center gap-3">
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-catalog-muted text-catalog-muted-foreground">
@@ -320,6 +325,10 @@ async function shareProject() {
               </div>
               <NuxtLink :to="{ path: '/submit', query: { type: 'builder', work: project.id } }" class="text-sm font-medium text-catalog-primary">Recommend a builder</NuxtLink>
             </template>
+            <div v-if="project.credit" class="flex flex-wrap justify-between gap-3 border-t border-catalog-border pt-4 text-sm">
+              <a v-if="project.credit.sourceUrl" :href="project.credit.sourceUrl" rel="noopener noreferrer" target="_blank" class="underline">Credit source</a>
+              <NuxtLink :to="{ path: '/submissions', query: { target: 'credit', id: project.credit.id, action: 'removal' } }" class="underline">Request credit removal</NuxtLink>
+            </div>
             <UButton :to="`/manage/project/${project.slug}`" block icon="i-lucide-badge-check" size="lg">
               {{ project.claimStatus === 'claimed' ? 'Manage or dispute this project' : 'Claim This Project' }}
             </UButton>

@@ -216,18 +216,18 @@ onBeforeUnmount(() => {
     <div class="mb-8 flex flex-col overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card">
       <div class="flex flex-col justify-between gap-2.5 bg-catalog-card p-3 xl:flex-row xl:items-center">
         <div class="flex flex-1 flex-wrap items-center gap-2">
-          <div class="relative min-w-[280px] flex-1">
+          <div class="relative min-w-[min(100%,280px)] flex-1">
             <UIcon name="i-lucide-search" class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 size-[18px] text-catalog-muted-foreground" aria-hidden="true" />
             <input
               id="project-search-input"
               ref="searchInput"
               v-model="searchDraft"
               type="text"
-              class="h-9 w-full rounded-lg border border-catalog-border bg-catalog-background pr-14 pl-9 text-xs text-catalog-foreground outline-none transition-colors placeholder:text-catalog-muted-foreground/70 focus:border-catalog-ring"
+              class="h-9 w-full rounded-lg border border-catalog-border bg-catalog-background pr-14 pl-9 text-xs text-catalog-foreground outline-none transition-colors placeholder:text-catalog-muted-foreground focus:border-catalog-ring"
               placeholder="Search projects"
               aria-label="Search projects"
             >
-            <span class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-catalog-border bg-catalog-card px-1 py-0.5 font-mono text-[10px] text-catalog-muted-foreground/60">⌘K</span>
+            <span class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-catalog-border bg-catalog-card px-1 py-0.5 font-mono text-[10px] text-catalog-muted-foreground">⌘K</span>
           </div>
           <div class="relative">
             <select class="h-9 cursor-pointer appearance-none rounded-lg border border-catalog-border bg-catalog-background pr-7 pl-3 text-xs font-medium text-catalog-foreground focus:border-catalog-ring focus:ring-0" aria-label="Status" :value="stage || 'all'" @change="onStageChange">
@@ -335,7 +335,7 @@ onBeforeUnmount(() => {
                   <span v-else class="text-xs font-medium text-catalog-muted-foreground">Not listed</span>
                 </td>
                 <td class="px-4 py-3 align-middle">
-                  <span class="inline-flex items-center rounded-full bg-catalog-muted px-2 py-0.5 text-[11px] font-medium text-catalog-foreground">{{ project.category }}</span>
+                  <span class="inline-flex items-center rounded-full bg-catalog-accent px-2 py-0.5 text-[11px] font-medium text-catalog-accent-foreground">{{ project.category }}</span>
                 </td>
                 <td class="px-4 py-3 align-middle">
                   <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="stageStyles[project.stage].badge">
@@ -361,7 +361,7 @@ onBeforeUnmount(() => {
             Showing <span class="font-semibold text-catalog-foreground">{{ rangeLabel }}</span> of <span class="font-semibold text-catalog-foreground">{{ total }}</span> projects
           </div>
           <nav class="flex items-center gap-1 select-none" aria-label="Pagination">
-            <span v-if="page <= 1" class="flex cursor-not-allowed items-center gap-1 rounded-md px-2.5 py-1 text-xs text-catalog-muted-foreground/40">
+            <span v-if="page <= 1" class="flex cursor-not-allowed items-center gap-1 rounded-md px-2.5 py-1 text-xs text-catalog-muted-foreground">
               <UIcon name="i-lucide-arrow-left" class="size-3.5" aria-hidden="true" />
               Previous
             </span>
@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
                 :to="linkQuery({ page: item === 1 ? undefined : String(item) })"
               >{{ item }}</NuxtLink>
             </template>
-            <span v-if="pageCount === 0 || page >= pageCount" class="flex cursor-not-allowed items-center gap-1 rounded-md px-2.5 py-1 text-xs text-catalog-muted-foreground/40">
+            <span v-if="pageCount === 0 || page >= pageCount" class="flex cursor-not-allowed items-center gap-1 rounded-md px-2.5 py-1 text-xs text-catalog-muted-foreground">
               Next
               <UIcon name="i-lucide-arrow-right" class="size-3.5" aria-hidden="true" />
             </span>

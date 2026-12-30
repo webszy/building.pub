@@ -4,7 +4,7 @@ import type { Database } from '../database/client'
 import { activeAccount } from './account-lifecycle'
 import { publicationChanges as changes, projects, builders, projectBuilders } from '../database/schema'
 import { DirectoryError } from '../utils/directory-error'
-import { activeClaim, publishedProject, verifiedAttribution } from './projects'
+import { activeClaim, authorizedProfile, publishedProject, verifiedAttribution } from './projects'
 
 const target = { kind: z.enum(['project', 'builder']), target: z.string().min(1).max(128), confirmed: z.literal(true) }
 const text = (size: number) => z.string().trim().max(size).transform(value => value || null)
@@ -18,17 +18,19 @@ const schema = z.union([
 function eligible(db: Database, item: Pick<typeof changes.$inferSelect, 'kind' | 'target' | 'operation'>) {
   const { kind, target, operation } = item
   const restore = operation === 'restore'
+  const cleared = sql`not exists (select 1 from web_receipts where kind='removal' and decision='approved'
+    and target_type=${kind} and target_id=${target})`
   const history = exists(db.select({ id: changes.id }).from(changes).where(and(
     eq(changes.target, target), eq(changes.kind, kind), eq(changes.operation, 'withdraw'), eq(changes.status, 'approved'),
   )))
   if (kind === 'project') {
     return db.select({ id: projects.id }).from(projects).where(and(eq(projects.id, target),
-      restore ? and(isNull(projects.publishedAt), history) : publishedProject))
+      restore ? and(isNull(projects.publishedAt), history, cleared) : publishedProject))
   }
   const credit = db.select({ id: projects.id }).from(projectBuilders).innerJoin(projects, eq(projects.id, projectBuilders.projectId))
     .where(and(eq(projectBuilders.builderId, target), verifiedAttribution, publishedProject))
-  return db.select({ id: builders.id }).from(builders).where(and(eq(builders.id, target), exists(credit),
-    restore ? and(isNull(builders.publishedAt), history) : sql`${builders.publishedAt} <= unixepoch()`))
+  return db.select({ id: builders.id }).from(builders).where(and(eq(builders.id, target), exists(credit), authorizedProfile,
+    restore ? and(isNull(builders.publishedAt), history, cleared) : sql`${builders.publishedAt} <= unixepoch()`))
 }
 
 export async function publication(db: Database, actor: string, input: unknown, creator = false) {

@@ -105,7 +105,7 @@ async function loadBuiltWorker(outboundService: () => Promise<Response>) {
   })
 }
 
-function paddedJson(base: Record<string, string>, size: number): string {
+function paddedJson(base: Record<string, string | boolean>, size: number): string {
   const overhead = Buffer.byteLength(JSON.stringify({ ...base, pad: '' }))
   const body = JSON.stringify({ ...base, pad: 'a'.repeat(size - overhead) })
   assert.equal(Buffer.byteLength(body), size)
@@ -119,9 +119,9 @@ test('built workerd preserves write guards and the fail-closed metadata limiter'
     outboundFetches += 1
     return new Response('<title>Worker &amp; integration</title>', { headers: { 'content-type': 'text/html' } })
   })
-  const endpoints: Array<{ name: string, path: string, max: number, allowed: number, base: Record<string, string> }> = [
+  const endpoints: Array<{ name: string, path: string, max: number, allowed: number, base: Record<string, string | boolean> }> = [
     { name: 'metadata', path: '/api/metadata/extract', max: 8192, allowed: 200, base: { url: 'https://example.com' } },
-    { name: 'submission', path: '/api/submissions', max: 8192, allowed: 503, base: { projectUrl: 'https://example.com' } },
+    { name: 'submission', path: '/api/submissions', max: 8192, allowed: 503, base: { projectUrl: 'https://example.com', adultTermsAccepted: true } },
     { name: 'approve', path: '/api/admin/submissions/11111111-1111-4111-8111-111111111111/approve', max: 16384, allowed: 401, base: {} },
     { name: 'reject', path: '/api/admin/submissions/11111111-1111-4111-8111-111111111111/reject', max: 16384, allowed: 401, base: {} },
   ]

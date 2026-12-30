@@ -10,7 +10,7 @@ export const siteBrand = {
   locale: 'en_US',
   logoPath: '/media/brand-mark.svg',
   ogImagePath: '/media/og-default.png',
-  themeColor: '#C45A1A',
+  themeColor: '#FFFAFC',
 } as const
 
 export const sitePages = {
