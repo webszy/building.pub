@@ -68,6 +68,7 @@ test('login completion persists the authenticated Clerk profile in native D1 bef
   })
   const { Miniflare } = await import(requireFromWrangler.resolve('miniflare'))
   const worker = new Miniflare({
+    cf: false,
     modules: true, script: bundled.outputFiles[0].text,
     compatibilityDate: '2026-07-28', compatibilityFlags: ['nodejs_compat'],
     d1Databases: { DB: 'isolated-auth-login' }, d1Persist: false,

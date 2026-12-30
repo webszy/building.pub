@@ -68,7 +68,8 @@ export interface ProjectPublic {
   kind: ProjectKind | null
   stage: ProjectStage
   isOpenSource: boolean
-  publishedAt: string
+  /** First directory publication. A restored legacy record may lack this evidence. */
+  publishedAt: string | null
   updatedAt: string
   /** Derived from a current management grant, independent of public attribution. */
   claimStatus: ClaimStatus

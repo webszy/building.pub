@@ -8,11 +8,8 @@ const modes = [
 
 const mode = ref<(typeof modes)[number]>(modes[0])
 const urls = reactive({ Project: '', Builder: '' })
-const methods = [
-  { label: 'Prompt', icon: 'i-lucide-copy' },
-  { label: 'MCP' },
-  { label: 'CLI', icon: 'i-lucide-terminal' },
-]
+const { copied, copyFailed, copyPrompt } = useAgentPrompt()
+const methodStyle = 'bg-catalog-card border-catalog-border hover:border-catalog-primary/40 active:bg-catalog-accent inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 font-semibold transition-colors'
 
 function continueProject() {
   if (mode.value.name === 'Builder') return navigateTo({ path: '/submit', query: { type: 'builder', profileUrl: urls.Builder.trim() || undefined } })
@@ -77,18 +74,18 @@ function continueProject() {
 
       <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
         <span class="text-catalog-muted-foreground">Or submit with</span>
-        <div class="flex gap-2">
-          <button
-            v-for="method in methods"
-            :key="method.label"
-            type="button"
-            aria-disabled="true"
-            class="bg-catalog-card border-catalog-border hover:border-catalog-primary/40 active:bg-catalog-accent inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 font-semibold transition-colors"
-          >
-            <UIcon v-if="method.icon" :name="method.icon" class="size-3.5" aria-hidden="true" />
-            {{ method.label }}
+        <div class="flex flex-wrap gap-2">
+          <button type="button" :class="methodStyle" @click="copyPrompt">
+            <UIcon :name="copied ? 'i-lucide-check' : 'i-lucide-copy'" class="size-3.5" aria-hidden="true" />
+            <span aria-live="polite">{{ copied ? 'Copied' : 'Copy Prompt' }}</span>
+          </button>
+          <NuxtLink to="/mcp" external :class="methodStyle">MCP</NuxtLink>
+          <button type="button" disabled :class="methodStyle" class="opacity-60">
+            <UIcon name="i-lucide-terminal" class="size-3.5" aria-hidden="true" />
+            CLI
           </button>
         </div>
+        <p v-if="copyFailed" role="status">Couldn't copy automatically. <NuxtLink to="/mcp" external class="underline">Copy from the MCP page</NuxtLink>.</p>
       </div>
     </div>
   </div>

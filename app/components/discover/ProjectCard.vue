@@ -18,8 +18,7 @@ const builder = computed(() => {
     || builder.name.length > 80 || !isProjectSlug(builder.slug)) return null
   return builder
 })
-const builderLabel = computed(() => builder.value?.name
-  ?? (props.project.claimStatus === 'claimed' ? 'Builder information unavailable' : 'Unclaimed Builder'))
+const builderLabel = computed(() => builder.value?.name ?? 'No verified builder')
 
 onMounted(() => {
   mounted.value = true
@@ -55,6 +54,9 @@ onMounted(() => {
         <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs leading-4 font-semibold text-neutral-950 shadow-sm">
           <span class="size-2.5 rounded-full" :class="dots[project.stage]" />
           {{ project.stage }}
+        </span>
+        <span v-if="!preview" class="absolute top-3 right-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-medium text-neutral-950 shadow-sm">
+          {{ project.claimStatus === 'claimed' ? 'Project claimed' : 'Project unclaimed' }}
         </span>
       </span>
       <span class="info flex min-w-0 items-center gap-2.5 @min-[385px]/card:gap-3">

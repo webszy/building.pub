@@ -13,6 +13,7 @@ type Highlights = Awaited<ReturnType<typeof import('~~/server/services/discover'
 
 export function useDiscoverFeed(home = false) {
   const requestFetch = useRequestFetch()
+  const hydrating = useNuxtApp().isHydrating
   const toast = useToast()
   const auth = import.meta.client && useRuntimeConfig().public.clerkConfigured ? useAuth() : null
   const owner = computed(() => auth && !auth.isLoaded.value ? '' : auth?.userId.value || 'guest')
@@ -36,46 +37,71 @@ export function useDiscoverFeed(home = false) {
   const recentlyAdded = computed(() => highlights.value?.recent.filter(row => visible(row.id)) ?? [])
   let request: AbortController | undefined
 
-  async function loadMore() {
-    if (loading.value || !round.value?.more) return
+  async function loadMore(revalidate = false) {
     const target = round.value
-    const exclude = new Set([...target.cards.map(card => card.id), ...hidden.value])
+    if (loading.value || !target || (!target.more && !revalidate)) return
+    // Rebuild the visible round with its original seed and depth. Don't append
+    // fresh results to cached cards that may no longer be public.
+    const cards = revalidate ? [] : [...target.cards]
+    const depth = Math.min(target.cards.length, maxExclusions)
+    const exclude = new Set([...cards.map(card => card.id), ...hidden.value])
+    const refreshHome = home && (revalidate || !highlights.value)
     const controller = new AbortController()
     request = controller
     loading.value = true
     target.failed = false
     try {
-      const response = await requestFetch('/api/discover', {
-        signal: controller.signal, retry: 0,
-        query: {
-          seed: target.seed, tab: tab.value,
-          category: filters.value.category || undefined, stage: filters.value.stage || undefined,
-          exclude: exclude.size ? [...exclude].slice(0, maxExclusions).join(',') : undefined,
-          home: home && !highlights.value && !filters.value.category ? '1' : undefined,
-        },
-      })
-      if (controller.signal.aborted || target !== round.value) return
-      if (!response.success) throw new Error('Discover unavailable')
-      const data = response.data
-      if (data.highlights) highlights.value = data.highlights
-      const fresh = data.projects.filter(card => !exclude.has(card.id))
-      target.cards.push(...fresh)
-      target.more = data.hasMore && fresh.length > 0
+      const options = { signal: controller.signal, retry: 0 }
+      // Category shortcuts affect only the grid, never the home highlights.
+      if (refreshHome && filters.value.category) {
+        const result = await requestFetch('/api/discover', { ...options, query: { seed: target.seed, home: '1' } })
+        if (controller.signal.aborted || target !== round.value) return
+        if (!result.success) throw new Error('Highlights unavailable')
+        highlights.value = result.data.highlights
+      }
+      do {
+        const response = await requestFetch('/api/discover', {
+          ...options,
+          query: {
+            seed: target.seed, tab: tab.value,
+            category: filters.value.category || undefined, stage: filters.value.stage || undefined,
+            exclude: exclude.size ? [...exclude].slice(0, maxExclusions).join(',') : undefined,
+            home: refreshHome && !cards.length && !filters.value.category ? '1' : undefined,
+          },
+        })
+        if (controller.signal.aborted || target !== round.value) return
+        if (!response.success) throw new Error('Discover unavailable')
+        const data = response.data
+        if (data.highlights) highlights.value = data.highlights
+        const fresh = data.projects.filter(card => !exclude.has(card.id))
+        for (const card of fresh) exclude.add(card.id)
+        cards.push(...fresh)
+        target.more = data.hasMore && fresh.length > 0
+      } while (revalidate && target.more && cards.length < depth)
+      target.cards = cards
       target.loaded = true
     } catch {
-      if (!controller.signal.aborted) target.failed = true
+      if (controller.signal.aborted || target !== round.value) return
+      if (revalidate) {
+        target.cards = []
+        target.more = true
+        target.loaded = false
+        if (home) highlights.value = null
+      }
+      target.failed = true
     } finally {
       if (request === controller) loading.value = false
     }
   }
 
-  function openRound() {
+  function openRound(revalidate = false) {
     request?.abort()
     loading.value = false
     rounds.value[key.value] ??= {
       seed: crypto.randomUUID(), cards: [], more: true, loaded: false, failed: false, top: 0,
     }
-    if (error.value) return
+    if (revalidate && round.value?.loaded) return loadMore(true)
+    if (error.value && !revalidate) return
     if (!round.value?.loaded || (!projects.value.length && hasMore.value)) return loadMore()
   }
 
@@ -123,37 +149,41 @@ export function useDiscoverFeed(home = false) {
       if (target && target === round.value) scrollArea()?.scrollTo({ top: target.top })
     })
   }
-  function switchOwner() {
-    if (!owner.value) return
-    if (account.value && account.value !== owner.value) {
+  function switchOwner(revalidate = false) {
+    if (owner.value && account.value && account.value !== owner.value) {
       rounds.value = {}
       hidden.value = []
       if (home) highlights.value = null
     }
-    account.value = owner.value
+    if (owner.value) account.value = owner.value
     readHidden()
-    void openRound()
+    void openRound(revalidate)
     restore()
   }
   function syncHidden(event: StorageEvent) {
     if (event.key === storageKey() || event.key === null) readHidden()
   }
-  onServerPrefetch(openRound)
+  function resume() {
+    if (document.visibilityState === 'visible') void openRound(true)
+  }
+  onServerPrefetch(() => openRound())
   onMounted(() => {
-    switchOwner()
+    switchOwner(!hydrating)
     window.addEventListener('storage', syncHidden)
+    document.addEventListener('visibilitychange', resume)
   })
-  watch(owner, switchOwner)
+  watch(owner, () => switchOwner(true))
   watch(key, (_, previous) => {
     const last = rounds.value[previous]
     if (last) last.top = scrollArea()?.scrollTop ?? 0
-    void openRound()
+    void openRound(true)
     if (!home) restore()
   }, { flush: 'sync' })
   onBeforeRouteLeave(remember)
   onBeforeUnmount(() => {
     request?.abort()
     window.removeEventListener('storage', syncHidden)
+    document.removeEventListener('visibilitychange', resume)
   })
   return { page, tab, filters, resetFilters, projects, hide, hasMore, loading, loadMore, error, homeBuilders, recentlyAdded }
 }

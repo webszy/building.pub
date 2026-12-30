@@ -213,7 +213,7 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
                     </div>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">
-                    <time :datetime="builder.publishedAt" class="text-[13px] text-catalog-muted-foreground">{{ formatProjectPublishedAt(builder.publishedAt) }}</time>
+                    <time v-if="builder.publishedAt" :datetime="builder.publishedAt" class="text-[13px] text-catalog-muted-foreground">{{ formatProjectPublishedAt(builder.publishedAt) }}</time>
                   </td>
                   <td class="py-3 pr-6 pl-4 text-right">
                     <a

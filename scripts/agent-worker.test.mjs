@@ -20,7 +20,7 @@ const useCodex = process.env.BUILDING_PUB_TEST_CODEX === '1'
 async function sdkClient(t, url) {
   const client = new Client({ name: 'fixture', version: '0.5.0' }, { capabilities: {} })
   t.after(() => client.close())
-  await client.connect(remote ? new StreamableHTTPClientTransport(new URL(url)) : new StdioClientTransport({ command: process.execPath, args: ['scripts/mcp/server.mjs'],
+  await client.connect(url.endsWith('/api/mcp') ? new StreamableHTTPClientTransport(new URL(url)) : new StdioClientTransport({ command: process.execPath, args: ['scripts/mcp/server.mjs'],
     env: { BUILDING_PUB_API_BASE_URL: url } }))
   return client
 }
@@ -35,12 +35,11 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
   // Only the final email transport is replaced. The built queue consumer still
   // selects recipients and performs the publication and idempotency checks.
   const mail = []
+  const invitations = []
   const bundle = await build({
     stdin: { resolveDir: process.cwd(), contents: `
       import worker from './.output/server/index.mjs'
-      export default {
-        fetch: worker.fetch,
-        queue(batch, env, ctx) {
+      function capture(env) {
           const PUBLICATION_EMAIL = {
             async send(message) {
               const response = await env.CAPTURE.fetch('https://capture.invalid/', {
@@ -49,8 +48,16 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
               return response.json()
             },
           }
-          return worker.queue(batch, { ...env, PUBLICATION_EMAIL }, ctx)
+          return { ...env, PUBLICATION_EMAIL }
+      }
+      export default {
+        fetch(request, env, ctx) {
+          const headers = new Headers(request.headers)
+          headers.set('host', new URL(request.url).host)
+          return worker.fetch(new Request(request, { headers }), capture(env), ctx)
         },
+        queue: (batch, env, ctx) => worker.queue(batch, capture(env), ctx),
+        scheduled: (controller, env, ctx) => worker.scheduled(controller, capture(env), ctx),
       }
     ` },
     write: false, bundle: true, platform: 'neutral', format: 'esm',
@@ -63,6 +70,7 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
     PUBLICATION_EMAIL_ENABLED: 'true', PUBLICATION_EMAIL_FROM: 'notices@building.example',
   }
   const mf = new Miniflare({
+    cf: false,
     modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-07-28', compatibilityFlags: ['nodejs_compat'],
     host: '127.0.0.1', d1Databases: { DB: 'test-intake' }, d1Persist: false,
     queueProducers: { INTAKE_QUEUE: { queueName: 'intake', deliveryDelay: 1 } },
@@ -74,7 +82,9 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
       NUXT_CLERK_SECRET_KEY: 'sk_test_only_local_placeholder',
     },
     serviceBindings: { CAPTURE: async (req) => {
-      mail.push(await req.json())
+      const message = await req.json()
+      if (message.subject === 'Confirm a one-time building.pub notice') invitations.push(message)
+      else mail.push(message)
       return Response.json({ messageId: crypto.randomUUID() })
     } },
     outboundService: () => new Response(null, { status: 403 }),
@@ -90,6 +100,8 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
   const url = (await mf.ready).origin + '/api/v1'
   assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/api\/v1$/)
   const client = await (useCodex ? codexClient : sdkClient)(t, remote ? (await mf.ready).origin + '/api/mcp' : url)
+  // Keep both MCP transports connected to the same running Worker and D1.
+  const peer = await sdkClient(t, remote ? url : (await mf.ready).origin + '/api/mcp')
   const call = async (name, args = {}) => {
     const result = await client.callTool({ name, arguments: args })
     checkPrivacy(JSON.stringify(result))
@@ -99,6 +111,11 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
       assert.ok(result.content[0].text.includes(payload.data.url))
       if (payload.data.builderUrl) assert.ok(result.content[0].text.includes(payload.data.builderUrl))
       assert.doesNotMatch(JSON.stringify(payload), /Private proof|receiptId|codeHash|reviewNote|sourceUrl|evidence/)
+    }
+    if (name.startsWith('get_') || name.startsWith('search_')) {
+      const other = await peer.callTool({ name, arguments: args })
+      checkPrivacy(JSON.stringify(other))
+      assert.deepEqual(other.structuredContent, payload)
     }
     return payload
   }
@@ -122,7 +139,6 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
   const first = resultId(one.url)
   const builder = resultId(one.builderUrl)
   assert.notEqual(first, builder)
-  t.diagnostic(JSON.stringify(one).replace(/[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}/g, id => id.slice(0, 8) + '…'))
   await checkResult(mf, first, 'waiting')
   await checkResult(mf, builder, 'waiting')
   const replay = await fetch(url + '/submissions/projects', {
@@ -184,7 +200,8 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
   await post({ ...project, description: 'x'.repeat(17000) }, 413)
   const disabled = await mf.dispatchFetch('https://building.pub/api/admin/agent-tokens', { redirect: 'manual' })
   assert.equal(disabled.status, 404)
-  await checkPublication(mf, d1, call, { builder, first, second, declined, mail, bindings })
+  await checkPublication(mf, d1, call, { builder, first, second, declined, mail, invitations, bindings })
+  assert.equal(invitations.length, 4)
   const { data: duplicate } = await call('submit_project', { ...project, idempotencyKey: 'already-published' })
   assert.equal(duplicate.status, 'already_exists')
   assert.equal(duplicate.url, 'https://building.pub/product/first')
@@ -193,6 +210,16 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
   await post({ ...project, projectUrl: 'https://limit.example' }, 429, { 'x-forwarded-for': '192.0.2.200' })
   assert.equal((await d1.prepare('select count(*) n from agent_jobs').first()).n, 3)
 
+  if (!remote && !useCodex) {
+    await d1.prepare("update submission_rate_limits set attempt_count=60,window_started_at=unixepoch() where bucket_key like 'v1:%'").run()
+    const limited = await client.callTool({ name: 'get_submission_schema', arguments: {} })
+    assert.equal(limited.structuredContent.code, 'RATE_LIMITED')
+    assert.ok(limited.structuredContent.retryAfterSeconds > 0)
+  }
+  const worker = await mf.getWorker()
+  await d1.prepare("insert into agent_jobs(id,operation,idem_key,payload,state,created) values('idle','project','expired','{}','unsent',1)").run()
+  await worker.scheduled({ cron: '*/10 * * * *' })
+  assert.equal(await d1.prepare("select state from agent_jobs where id='idle'").first('state'), 'failed')
   // Exercise the built Nitro adapter, not just the isolated Clerk verifier.
   const body = JSON.stringify({ object: 'event', type: 'user.deleted', data: { id: 'test', deleted: true } })
   const id = 'msg_' + crypto.randomUUID()

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { Progress } from '../../shared/web-receipts'
 import { PROJECT_DESCRIPTION_MAX, PROJECT_TAGLINE_MAX } from '../../shared/projects'
 import type { Database } from '../database/client'
+import { activeAccount } from './account-lifecycle'
 import { agentJobs, builderSubmissions, projects, submissions, webReceipts as receipts } from '../database/schema'
 import { DirectoryError } from '../utils/directory-error'
 import { digest } from './agent/access'
@@ -58,7 +59,7 @@ async function hasCredit(db: Database, workId: string, builderId: string) {
 export async function myReceipts(db: Database, owner: string | null) {
   if (!owner) throw new DirectoryError('UNAUTHORIZED')
   return db.select({ id: receipts.id, kind: receipts.kind, submittedAt: receipts.createdAt })
-    .from(receipts).where(eq(receipts.owner, owner)).orderBy(desc(receipts.createdAt), receipts.id)
+    .from(receipts).where(and(eq(receipts.owner, owner), activeAccount(db, owner))).orderBy(desc(receipts.createdAt), receipts.id)
 }
 
 export async function followReceipt(db: Database, owner: string | null, input: unknown) {
@@ -70,17 +71,18 @@ export async function followReceipt(db: Database, owner: string | null, input: u
   if (!receipt || (receipt.owner !== null ? receipt.owner !== owner : !code || receipt.codeHash !== hash)) {
     throw new DirectoryError('NOT_FOUND')
   }
+  const authority = receipt.owner ? activeAccount(db, receipt.owner) : undefined
   if (action === 'read') return progress(db, receipt)
   if (revision === undefined) throw new DirectoryError('INVALID_BODY')
   if (receipt.decision) {
     if (action !== 'withdraw') throw new DirectoryError('INVALID_BODY')
     const saved = await db.update(receipts).set({ decision: 'withdrawn' })
-      .where(and(eq(receipts.id, id), eq(receipts.decision, 'pending'))).returning()
+      .where(and(eq(receipts.id, id), eq(receipts.decision, 'pending'), authority)).returning()
     if (!saved.length) throw new DirectoryError('NOT_PENDING')
   } else {
     const isBuilder = receipt.kind === 'builder'
     const table = isBuilder ? builderSubmissions : submissions
-    const pending = and(eq(table.id, id), eq(table.status, 'pending'), eq(table.revision, revision))
+    const pending = and(authority, eq(table.id, id), eq(table.status, 'pending'), eq(table.revision, revision))
     const row = await db.select({ followUp: table.followUp }).from(table).where(pending).get()
     if (!row) throw new DirectoryError('STALE_REVISION')
     const followUp = row.followUp ?? {}
@@ -127,7 +129,7 @@ export async function reviewFollowUp(db: Database, reviewer: string, input: unkn
   if (action !== 'request') {
     const saved = await db.update(receipts).set({
       decision: action === 'resolve' ? 'approved' : 'rejected', reviewedBy: reviewer, feedback,
-    }).where(and(eq(receipts.id, id), eq(receipts.decision, 'pending'))).returning({ id: receipts.id })
+    }).where(and(eq(receipts.id, id), eq(receipts.decision, 'pending'), activeAccount(db, reviewer, true))).returning({ id: receipts.id })
     if (!saved.length) throw new DirectoryError('NOT_PENDING')
     return
   }
@@ -135,6 +137,6 @@ export async function reviewFollowUp(db: Database, reviewer: string, input: unkn
   if (!receipt || receipt.decision || revision === undefined) throw new DirectoryError('INVALID_BODY')
   const table = receipt.kind === 'builder' ? builderSubmissions : submissions
   const saved = await db.update(table).set({ followUp: { feedback }, revision: revision + 1 })
-    .where(and(eq(table.id, id), eq(table.status, 'pending'), eq(table.revision, revision))).returning({ id: table.id })
+    .where(and(activeAccount(db, reviewer, true), eq(table.id, id), eq(table.status, 'pending'), eq(table.revision, revision))).returning({ id: table.id })
   if (!saved.length) throw new DirectoryError('STALE_REVISION')
 }

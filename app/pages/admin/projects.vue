@@ -882,7 +882,7 @@ onMounted(async () => {
             <UCheckbox
               v-model="contactVerified" :disabled="!validContact" class="md:col-span-2"
               label="I verified this public business address on the project's official source."
-              description="Allow one publication notice if nobody opted in. Leave unchecked to skip this contact." />
+              description="Invite this contact to confirm if nobody has confirmed yet. Only the recipient can authorize a publication notice. Leave unchecked to skip this contact." />
           </fieldset>
           <p v-if="detail.builderReceiptId" class="text-sm break-words md:col-span-2">Suggested author · <a class="underline" :href="`/admin/projects?builder=${detail.builderReceiptId}`">Review builder</a> · {{ detail.evidence }}</p>
           <p v-if="paired" class="text-sm break-words md:col-span-2">Separate builder submission · {{ paired.name }} ({{ paired.status }}) · {{ paired.source }} · {{ paired.evidence }}</p>

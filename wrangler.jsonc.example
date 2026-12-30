@@ -23,6 +23,8 @@
     "NUXT_CREEM_PAYMENT_ENABLED": "false",
     "NUXT_PUBLIC_CREEM_PAYMENT_ENABLED": "false"
   },
+  "send_email": [{ "name": "PUBLICATION_EMAIL" }],
+  "triggers": { "crons": ["*/10 * * * *"] },
   "ratelimits": [
     {
       "name": "METADATA_RATE_LIMITER",

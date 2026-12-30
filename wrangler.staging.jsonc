@@ -32,5 +32,6 @@
     "producers": [{ "binding": "INTAKE_QUEUE", "queue": "building-pub-staging-submissions" }],
     "consumers": [{ "queue": "building-pub-staging-submissions", "max_batch_size": 1, "max_batch_timeout": 1, "max_concurrency": 1, "max_retries": 5 }]
   },
+  "triggers": { "crons": ["*/10 * * * *"] },
   "ratelimits": [{ "name": "METADATA_RATE_LIMITER", "namespace_id": "1847293631", "simple": { "limit": 30, "period": 60 } }]
 }

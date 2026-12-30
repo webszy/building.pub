@@ -7,6 +7,6 @@ export default defineEventHandler((event) => {
   // original URL. These endpoints neither accept nor require a session.
   const { pathname } = getRequestURL(event)
   if (/^\/(?:mcp|llms\.txt)\/?$/.test(pathname)
-    || /^\/(?:submission-result|api\/mcp|api\/v1|api\/webhooks\/clerk)(?:\/|$)/.test(pathname)) return
+    || /^\/(?:(?:api\/)?submission-result|api\/mcp|api\/v1|api\/webhooks\/clerk)(?:\/|$)/.test(pathname)) return
   return authenticate(event as unknown as Parameters<typeof authenticate>[0])
 })

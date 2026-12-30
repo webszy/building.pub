@@ -27,7 +27,7 @@ function publicBuilder(row: typeof builders.$inferSelect, projectCount: number, 
     githubUrl: row.githubUrl,
     xUrl: row.xUrl,
     linkedinUrl: row.linkedinUrl,
-    publishedAt: row.publishedAt.toISOString(),
+    publishedAt: row.firstPublishedAt?.toISOString() ?? null,
     updatedAt: (row.updatedAt && row.updatedAt > row.publishedAt ? row.updatedAt : row.publishedAt).toISOString(),
     claimStatus,
     projectCount,
@@ -40,7 +40,7 @@ export async function listPublishedBuilders(database: Database) {
     .innerJoin(projects, eq(projects.id, projectBuilders.projectId))
     .where(publicAttribution)
     .groupBy(builders.id)
-    .orderBy(desc(builders.publishedAt), asc(builders.id))
+    .orderBy(desc(builders.firstPublishedAt), asc(builders.id))
 
   return {
     builders: rows.map(row => publicBuilder(row.builder, row.projectCount, row.claimStatus)),
@@ -57,7 +57,7 @@ export async function getPublishedBuilderBySlug(database: Database, slug: string
     .innerJoin(projectBuilders, eq(projectBuilders.builderId, builders.id))
     .innerJoin(projects, eq(projects.id, projectBuilders.projectId))
     .where(and(eq(builders.slug, slug), publicAttribution))
-    .orderBy(desc(projects.publishedAt), asc(projects.id))
+    .orderBy(desc(projects.firstPublishedAt), asc(projects.id))
   if (!rows[0]) return null
   const { id, name, avatarUrl } = rows[0].builder
   return {

@@ -59,14 +59,14 @@ export async function discover(db: Database, input: unknown) {
     category === 'Open Source' ? eq(projects.isOpenSource, true) : category && eq(projects.category, category),
     stage && eq(projects.stage, stage))
   // Only one verified credit per project. Both joins must be optional for unsigned projects.
-  const candidates = await db.select({ id: projects.id, published: projects.publishedAt, builderId: builders.id })
+  const candidates = await db.select({ id: projects.id, published: projects.firstPublishedAt, builderId: builders.id })
     .from(projects)
     .leftJoin(links, and(eq(links.projectId, projects.id), verifiedAttribution))
     .leftJoin(builders, and(eq(builders.id, links.builderId), publicAttribution))
     .where(eligible)
   const totals = await recentCounts(db)
   const pool = candidates.filter(row => !excluded.has(row.id) && (tab !== 'trending' || totals.has(row.id)))
-    .map(row => ({ ...row, published: row.published!.getTime(), impressions: totals.get(row.id) ?? 0 }))
+    .map(row => ({ ...row, published: row.published?.getTime() ?? Number.NEGATIVE_INFINITY, impressions: totals.get(row.id) ?? 0 }))
   const picks = rankDiscover(pool, seed, size, 2, tab)
   const highlights = home ? [...pool].sort((a, b) => b.published - a.published || a.id.localeCompare(b.id)) : []
   const authors = new Map<string, string>()
@@ -74,7 +74,7 @@ export async function discover(db: Database, input: unknown) {
     if (row.builderId && !authors.has(row.builderId)) authors.set(row.builderId, row.id)
     if (authors.size === 3) break
   }
-  const recent = highlights.slice(0, 4)
+  const recent = highlights.filter(row => Number.isFinite(row.published)).slice(0, 4)
   const ids = [...new Set([...picks.map(p => p.id), ...authors.values(), ...recent.map(p => p.id)])]
   const rows = ids.length ? await db.select({
     id: projects.id, name: projects.name, slug: projects.slug, tagline: projects.tagline, category: projects.category,

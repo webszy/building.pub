@@ -6,6 +6,7 @@ import type { Database } from '../../database/client'
 import { projects, builders, submissions } from '../../database/schema'
 import { getPublishedProjectBySlug, listPublishedProjects, publishedProject } from '../projects'
 import { getPublishedBuilderBySlug, listPublishedBuilders } from '../builders'
+import { DirectoryError } from '../../utils/directory-error'
 import { IntakeError } from './access'
 
 export async function catalog(db: Database, name: Tool, input: Fields, base: string) {
@@ -22,7 +23,7 @@ export async function catalog(db: Database, name: Tool, input: Fields, base: str
       'A new project requires projectUrl, name, category and stage. Optionally use a public builderId or a new builder object with its own sourceUrl.',
       'Only for new projects, optionally include projectContactEmail with contactSourceUrl from an official public contact page, repository or store. If unavailable omit both. Never infer an address or copy account email.',
       'Check the result URL first. For a pending project, subscribe_submission_email accepts only an official candidate for administrator verification. Use the resultId from that URL. No idempotency key is needed. Existing contacts cannot be read or replaced.',
-      'Use the result page form for a user who explicitly opts in. A personal opt-in takes priority over a verified candidate for a single publication notice. Never put email in public descriptions or evidence.',
+      'Use the result page form for a user who explicitly opts in. Both personal requests and reviewer-checked candidates require a separate recipient confirmation. Only one confirmed recipient can receive a publication notice. Never put email in public descriptions or evidence.',
       'A new builder may reference a public projectId. For credit only use submit_project with a public projectId and builderId without project fields.',
       'Include evidenceUrl and a short evidence note for every credit. Publication and attribution require human review. No ownership is granted.',
       'Share the returned url and optional builderUrl to check each result. An already_exists response links to existing public content.',
@@ -65,7 +66,8 @@ export async function catalog(db: Database, name: Tool, input: Fields, base: str
 
 export async function exactProject(db: Database, raw: string) {
   const url = normalizeProjectUrl(raw)
-  const row = await db.select({ slug: projects.slug }).from(projects).where(and(publishedProject,
-    sql`(${projects.normalizedUrl} = ${url} or ${projects.id} in (select project_id from ${submissions} where status='approved' and normalized_url=${url}))`)).get()
+  const [row, conflict] = await db.select({ slug: projects.slug }).from(projects).where(and(publishedProject,
+    sql`(${projects.normalizedUrl} = ${url} or ${projects.id} in (select project_id from ${submissions} where status='approved' and normalized_url=${url}))`)).limit(2)
+  if (conflict) throw new DirectoryError('URL_TAKEN')
   return row && await getPublishedProjectBySlug(db, row.slug)
 }

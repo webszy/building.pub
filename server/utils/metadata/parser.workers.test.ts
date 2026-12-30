@@ -74,12 +74,13 @@ async function loadWorkersParser() {
   const script = bundled.outputFiles[0]?.text
   if (!script) throw new Error('HTMLRewriter worker bundle was empty')
   const { Miniflare } = await import(requireFromWrangler.resolve('miniflare')) as {
-    Miniflare: new (options: { modules: boolean, script: string, compatibilityDate: string }) => {
+    Miniflare: new (options: { cf: false, modules: boolean, script: string, compatibilityDate: string }) => {
       dispatchFetch: (url: string, init?: RequestInit) => Promise<Response>
       dispose: () => Promise<void>
     }
   }
   return new Miniflare({
+    cf: false,
     modules: true,
     script,
     compatibilityDate: '2026-07-28',

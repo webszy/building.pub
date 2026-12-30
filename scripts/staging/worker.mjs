@@ -16,6 +16,7 @@ function matches(value, expected) {
 }
 
 export default {
+  scheduled: (controller, env, ctx) => app.scheduled(controller, env, ctx),
   queue: (batch, env, ctx) => app.queue(batch, env, ctx),
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
@@ -25,16 +26,18 @@ export default {
     }
     const headers = new Headers(request.headers)
     const browser = matches(headers.get('authorization'), 'Basic ' + btoa('staging:' + env.STAGING_BROWSER_PASSWORD))
-    const service = /^\/api\/v1\/[a-zA-Z0-9_./%:-]+$/.test(url.pathname) && !/%(2e|2f|5c|25)/i.test(url.pathname)
-      && matches(headers.get('x-building-staging'), env.STAGING_MCP_KEY)
-    if (!browser && !service) {
+    const webhook = request.method === 'POST' && url.pathname === '/api/webhooks/clerk' && !url.search
+    const mcp = request.method === 'POST' && url.pathname === '/api/mcp' && !url.search
+    const v1 = /^\/api\/v1\/[a-zA-Z0-9_./%:-]+$/.test(url.pathname) && !/%(2e|2f|5c|25)/i.test(url.pathname)
+    const service = (mcp || v1) && matches(headers.get('x-building-staging'), env.STAGING_MCP_KEY)
+    if (!browser && !service && !webhook) {
       return new Response(null, { status: 401, headers: { ...protection, 'WWW-Authenticate': 'Basic realm="building.pub staging"' } })
     }
     headers.delete('x-building-staging')
     headers.delete('x-forwarded-host')
-    if (browser) headers.delete('authorization')
-    if (service) headers.delete('cookie')
-    if (/^\/api\/(?:ads|billing|webhooks|discover\/(?:activity|impressions))(?:\/|$)/i.test(url.pathname)) {
+    headers.delete('authorization')
+    if (service || webhook) headers.delete('cookie')
+    if (!webhook && /^\/api\/(?:ads|billing|webhooks|discover\/(?:activity|impressions))(?:\/|$)/i.test(url.pathname)) {
       return new Response(null, { status: 403, headers: protection })
     }
 

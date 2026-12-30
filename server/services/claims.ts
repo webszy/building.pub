@@ -1,11 +1,12 @@
-import { and, desc, eq, exists, inArray, isNull, ne, notExists, or, sql } from 'drizzle-orm'
+import { and, desc, eq, exists, inArray, ne, notExists, or, sql } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/sqlite-core'
 import { z } from 'zod'
 import { isContactSourceUrl } from '../../shared/submission-email'
 import type { Database } from '../database/client'
-import { claimRequests as claims, builders, projectBuilders, projects, publicationChanges as changes, users } from '../database/schema'
+import { claimRequests as claims, builders, projectBuilders, projects, publicationChanges as changes } from '../database/schema'
 import { DirectoryError } from '../utils/directory-error'
 import { publishedProject, publicAttribution } from './projects'
+import { activeAccount as active } from './account-lifecycle'
 import { publication } from './publication'
 import { consumeIpWindow } from './submissions'
 
@@ -25,8 +26,6 @@ const decision = z.strictObject({
   ...version, action: z.enum(['approve', 'reject', 'request', 'revoke']),
   feedback: z.string().trim().max(2000).optional(), note: z.string().trim().max(2000).optional(),
 })
-const active = (db: Database, id: string, admin = false) => exists(db.select({ id: users.id }).from(users)
-  .where(and(eq(users.id, id), isNull(users.disabledAt), admin ? eq(users.role, 'admin') : undefined)))
 const current = (value: z.infer<typeof decision> | { id: string, revision: number }) =>
   and(eq(claims.id, value.id), eq(claims.revision, value.revision))
 const increment = sql<number>`revision + 1`
@@ -53,8 +52,9 @@ async function revoke(db: Database, actor: string, input: { id: string, revision
     admin ? undefined : eq(claims.userId, actor))).returning({ id: claims.id })
   // Never cancel someone else's pending work on a failed release attempt.
   const cancelled = db.update(changes).set({ status: 'rejected', reviewed: now, reviewer: actor })
-    .where(and(eq(changes.claimId, input.id), eq(changes.status, 'pending'),
-      exists(db.select({ id: claims.id }).from(claims).where(and(eq(claims.id, input.id), eq(claims.status, 'revoked'))))))
+    .where(and(eq(changes.claimId, input.id), eq(changes.status, 'pending'), active(db, actor, admin),
+      exists(db.select({ id: claims.id }).from(claims).where(and(eq(claims.id, input.id), eq(claims.status, 'revoked'),
+        eq(claims.revokedBy, actor), eq(claims.revision, input.revision + 1))))))
   const [[saved]] = await db.batch([release, cancelled])
   return requireSaved(saved)
 }
@@ -84,7 +84,7 @@ export async function manage(db: Database, actor: string, input: unknown) {
     .where(and(matching, inArray(claims.status, ['pending', 'needs_info']), active(db, actor))).get()
   const prior = await open()
   if (prior) return prior
-  await consumeIpWindow(db, 'claim:' + actor, new Date(), 10, 3600)
+  await consumeIpWindow(db, 'claim:' + actor, new Date(), 10, 3600, active(db, actor))
   const eligible = visible(db, projectId, builderId)
   const unowned = notExists(db.select({ id: claims.id }).from(claims)
     .where(and(matching, eq(claims.status, 'approved'))))

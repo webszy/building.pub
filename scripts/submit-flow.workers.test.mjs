@@ -63,6 +63,7 @@ test('native workerd, real D1 migrations and API handlers preserve the complete 
   })
   const { Miniflare } = await import(requireFromWrangler.resolve('miniflare'))
   const worker = new Miniflare({
+    cf: false,
     modules: true, script: bundled.outputFiles[0].text, compatibilityDate: '2026-07-28', compatibilityFlags: ['nodejs_compat'],
     d1Databases: { DB: 'isolated-submit-flow' }, d1Persist: false,
     outboundService: async () => new Response('<title>Native &amp; Metadata 🚀</title><meta name="description" content="Initial description"><meta property="og:image" content="/og.png"><link rel="icon" href="/favicon.ico">', { headers: { 'content-type': 'text/html' } }),

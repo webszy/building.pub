@@ -14,6 +14,7 @@ import { prepareSubmission, submissionWindows } from '../submissions'
 import { prepareCredit } from '../web-submissions'
 import { publicAttribution } from '../projects'
 import { listPublishedBuilders } from '../builders'
+import { mailReady } from '../submission-email'
 import { exactProject } from './catalog'
 import { digest, IntakeError, seconds } from './access'
 
@@ -51,6 +52,9 @@ async function existingPath(db: Database, operation: Operation, data: Fields) {
   const matches = (await listPublishedBuilders(db)).builders.filter(b =>
     b.slug === data.slug || identityLinks(b).some(link => links.includes(link)))
   if (matches.length > 1) throw conflict()
+  if (matches[0] && !identityLinks(matches[0]).some(link => links.includes(link))) {
+    throw new IntakeError(409, 'BUILDER_SLUG_CONFLICT_REVIEW_REQUIRED')
+  }
   if (matches[0]) return '/builder/' + matches[0].slug
 }
 
@@ -92,19 +96,27 @@ async function dispatch(db: Database, queue: IntakeQueue | undefined, job: Job) 
   // Acquire the send lease before I/O. A lost acknowledgement can be retried after one minute.
   const [leased] = await db.update(jobs).set({ sent: now }).where(and(pending(job.id), eq(jobs.state, 'unsent'),
     sql`(${jobs.sent} is null or ${jobs.sent} <= ${now - 60})`)).returning({ id: jobs.id })
-  if (!leased) return
-  const lease = and(pending(job.id), eq(jobs.sent, now))
+  // A sender in flight cannot promise success, but another delivery may have completed.
+  const checkHandoff = async () => {
+    const current = await db.select({ state: jobs.state }).from(jobs).where(eq(jobs.id, job.id)).get()
+    if (current?.state === 'succeeded' || current?.state === 'queued') return
+    if (current?.state === 'unsent') throw new IntakeError(503, 'SEND_PENDING_REPLAY_KEY', 30)
+    throw new IntakeError(409, 'INTAKE_CLOSED')
+  }
+  if (!leased) return checkHandoff()
+  const lease = and(pending(job.id), eq(jobs.state, 'unsent'), eq(jobs.sent, now))
   try {
     await queue.send({ id: job.id, v: 2 })
   } catch {
     await db.update(jobs).set({ sent: null }).where(lease)
     throw new IntakeError(503, 'SEND_FAILED_REPLAY_KEY', 30)
   }
-  await db.update(jobs).set({ state: 'queued' }).where(lease)
+  const ack = await db.update(jobs).set({ state: 'queued' }).where(lease).returning({ id: jobs.id }).get()
+  if (!ack) await checkHandoff()
 }
 
 export async function accept(db: Database, queue: IntakeQueue | undefined, bucket: string, operation: Operation,
-  data: Fields, quota: ReturnType<typeof limits>, base: string) {
+  data: Fields, quota: ReturnType<typeof limits>, base: string, env?: unknown) {
   validate(operation, data)
   // Contact data is private and first-write-only. Never retain it in the
   // replay payload, include it in a queue message or copy it into the draft.
@@ -118,6 +130,7 @@ export async function accept(db: Database, queue: IntakeQueue | undefined, bucke
   const payload = JSON.stringify(clean, [...new Set([...Object.keys(clean), ...Object.keys(clean.builder ?? {})])].sort())
   const lookup = () => db.select().from(jobs).where(and(anonymous, eq(jobs.operation, operation), eq(jobs.key, key))).get()
   const replay = async (job: Job) => {
+    if (job.state === 'failed') throw new IntakeError(409, 'INTAKE_CLOSED')
     if (job.payload !== payload) throw new IntakeError(409, 'IDEMPOTENCY_CONFLICT')
     await dispatch(db, queue, job)
     const result = base + '/submission-result/'
@@ -129,6 +142,7 @@ export async function accept(db: Database, queue: IntakeQueue | undefined, bucke
   const path = await existingPath(db, operation, clean)
   if (path) return { status: 'already_exists', url: base + path, message: 'Already listed.' }
   if (!queue) throw new IntakeError(503, 'QUEUE_UNAVAILABLE', 30)
+  if (projectContactEmail && !mailReady(env)) throw new IntakeError(503, 'NOTIFICATIONS_UNAVAILABLE')
   const id = crypto.randomUUID()
   const now = seconds()
   const batch = clean.batchId ?? null
@@ -215,11 +229,26 @@ export async function deliver(db: Database, message: Delivery) {
     if (!permanent && message.attempts < 5) return message.retry({ delaySeconds: Math.min(60, 2 ** message.attempts) })
     const code = error instanceof IntakeError ? error.message : error instanceof DirectoryError ? error.code : 'PROCESSING_FAILED'
     await db.batch([
-      db.update(jobs).set({ state: 'failed', error: code, entity: null, credit: null }).where(pending(body.id)),
+      db.update(jobs).set({ state: 'failed', error: code, entity: null, credit: null, payload: '{}' }).where(pending(body.id)),
       db.update(notices).set({ state: 'closed', updatedAt: seconds(), email: null, projectContactEmail: null, contactSourceUrl: null })
         .where(and(eq(notices.jobId, body.id), eq(notices.state, 'waiting'),
           exists(db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.id, body.id), eq(jobs.state, 'failed')))))),
     ])
   }
   message.ack()
+}
+
+// An abandoned handoff must not depend on another visitor replaying the key.
+// Ignore legacy authenticated jobs and never close a currently leased send.
+export async function expireIntake(db: Database) {
+  const now = seconds()
+  const expired = and(anonymous, active, sql`${jobs.created} <= ${now - 86400}`,
+    sql`(${jobs.sent} is null or ${jobs.sent} <= ${now - 60})`)
+  const due = db.select({ id: jobs.id }).from(jobs).where(expired).orderBy(jobs.created).limit(32)
+  await db.batch([
+    db.update(notices).set({ state: 'closed', updatedAt: now, email: null, projectContactEmail: null, contactSourceUrl: null })
+      .where(and(eq(notices.state, 'waiting'), inArray(notices.jobId, due))),
+    db.update(jobs).set({ state: 'failed', error: 'INTAKE_EXPIRED', payload: '{}', entity: null, credit: null })
+      .where(inArray(jobs.id, due)),
+  ])
 }

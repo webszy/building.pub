@@ -1,6 +1,7 @@
 import { and, eq, exists, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Database } from '../database/client'
+import { activeAccount } from './account-lifecycle'
 import { publicationChanges as changes, projects, builders, projectBuilders } from '../database/schema'
 import { DirectoryError } from '../utils/directory-error'
 import { activeClaim, publishedProject, verifiedAttribution } from './projects'
@@ -58,7 +59,7 @@ export async function publication(db: Database, actor: string, input: unknown, c
       patch: sql`${patch && JSON.stringify(patch)}`.as('patch'), status: sql`'pending'`.as('status'),
       author: sql`${actor}`.as('author'), created: sql`unixepoch()`.as('created'),
       reviewer: sql`null`.as('reviewer'), reviewed: sql`null`.as('reviewed'), decisionId: sql`null`.as('decision_id'),
-    }).from(resource.as('eligible')).where(claim ? exists(activeClaim(db, kind, target, actor, claim.id)) : sql`1`))
+    }).from(resource.as('eligible')).where(claim ? exists(activeClaim(db, kind, target, actor, claim.id)) : activeAccount(db, actor, true)))
       .onConflictDoNothing().returning().get()
     if (!row) throw new DirectoryError('STALE_REVISION')
     return creator ? { id: row.id, kind, target, operation, status: row.status, created: row.created } : row
@@ -68,7 +69,7 @@ export async function publication(db: Database, actor: string, input: unknown, c
   if (!row) throw new DirectoryError('NOT_PENDING')
   const reviewed = sql<number>`unixepoch()`
   if (data.action === 'reject') {
-    const saved = await db.update(changes).set({ status: 'rejected', reviewer: actor, reviewed }).where(pending).returning().get()
+    const saved = await db.update(changes).set({ status: 'rejected', reviewer: actor, reviewed }).where(and(pending, activeAccount(db, actor, true))).returning().get()
     if (!saved) throw new DirectoryError('NOT_PENDING')
     return saved
   }
@@ -80,7 +81,7 @@ export async function publication(db: Database, actor: string, input: unknown, c
   // An action-specific marker gates the second statement even when a concurrent decision won.
   const decisionId = crypto.randomUUID()
   const decide = db.update(changes).set({ reviewer: actor, status: 'approved', reviewed, decisionId })
-    .where(and(pending, authority, exists(eligible(db, row)))).returning()
+    .where(and(pending, activeAccount(db, actor, true), authority, exists(eligible(db, row)))).returning()
   const approved = exists(db.select({ id: changes.id }).from(changes).where(and(eq(changes.id, row.id), eq(changes.decisionId, decisionId))))
   const patch = row.patch
   const common = { updatedAt: new Date(), publishedAt: row.operation === 'withdraw' ? null : row.operation === 'restore' ? new Date() : undefined }

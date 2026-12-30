@@ -7,7 +7,7 @@ import { publishedProject } from './projects'
 // Keep the legacy catalog shape and category vocabulary, without sample products.
 export async function listDirectoryProducts(database: Database): Promise<DirectoryCatalog> {
   const rows = await database.select().from(projects).where(publishedProject)
-    .orderBy(desc(projects.publishedAt), asc(projects.id))
+    .orderBy(desc(projects.firstPublishedAt), asc(projects.id))
   const products = rows.map((row): DirectoryProduct => ({
     slug: row.slug,
     name: row.name,
@@ -16,7 +16,7 @@ export async function listDirectoryProducts(database: Database): Promise<Directo
     logo: row.logoUrl,
     featured: false,
     openSource: row.isOpenSource,
-    addedAt: row.publishedAt!.toISOString(),
+    addedAt: row.firstPublishedAt?.toISOString() ?? null,
   }))
   return { products, categories: categoriesFromProducts(products), supportsFeaturedSort: false }
 }

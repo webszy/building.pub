@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { createTestDatabase } from './test-database.ts'
 import { deliver } from '../server/services/agent/intake.ts'
 import { contactCandidate } from '../server/services/submission-email.ts'
@@ -36,7 +37,9 @@ async function setup(t, overrides = {}) {
       values ('p','b',1,'private-reviewer','Private proof'),('h','u',1,'private-reviewer','Private proof');
   `)
   const queue = []
-  const env = { APP_ENVIRONMENT: 'development', DB: binding, INTAKE_QUEUE: { async send(body) { queue.push(body) } }, ...overrides }
+  const env = { APP_ENVIRONMENT: 'development', DB: binding,
+    PUBLICATION_EMAIL_ENABLED: 'true', PUBLICATION_EMAIL_FROM: 'test@intake.example',
+    PUBLICATION_EMAIL: { send: assert.fail }, INTAKE_QUEUE: { async send(body) { queue.push(body) } }, ...overrides }
   const app = h3.createApp()
   app.use(async (event) => {
     event.context.cloudflare = { env }
@@ -53,7 +56,7 @@ async function setup(t, overrides = {}) {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const origin = 'http://127.0.0.1:' + server.address().port
-  env.APP_URL = origin
+  env.APP_URL = overrides.APP_URL ?? origin
   const endpoint = new URL('/api/mcp', origin)
   const client = new Client({ name: 'loopback-test', version: '0.5' })
   t.after(async () => {
@@ -105,19 +108,19 @@ test('Streamable HTTP SDK discovers anonymous tools and reads the same public en
 })
 
 test('Remote and HTTP replays share a durable job, a pending result and one official candidate', async (t) => {
-  const { origin, database, sqlite, queue, call, connect, submitHTTP } = await setup(t)
+  const { origin, database, sqlite, queue, call, connect, submitHTTP } = await setup(t, { APP_URL: 'https://fixture.example' })
   await connect()
   const accepted = await call('submit_project', project)
   assert.equal(accepted.status, 'accepted')
   const id = accepted.url.split('/').at(-1)
-  assert.equal(accepted.url, origin + '/submission-result/' + id)
+  assert.equal(accepted.url, 'https://fixture.example/submission-result/' + id)
   assert.deepEqual(await call('submit_project', project), accepted)
   const http = await submitHTTP(project)
   assert.equal(http.status, 202)
   assert.deepEqual((await http.json()).data, accepted)
   assert.deepEqual(queue, [{ v: 2, id }])
   const checkWaiting = async () => {
-    const response = await fetch(accepted.url, { redirect: 'error' })
+    const response = await fetch(origin + new URL(accepted.url).pathname, { redirect: 'error' })
     assert.equal(response.status, 200)
     assert.match(response.headers.get('cache-control'), /no-store/)
     assert.match(response.headers.get('x-robots-tag'), /noindex/)
@@ -217,7 +220,7 @@ test('the transport rejects bad origins, missing media types, malformed RPC and 
 })
 
 test('private resources and authority fields are rejected without leaking evidence or draft data', async (t) => {
-  const { endpoint, queue, sqlite } = await setup(t)
+  const { endpoint, queue, sqlite } = await setup(t, { APP_URL: 'https://fixture.example' })
   for (const name of ['get_submission_status', 'supplement_submission', 'approve', 'manage', 'get_submission_email']) {
     const invalid = await post(endpoint, invoke(name, {}), 400)
     assert.equal(invalid.error.code, -32602)
@@ -249,4 +252,30 @@ test('the same loopback writer cannot gain additional capacity by switching betw
   await post(endpoint, invoke('submit_project', second), 429, { 'x-forwarded-for': '192.0.2.9', 'cf-connecting-ip': '192.0.2.9' })
   assert.equal(queue.length, 1)
   assert.equal(sqlite.prepare('select count(*) n from agent_jobs').get().n, 1)
+})
+
+test('stdio forwards only valid delay seconds from a 429 Retry-After header', async (t) => {
+  let retry
+  const server = createServer((_req, response) => {
+    if (retry !== undefined) response.setHeader('Retry-After', retry)
+    response.writeHead(429, { 'content-type': 'application/json' })
+    response.end(JSON.stringify({ success: false, code: 'RATE_LIMITED' }))
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const client = new Client({ name: 'stdio-retry-test', version: '1' })
+  t.after(async () => {
+    await client.close()
+    server.closeAllConnections()
+    server.close()
+  })
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: ['scripts/mcp/server.mjs'],
+    env: { BUILDING_PUB_API_BASE_URL: 'http://127.0.0.1:' + server.address().port + '/api/v1' },
+  }))
+  for (retry of ['17', undefined, 'invalid', '-1', '0.5', '1e2']) {
+    const result = await client.callTool({ name: 'get_submission_schema', arguments: {} })
+    assert.equal(result.structuredContent.code, 'RATE_LIMITED')
+    assert.equal(result.structuredContent.retryAfterSeconds, retry === '17' ? 17 : undefined)
+  }
 })

@@ -95,6 +95,7 @@ async function loadBuiltWorker(outboundService: () => Promise<Response>) {
     if (value) runtimeBindings[key] = value
   }
   return new Miniflare({
+    cf: false,
     modules: true,
     script,
     compatibilityDate: '2026-07-28',

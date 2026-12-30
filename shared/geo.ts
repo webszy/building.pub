@@ -38,15 +38,15 @@ function references(kind: Kind, rows: Link[]) {
   return [...unique.values()]
 }
 
-function detail(kind: Kind, row: Link & { publishedAt: string, updatedAt: string }, entity: Record<string, unknown>) {
+function detail(kind: Kind, row: Link & { publishedAt: string | null, updatedAt: string }, entity: Record<string, unknown>) {
   const name = text(row.name, 80)
-  if (!name || !isProjectSlug(row.slug) || !row.publishedAt) return null
+  if (!name || !isProjectSlug(row.slug) || !row.updatedAt) return null
   const url = urlFor(kind, row.slug)
   const id = url + '#' + kind
   // The dates describe this directory page, not a product release or a person.
   return graph({
     '@type': kind === 'builder' ? 'ProfilePage' : 'WebPage', '@id': url + '#page', url, name,
-    datePublished: row.publishedAt, dateModified: row.updatedAt,
+    ...(row.publishedAt && { datePublished: row.publishedAt }), dateModified: row.updatedAt,
     mainEntity: { '@id': id }, isPartOf: { '@id': website['@id'] }, breadcrumb: { '@id': url + '#breadcrumb' },
   }, {
     '@id': id, name, url, ...entity,

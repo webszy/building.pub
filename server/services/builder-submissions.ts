@@ -3,6 +3,7 @@ import { identityLinks, type BuilderProfile } from '../../shared/builders'
 import type { SubmissionStatus } from '../../shared/projects'
 import { parseHttpUrl } from '../../shared/submissions'
 import type { Database } from '../database/client'
+import { activeAccount } from './account-lifecycle'
 import { builders, builderSubmissions as requests, projects, projectBuilders, submissions, publicationChanges } from '../database/schema'
 import { DirectoryError, directoryErrorFromDatabase } from '../utils/directory-error'
 import { requiredProfile, reviewText } from './builder-profile'
@@ -50,7 +51,9 @@ export async function prepareBuilderSubmission(
 export async function createBuilderSubmission(db: Database, input: unknown, submittedBy: string, now = new Date()) {
   const values = await prepareBuilderSubmission(db, input, now, submittedBy)
   try {
-    await db.insert(requests).values(values)
+    await db.insert(requests).values({
+      ...values, id: sql`case when ${activeAccount(db, submittedBy, true)} then ${values.id} end`,
+    })
     return { id: values.id, status: values.status }
   } catch (error) {
     throw directoryErrorFromDatabase(error, 'INVALID_BODY')
@@ -82,7 +85,7 @@ export async function reviewBuilderSubmission(
   const request = await getBuilderSubmission(db, id)
   if (request.status !== 'pending') throw new DirectoryError('NOT_PENDING')
   if ((input.revision ?? 0) !== request.revision) throw new DirectoryError('STALE_REVISION')
-  const pending = and(eq(requests.id, id), eq(requests.status, 'pending'), eq(requests.revision, request.revision))
+  const pending = and(activeAccount(db, reviewerId, true), eq(requests.id, id), eq(requests.status, 'pending'), eq(requests.revision, request.revision))
   const feedback = reviewText(input.feedback)
   const audit = {
     reviewedBy: reviewerId, reviewedAt: now, reviewNote: reviewText(input.reviewNote),
@@ -133,6 +136,7 @@ export async function reviewBuilderSubmission(
       linkedinUrl: sql`${profile.linkedinUrl ?? null}`.as('linkedin_url'),
       updatedAt: sql`${seconds}`.as('updated_at'),
       publishedAt: sql`null`.as('published_at'),
+      firstPublishedAt: sql`null`.as('first_published_at'),
       createdAt: sql`${seconds}`.as('created_at'),
     }).from(requests).where(and(pending, unchanged)))
     const [, [saved]] = await db.batch([insert, approve])

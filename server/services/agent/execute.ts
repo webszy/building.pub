@@ -18,7 +18,7 @@ export async function agentContext(event: Parameters<typeof getDatabase>[0]) {
   const base = resolveTrustedAppOrigin(event)
   const bucket = await submissionBucketKey(event)
   await consumeIpWindow(db, 'v1:' + bucket, new Date(), quota.reads, 60)
-  return { db, base, bucket, quota, queue: env.INTAKE_QUEUE as IntakeQueue | undefined }
+  return { db, env, base, bucket, quota, queue: env.INTAKE_QUEUE as IntakeQueue | undefined }
 }
 
 export async function executeTool(context: Awaited<ReturnType<typeof agentContext>>, name: Tool, raw: Record<string, unknown>) {
@@ -27,12 +27,12 @@ export async function executeTool(context: Awaited<ReturnType<typeof agentContex
   if (errors.length) throw new IntakeError(400, 'INVALID_FIELDS', undefined, errors)
   if (name === 'subscribe_submission_email') {
     const { resultId, ...contact } = raw
-    return addSubmissionEmail(db, String(resultId), contact, bucket, 'official')
+    return addSubmissionEmail(db, String(resultId), contact, bucket, 'official', context.env)
   }
   const data = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v])) as Fields
   if (tools[name].method === 'GET') {
     const result = await catalog(db, name, data, base)
     return name === 'get_submission_schema' ? { ...result, limits: quota, candidateBodyBytes: 4096, maxBodyBytes: REVIEW_BODY_MAX } : result
   }
-  return accept(db, queue, bucket, name === 'submit_project' ? 'project' : 'builder', data, quota, base)
+  return accept(db, queue, bucket, name === 'submit_project' ? 'project' : 'builder', data, quota, base, context.env)
 }

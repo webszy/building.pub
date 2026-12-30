@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { sql } from 'drizzle-orm'
 import { createTestDatabase } from './test-database.ts'
 import { activitySummary, recordAction } from '../server/services/analytics.ts'
 import { recordImpressions } from '../server/services/discover.ts'
@@ -61,6 +62,7 @@ test('consent, fixed shape, actor confirmation and revision guards fail closed',
   for (const extra of [{ analytics: false }, { count: 5 }, { url: 'private' }, { occurred: 1 }, { source: 'other' }]) {
     await assert.rejects(recordAction(db, { ...input, ...extra }, 'test'), { code: 'INVALID_BODY' })
   }
+  await db.run(sql`insert into users(id,clerk_user_id,role,created_at,updated_at,last_seen_at) values ('reviewer','reviewer','admin',1,1,1)`)
   const change = (action, args = {}) => publication(db, 'reviewer', { action, kind: 'builder', target: 'owner', confirmed: true, ...args })
   await assert.rejects(change('withdraw', { confirmed: false }))
   await assert.rejects(change('edit', { name: 'Owner', summary: '', description: '' }), { code: 'INVALID_BODY' })

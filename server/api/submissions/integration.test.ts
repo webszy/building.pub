@@ -109,7 +109,11 @@ test('the generated migration preserves a URL-only row and all Project/Billing d
 test('the actual Submission handler persists structured fields with fixed pending ownership and returns a real receipt', async () => {
   const db = createTestDatabase()
   try {
-    const request = event({ ...body, status: 'approved', reviewedBy: 'attacker', reviewedAt: 'now', projectId: 'attacker', publishedAt: 'now', role: 'admin' }, db.binding)
+    const forged = event({ ...body, status: 'approved', reviewedBy: 'attacker', reviewedAt: 'now', projectId: 'attacker', publishedAt: 'now', role: 'admin' }, db.binding)
+    assert.equal((await post(handlerEvent(forged))).success, false)
+    assert.equal(forged.status, 400)
+    assert.equal((await db.database.select().from(submissions)).length, 0)
+    const request = event(body, db.binding)
     const result = await post(handlerEvent(request))
     assert.equal(request.status, 201)
     assert.equal(result.success, true)
@@ -412,8 +416,12 @@ test('Web receipt handlers derive two account identities only from Clerk and D1'
     return handlerEvent(input)
   }
   for (const name of ['first', 'second']) {
-    const response = await webSubmit(as(name, { batchId: crypto.randomUUID(), codes: [], relationship: 'creator',
-      project: { ...body, projectUrl: 'https://accounts.example/' + name, submittedBy: 'admin', status: 'approved' } }))
+    const project = { ...body, projectUrl: 'https://accounts.example/' + name }
+    const intake = { batchId: crypto.randomUUID(), codes: [], relationship: 'creator', project }
+    const forged = await webSubmit(as(name, { ...intake, project: { ...project, submittedBy: 'admin', status: 'approved' } }))
+    assert.equal(!forged.success && forged.code, 'INVALID_BODY')
+    assert.equal((await db.database.select().from(submissions).where(eq(submissions.url, project.projectUrl))).length, 0)
+    const response = await webSubmit(as(name, intake))
     assert.ok(response.success)
     assert.equal(response.data.guest, false)
     const id = response.data.receipts[0]!.id

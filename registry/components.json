@@ -889,7 +889,7 @@
       "name": "DiscoverProjectCard",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "展示 Discover 项目、阶段及公开署名，分别提供详情、作者和隐藏操作。",
+      "purpose": "展示 Discover 项目、阶段、认领状态及独立的公开署名，分别提供详情、作者和隐藏操作。",
       "keywords": [
         "discover",
         "project",
@@ -979,9 +979,11 @@
       "name": "HomeSubmissionCard",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "从首页预填项目或作者投稿入口。",
+      "purpose": "从首页预填项目或作者投稿入口、复制 Agent 提示词或打开 MCP 文档。",
       "keywords": [
         "HomeSubmissionCard",
+        "mcp",
+        "copy prompt",
         "discover",
         "get started",
         "submit",

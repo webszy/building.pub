@@ -97,6 +97,12 @@ async function listing(read, call, kind, slug, claimStatus, relations) {
   const canonical = site + path
   const html = await read(path)
   const body = visibleBody(html)
+  const head = html.split('</head>')[0]
+  for (const key of ['<title>', 'name="description"', 'name="robots"', 'rel="canonical"',
+    'property="og:title"', 'property="og:image"', 'property="og:description"', 'property="og:url"',
+    'name="twitter:card"', 'name="twitter:title"', 'name="twitter:image"', 'name="twitter:description"']) {
+    assert.equal(head.split(key).length, 2, path + ' ' + key)
+  }
   const graph = graphFrom(html)
   const page = graph.find(node => node['@id'] === canonical + '#page')
   const entity = graph.find(node => node['@id'] === canonical + '#' + kind)
@@ -198,6 +204,32 @@ async function notify(mf, id, email, status = 200, origin) {
   return result
 }
 
+async function confirmRecipient(mf, db, invitations, recipient, result) {
+  const find = () => invitations.filter(message => message.to === recipient)
+  for (let i = 0; i < 80 && !find().length; i++) await wait(150)
+  assert.equal(find().length, 1, 'one invitation per recipient')
+  const message = find()[0]
+  const prefix = site + '/api/submission-result/consent'
+  assert.ok(message.text.includes(site + '/submission-result/' + result))
+  assert.ok(message.text.includes(prefix + '?action=decline#'))
+  const link = message.text.split(/\s+/).find(link => link.startsWith(prefix + '#'))
+  assert.ok(link)
+  const [id, token] = new URL(link).hash.slice(1).split('.')
+  const scanned = await mf.dispatchFetch(prefix)
+  assert.equal(scanned.status, 200)
+  assert.match(scanned.headers.get('cache-control'), /no-store/)
+  assert.match(scanned.headers.get('x-robots-tag'), /noindex/)
+  assert.equal(scanned.headers.get('referrer-policy'), 'no-referrer')
+  assert.doesNotMatch(await scanned.text(), /_nuxt|clerk|analytics|script src/i)
+  const verified = () => db.prepare('select verified_id from submission_notifications where id=?').bind(result).first('verified_id')
+  assert.equal(await verified(), null)
+  const post = () => mf.dispatchFetch(prefix, { method: 'POST', headers: { origin: site, 'content-type': 'application/json' },
+    body: JSON.stringify({ id, token, action: 'confirm' }) })
+  assert.equal((await post()).status, 200)
+  assert.equal(await verified(), id)
+  assert.equal((await post()).status, 404)
+}
+
 async function checkDelivery(db, mail, count) {
   const delivered = () => db.prepare("select count(*) n from submission_notifications where state='sent'").first()
   for (let i = 0; i < 60 && (await delivered()).n < count; i++) await wait(200)
@@ -259,9 +291,9 @@ export async function checkResult(mf, id, state) {
   return body
 }
 
-export async function checkPublication(mf, db, call, { builder, first, second, declined, mail, bindings }) {
+export async function checkPublication(mf, db, call, { builder, first, second, declined, mail, invitations, bindings }) {
   const queue = await mf.getQueueProducer('INTAKE_QUEUE')
-  const admin = await reviewHandlers(db, { ...bindings, INTAKE_QUEUE: queue })
+  const admin = await reviewHandlers(db, { ...bindings, INTAKE_QUEUE: queue, PUBLICATION_EMAIL: { send: assert.fail } })
   const read = async (path, status = 200, origin = site) => {
     const response = await mf.dispatchFetch(origin + path, { redirect: 'manual' })
     const body = await response.text()
@@ -297,6 +329,33 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
     assert.doesNotMatch(await read('/api/projects'), /Reviewed title/)
     assert.equal((await call('search_projects', { url: 'https://one.example' })).data.items.length, 0)
   }
+  // Nine independent reads of the same Worker. Advance only the synthetic
+  // read window between editorial events, never change production quotas.
+  const stage = async (name, expected, count, claimed = false) => {
+    await db.prepare("update submission_rate_limits set window_started_at=unixepoch()-61 where bucket_key like 'v1:%'").run()
+    const visible = !!expected
+    const [directory, builders, discover, sitemap] = await Promise.all([
+      read('/directory'), read('/builders'), read('/api/discover?seed=review'), xml(),
+    ])
+    const items = JSON.parse(discover).data.projects
+    const firstItem = items.find(row => row.slug === 'first')
+    assert.equal(firstItem?.name, expected)
+    assert.equal(firstItem?.builder?.slug, count ? 'fixture' : undefined)
+    assert.equal(visibleBody(directory).includes('href="/product/first"'), visible)
+    assert.equal(visibleBody(builders).includes('href="/builder/fixture"'), count > 0)
+    assert.equal(sitemap.includes('<loc>' + site + '/product/first</loc>'), visible)
+    assert.equal(sitemap.includes('<loc>' + site + '/builder/fixture</loc>'), count > 0)
+    const closed = name === 'withdrawn' ? 'unavailable' : 'waiting'
+    await checkResult(mf, first, visible ? '/product/first' : closed)
+    await checkResult(mf, builder, count ? '/builder/fixture' : closed)
+    if (visible) {
+      const current = await checkFirst(claimed ? 'claimed' : 'unclaimed', count ? ['fixture'] : [])
+      assert.equal(current.dto.name, expected)
+    } else await checkMissing()
+    if (count) await checkProfile(...(count === 2 ? ['first', 'second'] : ['first']))
+    else await checkNoProfile()
+    console.log('Publication stage verified', name)
+  }
   await admin('stats', {}, '', false)
   await admin('change', {}, '', false)
   await admin('project', {}, first, false)
@@ -319,9 +378,14 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
   assert.equal((await db.prepare("select count(*) n from submission_notifications where state='waiting'").first()).n, 3)
   await checkResult(mf, first, 'waiting')
   await checkResult(mf, builder, 'waiting')
+  for (let i = 0; i < 80 && invitations.length < 3; i++) await wait(150)
+  assert.equal(invitations.length, 3)
+  await confirmRecipient(mf, db, invitations, 'qa-active@example.org', first)
+  await confirmRecipient(mf, db, invitations, 'qa-builder@example.org', builder)
+  assert.equal(mail.length, 0)
   await admin('builder', { action: 'reject', reviewNote: 'Private proof' }, declined)
   await checkResult(mf, declined, 'unavailable')
-  await checkMissing()
+  await stage('pending', undefined, 0)
   const person = await admin('builder', {
     action: 'approve', reviewNote: 'Private proof',
     profile: { name: 'Fixture', slug: 'fixture', type: 'Team', headline: 'Design team', bio: 'Public studio notes', websiteUrl: 'https://studio.example' },
@@ -343,23 +407,18 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
   await checkResult(mf, first, '/product/first')
   await checkResult(mf, second, '/product/second')
   await checkResult(mf, builder, 'waiting')
+  assert.equal(mail.filter(m => m.text.includes('/product/second')).length, 0)
+  await confirmRecipient(mf, db, invitations, 'qa-official@two.example', second)
   await checkDelivery(db, mail, 2)
   checkMessage(mail, '/product/first', 'qa-active@example.org', 'Unique fixture first')
   checkMessage(mail, '/product/second', 'qa-official@two.example', 'Unique fixture second')
+  const originalName = 'Unique fixture first'
+  await stage('published', originalName, 0)
   const target = { target: a, kind: 'project', confirmed: true }
   const unsigned = await checkFirst('unclaimed', [])
   assert.equal(unsigned.dto.name, 'Unique fixture first')
   assert.equal(unsigned.dto.description, 'Visible work')
   assert.equal(unsigned.dto.websiteUrl, 'https://one.example')
-  await db.prepare(`insert into users(id,clerk_user_id,role,primary_email,created_at,updated_at,last_seen_at)
-    values ('qa-member','qa-clerk-member','user','qa-member@example.org',1,1,1)`).run()
-  const request = await admin('manage', {
-    ...target, action: 'claim', sourceUrl: 'https://one.example/control', evidence: 'Private proof of control',
-  })
-  await admin('claim', { action: 'approve', id: request.id, revision: 0, confirmed: true, note: 'Private proof' })
-  const claimed = await checkFirst('claimed', [])
-  assert.match(visibleBody(claimed.html), /Claimed Project/)
-  assert.deepEqual(claimed.graph, unsigned.graph, 'Management cannot confer authorship')
   const credit = (projectId, action = 'verify') => admin('credit', { projectId, builderId: person.builderId, action, evidence: 'Private proof' })
   await credit(a)
   await checkResult(mf, builder, '/builder/fixture')
@@ -368,6 +427,19 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
   assert.equal((await db.prepare(`select count(*) n from submission_notifications
     where email is not null or project_contact_email is not null or contact_source_url is not null`).first()).n, 0)
   await credit(b)
+  await stage('credited', originalName, 2)
+  const credited = await checkFirst('unclaimed', ['fixture'])
+  const creditedBuilder = await checkProfile('first', 'second')
+  await db.prepare(`insert into users(id,clerk_user_id,role,primary_email,created_at,updated_at,last_seen_at)
+    values ('qa-member','qa-clerk-member','user','qa-member@example.org',1,1,1)`).run()
+  const request = await admin('manage', {
+    ...target, action: 'claim', sourceUrl: 'https://one.example/control', evidence: 'Private proof of control',
+  })
+  await admin('claim', { action: 'approve', id: request.id, revision: 0, confirmed: true, note: 'Private proof' })
+  await stage('claimed', originalName, 2, true)
+  const claimed = await checkFirst('claimed', ['fixture'])
+  assert.match(visibleBody(claimed.html), /Claimed Project/)
+  assert.deepEqual(claimed.graph, credited.graph, 'Management cannot confer authorship')
   const before = await checkFirst()
   const published = before.html
   const head = published.split('</head>')[0]
@@ -433,6 +505,7 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
   const approve = row => propose('approve', { id: row.id })
   const patch = { name: 'Reviewed title', summary: 'Updated summary', description: 'Reviewed text </script><script>unsafe()</script>' }
   const change = await admin('manage', { ...target, action: 'edit', ...patch })
+  await stage('edit-pending', originalName, 2, true)
   const pending = await checkFirst()
   assert.doesNotMatch(pending.html, /Reviewed title|Updated summary|Reviewed text/)
   assert.deepEqual(pending.dto, before.dto)
@@ -440,6 +513,7 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
   assert.equal(await xml(), initial)
   await wait(1100)
   await approve(change)
+  await stage('edited', patch.name, 2, true)
   const edited = await checkFirst()
   const revised = edited.html
   assert.equal(edited.dto.name, patch.name)
@@ -455,12 +529,13 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
   console.log('SSR evidence', head.match(/<title>[^<]+/)[0], revised.match(/<title>[^<]+/)[0],
     initial.match(/<url><loc>[^<]+product\/first.*<\/url>/)[0], after.match(/<url><loc>[^<]+product\/first.*<\/url>/)[0])
   await credit(b, 'unlink')
+  await stage('unlinked', patch.name, 1, true)
   const remaining = await checkProfile('first')
   assert.doesNotMatch(remaining.html, /href="\/product\/second"|Unique fixture second/)
   assert.equal(remaining.dto.projects[0].name, patch.name)
   await listing(read, call, 'project', 'second', 'unclaimed', [])
   await approve(await admin('manage', { ...target, action: 'withdraw' }))
-  await checkMissing()
+  await stage('withdrawn', undefined, 0)
   await checkResult(mf, first, 'unavailable')
   await checkResult(mf, builder, 'unavailable')
   await checkNoProfile()
@@ -470,10 +545,12 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
   await approve(await propose('restore'))
   await checkResult(mf, first, '/product/first')
   await checkResult(mf, builder, '/builder/fixture')
+  await stage('restored', patch.name, 1, true)
   const restored = await checkFirst()
   assert.equal(restored.dto.name, patch.name)
   assert.equal(restored.dto.id, a)
-  await checkProfile('first')
+  assert.equal(restored.dto.publishedAt, unsigned.dto.publishedAt)
+  assert.equal((await checkProfile('first')).dto.publishedAt, creditedBuilder.dto.publishedAt)
   await credit(b)
   await checkDeleted(db, read, call)
   // Wait past the configured one-second local queue delay after restore and re-verification.

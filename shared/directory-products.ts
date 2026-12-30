@@ -27,7 +27,7 @@ export interface DirectoryProduct {
   logo: string | null
   featured: boolean
   openSource: boolean
-  addedAt: string
+  addedAt: string | null
 }
 
 export interface DirectoryCatalog {
@@ -361,7 +361,7 @@ export function sortDirectoryProducts(products: readonly DirectoryProduct[], sor
       const featureDelta = Number(Boolean(b.featured)) - Number(Boolean(a.featured))
       if (featureDelta !== 0) return featureDelta
     }
-    const dateDelta = b.addedAt.localeCompare(a.addedAt)
+    const dateDelta = (b.addedAt ?? '').localeCompare(a.addedAt ?? '')
     if (dateDelta !== 0) return dateDelta
     return a.name.localeCompare(b.name, 'en')
   })

@@ -24,7 +24,7 @@
 
 ## HomeDirectory
 
-首页复用 DiscoverFeed，按分类浏览公开项目，每批最多 18 项。首次查询还显示最多三位有公开署名的开发者及四条带真实公开日期的最近收录。快捷入口和分类按钮只筛选 Projects。无 Props 或插槽。
+首页复用 DiscoverFeed，按分类浏览公开项目，每批最多 18 项。首次查询还显示最多三位有公开署名的开发者及四条带真实公开日期的最近收录。快捷入口和分类按钮只筛选 Projects。返回已打开的页面或恢复前台时重验列表、开发者和最近收录，沿用已有的筛选、隐藏及滚动位置。无 Props 或插槽。
 
 开发者卡片右侧从上到下展示 GitHub、X（@）和个人网站图标。地址由每位开发者的 `links` 提供。地址为空时不渲染 `href`，底部项目入口独立跳转。
 
@@ -53,7 +53,7 @@ import { homeBuilders } from '~/data/discover-home'
 
 ## HomeSubmissionCard
 
-仅在首页展示。默认选择 Project，点击 Continue 或按回车进入 `/submit`。有输入时通过 `projectUrl` 查询参数预填项目地址，留空则直接打开提交页。Project 和 Builder 分别保留本地输入。Builder 的 Continue 进入 `/submit?type=builder`，仅预填公开来源。Prompt、MCP、CLI 仍为预留入口。无 Props 或插槽。
+仅在首页展示。默认选择 Project，点击 Continue 或按回车进入 `/submit`。有输入时通过 `projectUrl` 查询参数预填项目地址，留空则直接打开提交页。Project 和 Builder 分别保留本地输入。Builder 的 Continue 进入 `/submit?type=builder`，仅预填公开来源。Copy Prompt 与 /mcp 共用经过确认的提交提示词，复制失败时提供手动复制的页面入口。MCP 打开该页，CLI 继续禁用。无 Props 或插槽。
 
 ```vue
 <HomeSubmissionCard />
@@ -161,7 +161,7 @@ const { filters, resetFilters } = useDiscoverFeed()
 
 ## DiscoverProjectCard
 
-整卡采用 5:4，最小高度 230px。必填的 `project` 是 DiscoverProject，可选的 `eager` 仅用于首屏封面。可选的 `preview` 在投稿预览时禁用隐藏和曝光。无插槽。主区域进入项目，已核实的公开作者独立链接到主页，未认领也可署名。缺图和未署名时使用占位。Not interested 发出 `hide`，由父级提供浏览器本地隐藏和撤销。没有点赞系统。开发示例允许缺少详情地址。
+整卡采用 5:4，最小高度 230px。必填的 `project` 是 DiscoverProject，可选的 `eager` 仅用于首屏封面。可选的 `preview` 在投稿预览时禁用隐藏和曝光。无插槽。主区域进入项目，已核实的公开作者独立链接到主页，未认领也可署名。项目认领状态单独展示，未署名显示 No verified builder。投稿预览不显示认领状态。Not interested 发出 `hide`，由父级提供浏览器本地隐藏和撤销。没有点赞系统。开发示例允许缺少详情地址。
 
 ```vue
 <script setup lang="ts">

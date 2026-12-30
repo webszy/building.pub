@@ -1,7 +1,7 @@
 import { parseSubmissionBody, SUBMISSION_BODY_MAX } from '../../../shared/submissions'
 import { runDatabaseOperation } from '../../database/client'
 import { recordConversion } from '../../services/ads'
-import { createSubmission } from '../../services/submissions'
+import { createSubmission, editableProject } from '../../services/submissions'
 import { DirectoryError, handleDirectoryError } from '../../utils/directory-error'
 import {
   assertJsonWrite,
@@ -16,13 +16,19 @@ export default defineEventHandler(async (event) => {
     const body = await readLimitedJson(event, SUBMISSION_BODY_MAX)
     const parsed = parseSubmissionBody(body)
     if (!parsed.ok) throw new DirectoryError(parsed.code)
+    const { author, ...fields } = body as Record<string, unknown>
+    // The original URL-only endpoint ignores extra flat client metadata.
+    // It never accepts nested data or server-owned identity/review fields.
+    const reserved = /^(?:id|projectId|owner(?:User)?Id|owner|userId|role|(?:is)?admin|actor|status|approved|published|verified|claimId|(?:reviewed|submitted|published|approved|verified)(?:At|By))$/i
+    if (parsed.project ? !editableProject(fields) : Object.entries(fields).some(([key, value]) =>
+      reserved.test(key) || (value !== null && typeof value === 'object'))) throw new DirectoryError('INVALID_BODY')
     const bucketKey = await submissionBucketKey(event)
     const now = new Date()
 
     const data = await runDatabaseOperation(event, database => createSubmission(database, {
       projectUrl: parsed.projectUrl,
       project: parsed.project,
-      author: (body as Record<string, unknown>).author,
+      author,
       bucketKey,
       now,
     }))

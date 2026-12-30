@@ -11,11 +11,15 @@ type Result = 'missing' | 'waiting' | 'closed' | { path: string, target: string,
 
 async function builderResult(db: Database, id: string, credit: string | null): Promise<Result> {
   const request = await db.select({
-    status: profiles.status, builderId: profiles.builderId, projectId: profiles.projectId, published: builders.publishedAt,
+    status: profiles.status, builderId: profiles.builderId, published: builders.publishedAt,
+    projectId: sql<string | null>`coalesce(${profiles.projectId}, ${submissions.projectId})`,
   }).from(profiles).leftJoin(builders, eq(builders.id, profiles.builderId))
+    .leftJoin(submissions, and(eq(submissions.id, profiles.projectSubmissionId), eq(submissions.status, 'approved')))
     .where(eq(profiles.id, id)).get()
   if (request?.status === 'pending') return 'waiting'
   if (request?.status !== 'approved' || !request.builderId) return 'closed'
+  if (request.projectId && !await db.select({ id: projects.id }).from(projects)
+    .where(and(eq(projects.id, request.projectId), publishedProject)).get()) return 'closed'
   if (request.published) {
     // A proposal for an existing work cannot be satisfied by a different credit.
     const target = await db.select({ slug: builders.slug, name: builders.name }).from(builders)
@@ -26,6 +30,9 @@ async function builderResult(db: Database, id: string, credit: string | null): P
     if (target && isProjectSlug(target.slug)) return { path: '/builder/' + target.slug, name: target.name, target: 'builder:' + request.builderId }
     return request.projectId && credit ? 'waiting' : 'closed'
   }
+  // A named work is no longer available to this unpublished profile after
+  // its reservation was released. A general first-work proposal can still wait.
+  if (request.projectId && !credit) return 'closed'
   // A new profile starts unpublished until an editor verifies a public work.
   const withdrawn = await db.select({ id: changes.id }).from(changes).where(and(
     eq(changes.kind, 'builder'), eq(changes.target, request.builderId),

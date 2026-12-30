@@ -884,6 +884,7 @@ export const projects = sqliteTable(
     publishedAt: integer('published_at', {
       mode: 'timestamp',
     }),
+    firstPublishedAt: integer('first_published_at', { mode: 'timestamp' }),
     createdAt: integer('created_at', {
       mode: 'timestamp',
     }).notNull(),
@@ -985,6 +986,7 @@ export const submissionNotifications = sqliteTable('submission_notifications', {
   projectContactEmail: text('project_contact_email'),
   contactSourceUrl: text('contact_source_url'),
   confirmedBy: text('confirmed_by'),
+  verifiedId: text('verified_id'),
   target: text('target').unique(),
   state: text('state', { enum: ['waiting', 'queued', 'sending', 'sent', 'closed', 'disabled', 'failed'] }).notNull().default('waiting'),
   error: text('error'),
@@ -993,6 +995,22 @@ export const submissionNotifications = sqliteTable('submission_notifications', {
   index('notice_job').on(table.jobId),
   check('notice_state', sql`${table.state} in ('waiting','queued','sending','sent','closed','disabled','failed')`),
   check('notice_source', sql`(${table.projectContactEmail} is null) = (${table.contactSourceUrl} is null)`),
+])
+
+// Short-lived, per-recipient challenges. The winning address moves to the
+// notice only when confirmed. Neither credential ever enters D1 in plaintext.
+export const noticeConfirmations = sqliteTable('notice_confirmations', {
+  id: text('id').primaryKey(),
+  noticeId: text('notice_id').notNull().references(() => submissionNotifications.id, { onDelete: 'cascade' }),
+  addressHash: text('address_hash').notNull(),
+  email: text('email'),
+  official: integer('official', { mode: 'boolean' }).notNull(),
+  confirmHash: text('confirm_hash'),
+  declineHash: text('decline_hash'),
+  expires: integer('expires').notNull(),
+}, table => [
+  uniqueIndex('notice_recipient').on(table.noticeId, table.addressHash),
+  index('notice_expiry').on(table.expires),
 ])
 
 export const submissions = sqliteTable(
@@ -1097,6 +1115,7 @@ export const builders = sqliteTable(
     linkedinUrl: text('linkedin_url'),
     updatedAt: integer('updated_at', { mode: 'timestamp' }),
     publishedAt: integer('published_at', { mode: 'timestamp' }),
+    firstPublishedAt: integer('first_published_at', { mode: 'timestamp' }),
     createdAt: integer('created_at', {
       mode: 'timestamp',
     }).notNull(),

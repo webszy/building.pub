@@ -61,7 +61,9 @@ const profile = { slug: 'studio', name: 'Studio', type: 'Team' as const }
 test('0005 preserves multiple historical links and keeps them private until separately reviewed', async (t) => {
   const db = createTestDatabase(migrationFiles.slice(0, 5))
   t.after(db.close)
-  await db.database.insert(projects).values(fixture('old'))
+  // The 0004 database predates the first-publication column in the current ORM.
+  db.sqlite.exec(`insert into projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at)
+    values('old','old','Old','https://old.example','https://old.example/','Design','Building',1,1,1)`)
   db.sqlite.exec(`INSERT INTO builders(id,slug,name,created_at) VALUES ('b','one','One',1), ('c','two','Two',2);
     INSERT INTO project_builders(project_id,builder_id) VALUES ('old','b'),('old','c');`)
   applyTestMigrations(db.sqlite, migrationFiles.slice(5))

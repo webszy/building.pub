@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createTestDatabase } from './test-database.ts'
+import { applyTestMigrations, createTestDatabase, migrationFiles } from './test-database.ts'
 import { rankDiscover } from '../server/services/discover-ranking.ts'
 import { automatedTraffic, discover, recordImpressions } from '../server/services/discover.ts'
-import { listPublishedProjects } from '../server/services/projects.ts'
+import { getPublishedProjectBySlug, listPublishedProjects } from '../server/services/projects.ts'
+import { getPublishedBuilderBySlug } from '../server/services/builders.ts'
+import { listDirectoryProducts } from '../server/services/directory-products.ts'
+import { sitemapEntries } from '../server/services/sitemap.ts'
+import { builderGraph, projectGraph } from '../shared/geo.ts'
 
 const seed = 'demo14'
 const ids = rows => rows.map(row => row.id)
@@ -243,4 +247,158 @@ test('opt-in, batching, reload deduplication, expiry, withdrawal and automation 
   tick()
   assert.equal(storage.size, 0)
   assert.equal(sent.length, 2)
+})
+
+test('restoring a listing preserves its initial date, ordering and latest real update', async (t) => {
+  const { page, database, sqlite } = setup(t, 2)
+  sqlite.exec(`
+    insert into builders(id,slug,name,created_at) values('b','studio','Studio',1);
+    insert into project_builders(project_id,builder_id,verified_at) values('p1','b',3);
+    update builders set published_at=3;
+    update projects set published_at=null where id='p1';
+    update builders set published_at=null;
+    update projects set published_at=unixepoch()-5,updated_at=unixepoch()-5 where id='p1';
+    update builders set published_at=unixepoch()-4,updated_at=unixepoch()-4;
+    update projects set published_at=null where id='p1';
+    update projects set published_at=unixepoch()-1,updated_at=unixepoch()-1 where id='p1';
+  `)
+  const dto = await getPublishedProjectBySlug(database, 'p1')
+  const author = await getPublishedBuilderBySlug(database, 'studio')
+  const entries = await sitemapEntries(database)
+  for (const [row, graph, initial, path] of [
+    [dto, projectGraph(dto), 1, '/product/p1'], [author, builderGraph(author), 3, '/builder/studio'],
+  ]) {
+    assert.equal(row.publishedAt, new Date(initial * 1000).toISOString())
+    assert.equal(graph['@graph'][0].datePublished, row.publishedAt)
+    assert.equal(graph['@graph'][0].dateModified, row.updatedAt)
+    assert.equal(entries.find(entry => entry.path === path).changed.toISOString(), row.updatedAt)
+    assert.ok(row.publishedAt < row.updatedAt)
+  }
+  assert.equal(author.projects[0].publishedAt, dto.publishedAt)
+  const works = await listPublishedProjects(database, { sort: 'published', page: 1, pageSize: 12 })
+  assert.deepEqual(ids(works.projects), ['p2', 'p1'])
+  assert.equal(works.catalog.launchesThisWeek, 0)
+  const legacy = await listDirectoryProducts(database)
+  assert.equal(legacy.products[1].addedAt, dto.publishedAt)
+  const fresh = await page({ tab: 'new', home: '1' })
+  assert.deepEqual(ids(fresh.projects), ['p2', 'p1'])
+  assert.deepEqual(ids(fresh.highlights.recent), ['p2', 'p1'])
+  assert.equal(fresh.highlights.recent[1].date, dto.publishedAt.slice(0, 10))
+})
+
+test('0013 upgrade only backfills verifiable first dates and keeps unknown dates out of recent highlights', async (t) => {
+  const split = migrationFiles.findIndex(file => file.startsWith('0014_'))
+  assert.ok(split > 0)
+  const { sqlite, database, close } = createTestDatabase(migrationFiles.slice(0, split))
+  t.after(close)
+  sqlite.exec(`
+    insert into projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at) values
+      ('p1','p1','One','https://one.example','https://one.example/','Design','Building',77,1,77),
+      ('p2','p2','Two','https://two.example','https://two.example/','Design','Building',66,2,66),
+      ('p3','p3','Three','https://three.example','https://three.example/','Design','Building',33,3,33);
+    insert into submissions(id,url,normalized_url,status,submitted_at,reviewed_at,project_id)
+      values('first','https://one.example','https://one.example/','approved',1,1,'p1'),
+        ('alias','https://alias.example','https://alias.example/','approved',1,42,'p2');
+    insert into builders(id,slug,name,created_at,published_at) values('b','studio','Studio',1,88);
+    insert into project_builders(project_id,builder_id,verified_at) values('p1','b',33);
+    insert into publication_changes(id,kind,target,operation,status,author,reviewed) values
+      ('a','project','p1','restore','approved','admin',77),
+      ('b','project','p2','restore','approved','admin',66),
+      ('c','builder','b','restore','approved','admin',88);
+  `)
+  applyTestMigrations(sqlite, migrationFiles.slice(split))
+  sqlite.exec('update builders set published_at=null; update builders set published_at=99')
+  const author = await getPublishedBuilderBySlug(database, 'studio')
+  assert.equal(author.projects[0].publishedAt, new Date(1000).toISOString())
+  assert.equal(author.publishedAt, null)
+  assert.equal('datePublished' in builderGraph(author)['@graph'][0], false)
+  const missing = await getPublishedProjectBySlug(database, 'p2')
+  assert.equal(missing.publishedAt, null)
+  assert.equal('datePublished' in projectGraph(missing)['@graph'][0], false)
+  assert.equal((await getPublishedProjectBySlug(database, 'p3')).publishedAt, new Date(33000).toISOString())
+  const result = await discover(database, { seed, home: '1', tab: 'new' })
+  assert.deepEqual(ids(result.projects), ['p3', 'p1', 'p2'])
+  assert.deepEqual(ids(result.highlights.recent), ['p3', 'p1'])
+  assert.deepEqual(sqlite.prepare('pragma foreign_key_check').all(), [])
+  assert.equal(sqlite.prepare('pragma quick_check').get().quick_check, 'ok')
+})
+
+test('an open feed rechecks all cached pages on return and foreground, including highlights and retry', async (t) => {
+  const { ref, computed, watch, effectScope } = await import('vue')
+  const { registerHooks } = await import('node:module')
+  const hook = registerHooks({
+    resolve(id, context, next) {
+      if (id === '@clerk/nuxt/composables') return { shortCircuit: true, url: 'data:text/javascript,export function useAuth(){throw Error()}' }
+      return next(id, context)
+    },
+  })
+  const { useDiscoverFeed } = await import('../app/composables/useDiscoverFeed.ts').finally(() => hook.deregister())
+  const { sqlite, page } = setup(t, 26)
+  const state = new Map()
+  const scroll = { scrollTop: 0, scrollTo({ top }) { this.scrollTop = top } }
+  const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+  let mount, leave, unmount, requests = 0, failure = false
+  const env = {
+    window: new EventTarget(), document: doc,
+    ref, watch, computed, useToast: () => ({ add() {} }), useNuxtApp: () => ({ isHydrating: false }),
+    onBeforeRouteLeave: fn => { leave = fn }, onBeforeUnmount: fn => { unmount = fn },
+    onMounted: fn => { mount = fn }, onServerPrefetch() {}, requestAnimationFrame: fn => fn(),
+    useState(key, init) {
+      if (!state.has(key)) state.set(key, ref(init()))
+      return state.get(key)
+    },
+    useRequestFetch: () => async (path, { query }) => {
+      assert.equal(path, '/api/discover')
+      requests++
+      if (failure) throw new Error('offline')
+      return { success: true, data: await page(query) }
+    },
+  }
+  const previous = Object.getOwnPropertyDescriptors(globalThis)
+  Object.assign(globalThis, env)
+  t.after(() => {
+    for (const key of Object.keys(env)) {
+      if (previous[key]) Object.defineProperty(globalThis, key, previous[key])
+      else delete globalThis[key]
+    }
+  })
+  const open = () => {
+    const scope = effectScope()
+    const feed = scope.run(() => useDiscoverFeed(true))
+    feed.page.value = { closest: () => scroll }
+    mount()
+    return { ...feed, close() { leave(); unmount(); scope.stop() } }
+  }
+  const settle = () => new Promise(resolve => setImmediate(resolve))
+  const first = open()
+  await settle()
+  await first.loadMore()
+  assert.equal(first.projects.value.length, 26)
+  first.hide('p2')
+  scroll.scrollTop = 210
+  first.close()
+  scroll.scrollTop = 0
+  const removed = first.projects.value.at(-1).id
+  sqlite.prepare('update projects set published_at=null where id in (?,?)').run('p26', removed)
+  const returned = open()
+  await settle()
+  assert.equal(scroll.scrollTop, 210)
+  assert.equal(returned.projects.value.length, 23)
+  assert.equal(requests, 4)
+  assert.equal(returned.projects.value.some(row => ['p26', removed, 'p2'].includes(row.id)), false)
+  assert.equal(returned.recentlyAdded.value.some(row => row.id === 'p26'), false)
+  failure = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  await settle()
+  assert.equal(returned.error.value, true)
+  assert.deepEqual(returned.projects.value, [])
+  assert.deepEqual(returned.recentlyAdded.value, [])
+  failure = false
+  await returned.loadMore()
+  assert.equal(returned.error.value, false)
+  assert.equal(returned.projects.value.length, 18)
+  returned.close()
+  const before = requests
+  doc.dispatchEvent(new Event('visibilitychange'))
+  assert.equal(requests, before)
 })

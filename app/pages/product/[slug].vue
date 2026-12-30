@@ -358,7 +358,7 @@ async function shareProject() {
                 <dt class="text-xs text-catalog-muted-foreground">Tech Stack</dt>
                 <dd class="text-catalog-muted-foreground">Not listed</dd>
               </div>
-              <div class="flex items-center justify-between gap-4 py-3">
+              <div v-if="project.publishedAt" class="flex items-center justify-between gap-4 py-3">
                 <dt class="text-xs text-catalog-muted-foreground">Added</dt>
                 <dd class="text-right font-medium"><time :datetime="project.publishedAt">{{ formatProjectPublishedAt(project.publishedAt) }}</time></dd>
               </div>

@@ -14,7 +14,9 @@ import { parseProjectDraft, SUBMISSION_IP_LIMIT } from '../../shared/submissions
 import { createTestDatabase } from '../../scripts/test-database.ts'
 
 function createDatabase(): Database {
-  return createTestDatabase().database
+  const { database, sqlite } = createTestDatabase()
+  sqlite.exec("insert into users(id,clerk_user_id,role,created_at,updated_at,last_seen_at) values ('admin-local','editor','admin',1,1,1)")
+  return database
 }
 
 async function codeOf(promise: Promise<unknown>) {

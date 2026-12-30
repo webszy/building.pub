@@ -11,7 +11,8 @@ export interface BuilderPublic extends ProjectBuilderPublic {
   githubUrl: string | null
   xUrl: string | null
   linkedinUrl: string | null
-  publishedAt: string
+  /** First directory publication. A restored legacy record may lack this evidence. */
+  publishedAt: string | null
   updatedAt: string
   claimStatus: ClaimStatus
   projectCount: number

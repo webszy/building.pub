@@ -15,7 +15,8 @@ export default defineEventHandler(async (event) => {
     event.context.previewOrigin = env.APP_URL
   }
   const { pathname: path, search } = getRequestURL(event)
-  if (path === '/mcp' || path === '/mcp/') {
+  // A client-side return to Home needs the same trusted endpoint as /mcp.
+  if (!/^\/(?:api|_nuxt|media|fonts)(?:\/|$)/.test(path)) {
     try { event.context.agentOrigin = resolveTrustedAppOrigin(event) } catch { event.context.agentOrigin = '' }
   }
   if (!event.context.allowIndex || /^\/(?:api|admin|manage|login|submissions|pricing)(?:\/|$)/.test(path)) {

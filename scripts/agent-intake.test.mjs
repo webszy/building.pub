@@ -5,7 +5,7 @@ import { agentJobs, submissions, builderSubmissions } from '../server/database/s
 import { submitWeb } from '../server/services/web-submissions.ts'
 import { followReceipt, reviewContext } from '../server/services/web-progress.ts'
 import { getSubmissionResult } from '../server/services/submission-result.ts'
-import { accept, deliver, limits } from '../server/services/agent/intake.ts'
+import { accept, deliver, expireIntake, limits } from '../server/services/agent/intake.ts'
 import { approveSubmission, rejectSubmission } from '../server/services/submissions.ts'
 import { invalidFields, tools } from '../shared/agent-contract.ts'
 import { parseProjectDraft } from '../shared/submissions.ts'
@@ -22,6 +22,7 @@ const draft = parseProjectDraft({ ...work, websiteUrl: work.projectUrl }).draft
 async function setup(t) {
   const { database: db, sqlite, close } = createTestDatabase()
   t.after(close)
+  sqlite.exec("insert into users(id,clerk_user_id,role,created_at,updated_at,last_seen_at) values('editor','editor','admin',1,1,1)")
   const messages = []
   const queue = { async send(msg) { messages.push(msg) } }
   const submit = (op, body, config = quota, bucket = 'ip') => accept(db, queue, bucket, op, body, config, base)
@@ -247,4 +248,73 @@ test('two concurrent requests for one credit admit only one applicant, including
   if (mixed[0].status === 'fulfilled') await run()
   assert.equal(sqlite.prepare('select count(*) n from builder_submissions').get().n, 2)
   assert.deepEqual(sqlite.prepare('pragma foreign_key_check').all(), [])
+})
+
+test('an unconfirmed lease never promises success to a parallel replay and can be retried', async (t) => {
+  const { db, sqlite, submit, messages, run } = await setup(t)
+  const leased = Promise.withResolvers()
+  const lost = Promise.withResolvers()
+  const pending = accept(db, { send() { leased.resolve(); return lost.promise } }, 'ip', 'project', work, quota, base)
+  await leased.promise
+  const second = await Promise.allSettled([submit('project', work)])
+  lost.reject(new Error('offline'))
+  await assert.rejects(pending, /SEND_FAILED_REPLAY_KEY/)
+  assert.equal(second[0].status, 'rejected')
+  assert.equal(second[0].reason.message, 'SEND_PENDING_REPLAY_KEY')
+  assert.equal(second[0].reason.status, 503)
+  assert.ok(second[0].reason.retryAfter > 0)
+  assert.equal(messages.length, 0)
+  assert.equal(sqlite.prepare('select count(*) n from submissions').get().n, 0)
+  const retry = await submit('project', work)
+  assert.equal(retry.status, 'accepted')
+  await run()
+  assert.equal(sqlite.prepare('select count(*) n from submissions').get().n, 1)
+})
+
+test('lost queue acknowledgements and expired leases allow one insert across redelivery', async (t) => {
+  const { db, sqlite, messages, run, submit } = await setup(t)
+  const lostAck = { async send(body) { messages.push(body); throw Error('ack lost') } }
+  await assert.rejects(accept(db, lostAck, 'ip', 'project', work, quota, base), /SEND_FAILED_REPLAY_KEY/)
+  sqlite.exec('update agent_jobs set sent=unixepoch()-61')
+  const receipt = await submit('project', work)
+  assert.equal(messages.length, 2)
+  assert.deepEqual(messages[0], messages[1])
+  await Promise.all([run(messages[0]), run(messages[1])])
+  assert.deepEqual(await submit('project', work), receipt)
+  assert.equal(sqlite.prepare('select count(*) n from submissions').get().n, 1)
+})
+
+test('scheduled expiry closes abandoned leases, wipes contacts and releases capacity without a visitor', async (t) => {
+  const { db, sqlite, run, submit, read } = await setup(t)
+  const offline = { async send() { throw Error('offline') } }
+  await assert.rejects(accept(db, offline, 'ip', 'project', joint, quota, base), /SEND_FAILED/)
+  const [job] = await db.select().from(agentJobs)
+  sqlite.prepare('insert into submission_notifications (id,job_id,email,updated_at) values(?,?,?,1)')
+    .run(job.id, job.id, 'synthetic@example.invalid')
+  sqlite.exec('update agent_jobs set created=1,sent=unixepoch()')
+  await expireIntake(db)
+  assert.equal(await read(job.id), 'waiting')
+  sqlite.exec('update agent_jobs set sent=1')
+  await expireIntake(db)
+  await expireIntake(db)
+  assert.equal(await read(job.id), 'closed')
+  assert.equal(await read(job.builderResultId), 'closed')
+  assert.equal(sqlite.prepare("select count(*) n from submission_notifications where state='closed' and email is null").get().n, 1)
+  assert.equal(sqlite.prepare("select count(*) n from agent_jobs where state='failed' and payload='{}' and entity is null and credit is null").get().n, 1)
+  await run({ id: job.id, v: 2 })
+  assert.equal(sqlite.prepare('select count(*) n from submissions').get().n, 0)
+  await assert.rejects(submit('project', joint), /INTAKE_CLOSED/)
+  assert.equal((await submit('project', { ...joint, idempotencyKey: 'retry-after-expiry' }, { ...quota, capacity: 1 })).status, 'accepted')
+})
+
+test('a slug alone cannot certify a different builder and contacts fail closed without delivery', async (t) => {
+  const { sqlite, submit } = await setup(t)
+  sqlite.exec(`insert into projects(id,name,slug,website_url,normalized_url,stage,category,created_at,updated_at,published_at)
+    values('a','One','one','https://p.example','https://p.example/','Building','Design',1,1,1);
+    insert into builders(id,name,slug,created_at,published_at,github_url)
+    values('b','Existing','fixture',1,1,'https://github.com/fixture');
+    insert into project_builders(project_id,builder_id,verified_at,verified_by) values('a','b',1,'human')`)
+  await assert.rejects(submit('builder', { ...author, websiteUrl: 'https://other.example' }), /BUILDER_SLUG_CONFLICT_REVIEW_REQUIRED/)
+  await assert.rejects(submit('project', { ...work, projectContactEmail: 'contact@app.example', contactSourceUrl: work.sourceUrl }), /NOTIFICATIONS_UNAVAILABLE/)
+  assert.equal(sqlite.prepare('select count(*) n from agent_jobs').get().n, 0)
 })

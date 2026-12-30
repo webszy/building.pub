@@ -14,6 +14,7 @@ test('compiled Discover HTTP routes with disposable D1', async (t) => {
     external: ['node:*', 'cloudflare:*'], target: 'es2022', logLevel: 'silent',
   })
   const worker = new Miniflare({
+    cf: false,
     modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-07-28', compatibilityFlags: ['nodejs_compat'],
     host: '127.0.0.1', d1Databases: { DB: 'test-discover' }, d1Persist: false,
     bindings: {

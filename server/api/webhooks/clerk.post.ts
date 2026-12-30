@@ -1,7 +1,6 @@
 import { verifyWebhook } from '@clerk/nuxt/webhooks'
 import { runDatabaseOperation } from '../../database/client'
 import { disableLocalAccount } from '../../services/account-lifecycle'
-import { findLocalUserByClerkId } from '../../services/users'
 import { readStreamLimited } from '../../utils/request-guards'
 import { DirectoryError } from '../../utils/directory-error'
 
@@ -29,9 +28,9 @@ export default defineEventHandler(async (event) => {
   }
   const deleted = message.type === 'user.deleted'
   if (deleted || (message.type === 'user.updated' && message.data.banned === true)) {
-    if (!message.data.id) throw createError({ statusCode: 400 })
-    const user = await findLocalUserByClerkId(event, message.data.id)
-    if (user) await runDatabaseOperation(event, db => disableLocalAccount(db, user.id, deleted))
+    const clerkUserId = message.data.id
+    if (typeof clerkUserId !== 'string' || !clerkUserId.trim()) throw createError({ statusCode: 400 })
+    await runDatabaseOperation(event, db => disableLocalAccount(db, { clerkUserId }, deleted))
   }
   return { received: true }
 })

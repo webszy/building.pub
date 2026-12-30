@@ -3,13 +3,14 @@ import { z } from 'zod'
 import { parseHttpUrl, parseSubmissionBody } from '../../shared/submissions'
 import type { Acceptance } from '../../shared/web-receipts'
 import type { Database } from '../database/client'
+import { activeAccount } from './account-lifecycle'
 import { builders, builderSubmissions, projects, projectBuilders, submissions, webReceipts } from '../database/schema'
 import { DirectoryError, directoryErrorFromDatabase } from '../utils/directory-error'
 import { digest } from './agent/access'
 import { exactProject } from './agent/catalog'
 import { prepareBuilderSubmission } from './builder-submissions'
 import { getPublishedProjectBySlug, publicAttribution, publishedProject } from './projects'
-import { createSubmission, submissionWindows } from './submissions'
+import { createSubmission, editableProject, insertReceipts, publicProfile, submissionWindows } from './submissions'
 
 const id = z.string().regex(/^[\w.-]{1,128}$/)
 const url = z.string().trim().refine(value => !!parseHttpUrl(value))
@@ -17,13 +18,14 @@ const note = z.string().trim().min(1).max(2000)
 const evidence = { evidence: z.string().trim().min(1).max(500), evidenceUrl: url }
 const authorSchema = z.union([
   z.strictObject({ ...evidence, builderId: id }),
-  z.strictObject({ ...evidence, profile: z.record(z.string(), z.unknown()), sourceUrl: url }),
+  z.strictObject({ ...evidence, profile: z.record(z.string(), z.unknown()).refine(publicProfile), sourceUrl: url }),
 ])
 const schema = z.strictObject({
   batchId: z.uuidv4(), codes: z.array(z.string().regex(/^[a-f0-9]{64}$/)).max(2),
   relationship: z.enum(['creator', 'recommender']),
   contact: z.email().max(254).optional(),
-  project: z.record(z.string(), z.unknown()).optional(), openSource: z.boolean().optional(),
+  project: z.record(z.string(), z.unknown()).refine(editableProject).optional(),
+  openSource: z.boolean().optional(),
   projectId: id.optional(), author: authorSchema.optional(),
   change: z.strictObject({ action: z.enum(['update', 'removal']), targetType: z.enum(['project', 'builder']),
     targetId: id, reason: note, sourceUrl: url }).optional(),
@@ -65,8 +67,10 @@ export async function prepareCredit(db: Database, projectId: string, candidate:
     not exists (select 1 from project_builders where project_id = ${projectId} and verified_at is not null)
     and not exists (select 1 from submissions where project_id = ${projectId} and status = 'pending')
     and not exists (select 1 from builder_submissions where project_id = ${projectId} and status = 'pending')
-    and not exists (select 1 from agent_jobs where credit = ${'work:' + projectId} and id != ${jobId ?? ''}
-      and state in ('unsent','queued'))
+    and not exists (select 1 from agent_jobs j where j.credit = ${'work:' + projectId} and j.id != ${jobId ?? ''}
+      and j.state in ('unsent','queued','succeeded')
+      and not exists (select 1 from submissions s where s.id = j.id and s.status = 'rejected')
+      and not exists (select 1 from builder_submissions b where b.id = j.id and b.status = 'rejected'))
     and not exists (select 1 from agent_jobs j join submissions s on j.credit = 'request:' || s.id
       where s.project_id = ${projectId} and s.status = 'approved'
       and not exists (select 1 from builder_submissions b where b.status = 'rejected'
@@ -113,7 +117,7 @@ export async function submitWeb(db: Database, owner: string | null, raw: unknown
     receipts: rows.map(item => ({ kind: item.kind, id: item.id, submittedAt: item.createdAt.toISOString() })),
   })
   const previous = async () => {
-    const rows = await db.select().from(webReceipts).where(eq(webReceipts.batchId, batchId)).orderBy(asc(webReceipts.position))
+    const rows = await db.select().from(webReceipts).where(and(eq(webReceipts.batchId, batchId), owner ? activeAccount(db, owner) : undefined)).orderBy(asc(webReceipts.position))
     if (!rows.length) return null
     if (rows.some(item => item.fingerprint !== fingerprint || item.owner !== owner)) throw new DirectoryError('STALE_REVISION')
     return accepted(rows, true)
@@ -125,7 +129,7 @@ export async function submitWeb(db: Database, owner: string | null, raw: unknown
       const { action, ...fields } = change
       if (!await publicTarget(db, fields.targetType, fields.targetId)) throw new DirectoryError('NOT_FOUND')
       const receipt = { ...row(crypto.randomUUID(), action), ...fields, decision: 'pending' as const }
-      await db.batch([db.insert(webReceipts).values(receipt), ...submissionWindows(db, bucket, now, false)])
+      await db.batch([insertReceipts(db, [receipt]), ...submissionWindows(db, bucket, now, false)])
       return accepted([receipt], false)
     }
 
@@ -151,7 +155,7 @@ export async function submitWeb(db: Database, owner: string | null, raw: unknown
     const id = sql<string>`case when ${prepared.guard} then ${receipt.id} end`
     const insert = prepared.builder ? db.insert(builderSubmissions).values({ ...prepared.builder, id })
       : db.insert(submissions).values({ ...prepared.project, id })
-    await db.batch([insert, db.insert(webReceipts).values(receipt), ...submissionWindows(db, bucket, now, !prepared.builder)])
+    await db.batch([insert, insertReceipts(db, [receipt]), ...submissionWindows(db, bucket, now, !prepared.builder)])
     return accepted([receipt], false)
   } catch (error) {
     // A concurrent replay can lose either the batch key or an entity uniqueness race.

@@ -81,7 +81,7 @@ async function publishedCatalog(database: Database): Promise<PublishedCatalogSta
   const [projectRows, openSourceRows, launchRows, builderRows] = await Promise.all([
     database.select({ total: count() }).from(projects).where(publishedProject),
     database.select({ total: count() }).from(projects).where(and(publishedProject, eq(projects.isOpenSource, true))),
-    database.select({ total: count() }).from(projects).where(and(publishedProject, gte(projects.publishedAt, weekAgo))),
+    database.select({ total: count() }).from(projects).where(and(publishedProject, gte(projects.firstPublishedAt, weekAgo))),
     database.select({ total: countDistinct(builders.id) }).from(builders)
       .innerJoin(projectBuilders, eq(projectBuilders.builderId, builders.id))
       .innerJoin(projects, eq(projects.id, projectBuilders.projectId))
@@ -140,7 +140,7 @@ export function publicProject(row: typeof projects.$inferSelect, projectBuilders
     kind: asKind(row.kind),
     stage: asStage(row.stage),
     isOpenSource: row.isOpenSource,
-    publishedAt: row.publishedAt.toISOString(),
+    publishedAt: row.firstPublishedAt?.toISOString() ?? null,
     updatedAt: (row.updatedAt ?? row.publishedAt).toISOString(),
     claimStatus,
     builders: projectBuilders,
@@ -169,7 +169,7 @@ export async function listPublishedProjects(database: Database, query: ProjectLi
     ? [asc(projects.name), asc(projects.id)]
     : query.sort === 'name_desc'
       ? [desc(projects.name), asc(projects.id)]
-      : [desc(projects.publishedAt), asc(projects.id)]
+      : [desc(projects.firstPublishedAt), asc(projects.id)]
 
   const [rows, totalRows, catalog] = await Promise.all([
     database

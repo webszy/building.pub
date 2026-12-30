@@ -213,6 +213,7 @@ test('Cloudflare workerd can sign and send with Web APIs, with outbound traffic 
   })
   let intercepted = false
   const worker = new Miniflare({
+    cf: false,
     modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-07-28',
     outboundService: async request => {
       intercepted = request.headers.get('authorization')?.includes('oauth_signature=') && request.method === 'POST'

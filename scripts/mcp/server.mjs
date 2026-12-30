@@ -60,6 +60,11 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
       redirect: 'error', signal: AbortSignal.timeout(15000),
     })
     const payload = await response.json()
+    if (response.status === 429 && payload.success === false && !payload.retryAfterSeconds) {
+      const header = response.headers.get('retry-after') ?? ''
+      const delay = /^\d+$/.test(header) ? Number(header) : 0
+      if (Number.isSafeInteger(delay) && delay > 0) payload.retryAfterSeconds = delay
+    }
     if (!response.ok && payload.success !== false) return result({ success: false, code: 'HTTP_' + response.status })
     // Forward only the public acknowledgement. Never echo contact fields or request bodies.
     if (write) {

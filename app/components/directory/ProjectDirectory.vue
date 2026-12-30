@@ -344,7 +344,7 @@ onBeforeUnmount(() => {
                   </span>
                 </td>
                 <td class="px-4 py-3 align-middle text-xs whitespace-nowrap text-catalog-muted-foreground">
-                  <time :datetime="project.publishedAt">{{ formatProjectPublishedAt(project.publishedAt) }}</time>
+                  <time v-if="project.publishedAt" :datetime="project.publishedAt">{{ formatProjectPublishedAt(project.publishedAt) }}</time>
                 </td>
                 <td class="px-4 py-3 text-right align-middle">
                   <a class="inline-flex h-7 w-7 items-center justify-center rounded-md text-catalog-muted-foreground transition-colors group-hover:text-catalog-foreground hover:bg-catalog-background" :href="project.websiteUrl" target="_blank" rel="noopener noreferrer" :title="`Visit ${project.name}`" :aria-label="`Visit ${project.name}`" :data-outbound="project.id" :data-slug="project.slug">

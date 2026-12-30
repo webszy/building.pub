@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { tools, trustRule } from '~~/shared/agent-contract'
+import { tools } from '~~/shared/agent-contract'
 import { PROJECT_HOURLY_LIMIT, SUBMISSION_GLOBAL_LIMIT, SUBMISSION_IP_LIMIT } from '~~/shared/submissions'
 
 definePageMeta({
@@ -13,29 +13,7 @@ usePageMeta({
   description: 'Connect an agent to search public projects and builders, check for duplicates and submit a listing for human review.',
   path: '/mcp',
 })
-const origin = useState<string>('agent-origin', () => useRequestEvent()?.context.agentOrigin ?? '')
-const endpoint = origin.value + '/api/mcp'
-const base = origin.value + '/api/v1'
-const agentPrompt = `Use building.pub MCP (${endpoint}) to research [software name or official URL]. Ask me for the software if I haven't specified it.
-
-Check search_projects by official URL, then get_project for any match. Verify the developer from official sources and check search_builders and get_builder. Cite your sources, leave out unknown facts and keep private information out of the listing. ${trustRule}
-
-If the project already exists, return its public link and stop. Otherwise, read get_submission_schema and show me a draft. Include a builder only with public evidence. After I confirm, use submit_project once. Reuse the same idempotency key on retries. Return the review link and any separate builder link. Never claim ownership or report a pending submission as published.`
-const copied = ref(false)
-const copyFailed = ref(false)
-let timer: ReturnType<typeof setTimeout>
-onBeforeUnmount(() => clearTimeout(timer))
-async function copyPrompt() {
-  clearTimeout(timer)
-  copyFailed.value = copied.value = false
-  try {
-    await navigator.clipboard.writeText(agentPrompt)
-    copied.value = true
-    timer = setTimeout(() => { copied.value = false }, 2500)
-  } catch {
-    copyFailed.value = true
-  }
-}
+const { origin, endpoint, base, agentPrompt, copied, copyFailed, copyPrompt } = useAgentPrompt()
 </script>
 
 <template>
@@ -111,7 +89,7 @@ async function copyPrompt() {
       <h2 class="text-xl font-semibold tracking-tight">Submit for review</h2>
       <p>Read the live schema before writing. Send direct API requests from a non-browser client with <code>Content-Type: application/json</code>. Project and builder submissions require <code>confirmed: true</code> and a new random key. Use <code>idempotencyKey</code> in MCP or the <code>Idempotency-Key</code> header over HTTP. Include a random <code>batchId</code> for each group of projects.</p>
       <p><code>202 accepted</code> returns a review <code>url</code> and, for a joint submission, a separate <code>builderUrl</code>. Each link redirects once its listing is approved and public. <code>200 already_exists</code> links to an existing listing. Agents cannot approve, claim or manage listings.</p>
-      <p>For one publication notice, enter your own address on the waiting page. It takes priority over a project contact verified by an editor. Never guess an address or put private details in public fields.</p>
+      <p>To request a publication notice, enter your address on the waiting page and confirm by email. An editor must check an official contact before we invite that recipient to confirm. The first recipient to confirm gets the one-time notice. Use the same message to decline or withdraw permission before delivery. Never guess an address or put private details in public fields.</p>
     </section>
 
     <section class="space-y-3">

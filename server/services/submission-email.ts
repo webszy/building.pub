@@ -2,9 +2,9 @@ import { and, eq, isNull, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { isContactSourceUrl, isNotificationEmail } from '../../shared/submission-email'
 import type { Database } from '../database/client'
-import { agentJobs as jobs, submissionNotifications as notices } from '../database/schema'
+import { agentJobs as jobs, noticeConfirmations as confirmations, submissionNotifications as notices } from '../database/schema'
 import { DirectoryError } from '../utils/directory-error'
-import { seconds } from './agent/access'
+import { digest, seconds } from './agent/access'
 import { consumeIpWindow } from './submissions'
 
 const address = z.string().refine(isNotificationEmail)
@@ -28,27 +28,76 @@ export async function canSubscribe(db: Database, id: string) {
   return !!await db.select({ id: jobs.id }).from(jobs).where(eligible(id, false)).get()
 }
 
-export async function addSubmissionEmail(db: Database, id: string, raw: unknown, bucket: string, kind: 'official' | 'active') {
+type Message = { from: string, to: string, subject: string, text: string }
+export type MailBindings = {
+  APP_URL: string
+  PUBLICATION_EMAIL_ENABLED: string
+  PUBLICATION_EMAIL_FROM: string
+  PUBLICATION_EMAIL: { send(message: Message): Promise<{ messageId: string }> }
+  INTAKE_QUEUE: { send(message: { v: 3, id: string, confirmation?: string }): Promise<unknown> }
+}
+
+export function mailReady(env: unknown): env is MailBindings {
+  const config = env as Partial<MailBindings> | undefined
+  if (config?.PUBLICATION_EMAIL_ENABLED !== 'true' || !isNotificationEmail(config.PUBLICATION_EMAIL_FROM)
+    || typeof config.PUBLICATION_EMAIL?.send !== 'function' || typeof config.INTAKE_QUEUE?.send !== 'function'
+    || typeof config.APP_URL !== 'string') return false
+  try {
+    const site = new URL(config.APP_URL)
+    return site.protocol === 'https:' && site.origin === config.APP_URL
+  } catch { return false }
+}
+
+export const day = 86400
+export const noticeLifetime = 30 * day
+
+// One result may have two competing private requests and one independently
+// reviewed public contact. Restrict both the number of slots and repeat sends.
+export async function requestConfirmation(db: Database, env: MailBindings, id: string, email: string, official: boolean) {
+  const addressHash = await digest(email.toLowerCase())
+  const now = seconds()
+  const confirmation = crypto.randomUUID()
+  const inserted = await db.all(sql`insert into notice_confirmations (id,notice_id,address_hash,email,official,expires)
+    select ${confirmation},id,${addressHash},${email},${Number(official)},${now + day}
+    from submission_notifications where id=${id} and state='waiting' and verified_id is null
+      and updated_at > ${now - noticeLifetime}
+      and not exists (select 1 from submission_rate_limits where bucket_key=${'notice-declined:' + addressHash}
+        and window_started_at>${now - noticeLifetime})
+      and (select count(*) from notice_confirmations where notice_id=${id} and official=${Number(official)}
+        and email is not null and expires>${now}) < ${official ? 1 : 2}
+    on conflict(notice_id,address_hash) do nothing returning id`)
+  if (!inserted.length) return
+  try {
+    await env.INTAKE_QUEUE.send({ v: 3, id, confirmation })
+  } catch {
+    // A lost acknowledgement may already have resulted in a delivery claim.
+    await db.delete(confirmations).where(and(eq(confirmations.id, confirmation), isNull(confirmations.declineHash)))
+    throw new DirectoryError('SERVICE_UNAVAILABLE')
+  }
+}
+
+export async function addSubmissionEmail(db: Database, id: string, raw: unknown, bucket: string, kind: 'official' | 'active', env: unknown) {
   const official = kind === 'official'
   const parsed = (official ? officialContact : subscription).safeParse(raw)
   if (!z.uuidv4().safeParse(id).success || !parsed.success) throw new DirectoryError('INVALID_BODY')
+  if (!mailReady(env)) throw new DirectoryError('SERVICE_UNAVAILABLE')
   const now = new Date()
   await consumeIpWindow(db, 'notice:' + bucket, now, 5, 60)
   const contact = parsed.data
   const source = 'contactSourceUrl' in contact ? contact.contactSourceUrl : null
   if (!await db.select({ id: jobs.id }).from(jobs).where(eligible(id, official)).get()) throw new DirectoryError('NOT_FOUND')
   await consumeIpWindow(db, 'notice:global', now, 120, 3600)
-  // Recheck eligibility at write time. Never disclose whether an earlier address won.
-  const rows = await db.all(sql`insert into submission_notifications
-    (id, job_id, email, project_contact_email, contact_source_url, updated_at)
-    select ${id}, ${jobs.id}, ${official ? null : contact.email}, ${official ? contact.email : null}, ${source}, ${seconds()}
+  // This row represents the result. Its email remains null until explicit
+  // mailbox confirmation. A visitor can neither replace nor inspect it.
+  await db.run(sql`insert into submission_notifications
+    (id, job_id, project_contact_email, contact_source_url, updated_at)
+    select ${id}, ${jobs.id}, ${official ? contact.email : null}, ${source}, ${seconds()}
     from ${jobs} where ${eligible(id, official)}
     on conflict(id) do update set
-      email=coalesce(email,excluded.email),
       project_contact_email=coalesce(project_contact_email,excluded.project_contact_email),
       contact_source_url=coalesce(contact_source_url,excluded.contact_source_url)
-    where state='waiting' returning id`)
-  if (!rows.length) throw new DirectoryError('NOT_FOUND')
+    where state='waiting' and verified_id is null`)
+  if (!official) await requestConfirmation(db, env, id, contact.email, false)
   return { message: 'Request received.' }
 }
 

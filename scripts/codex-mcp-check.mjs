@@ -38,7 +38,7 @@ env = { BUILDING_PUB_API_BASE_URL = ${JSON.stringify(url)} }`}
     const timer = setTimeout(() => child.kill('SIGKILL'), 3000)
     await closed
     clearTimeout(timer)
-    rmSync(home, { recursive: true, force: true })
+    rmSync(home, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 })
   })
   createInterface({ input: child.stdout }).on('line', (line) => {
     const reply = JSON.parse(line)

@@ -80,6 +80,7 @@ function errorText(error: unknown): string {
 export function directoryErrorFromDatabase(error: unknown, fallback: DirectoryErrorCode): DirectoryError {
   if (error instanceof DirectoryError) return error
   const text = errorText(error)
+  if (text.includes('web_authority') || text.includes('NOT NULL constraint failed: submission_rate_limits.bucket_key')) return new DirectoryError('FORBIDDEN')
   if (text.includes('submission_rate_limits_count_check')) return new DirectoryError('RATE_LIMITED')
   if (text.includes('approve_incomplete')) return new DirectoryError('NOT_PENDING')
   if (text.includes('NOT NULL constraint failed: builder_submissions.id')) return new DirectoryError('BUILDER_CONFLICT')

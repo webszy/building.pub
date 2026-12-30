@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
 import { test } from 'node:test'
 import { createTestDatabase, migrationFiles, applyTestMigrations } from './test-database.ts'
@@ -20,6 +21,7 @@ const admin = 'editor'
 function fixture(t) {
   const { database: db, sqlite, close } = createTestDatabase()
   t.after(close)
+  sqlite.exec("insert into users(id,clerk_user_id,role,created_at,updated_at,last_seen_at) values ('editor','reviewer','admin',1,1,1)")
   const send = input => submitWeb(db, null, input, 'test')
   const view = (id, code, changes) => followReceipt(db, null, { action: 'read', id, code, ...changes })
   const approve = (submissionId, revision = 0) => approveSubmission(db, {
@@ -64,7 +66,7 @@ test('guest-only project, exact URL alias, separate paths, exposure eligibility 
   assert.equal(approved.publicPath, '/product/one')
   assert.ok(!JSON.stringify(approved).includes('internal only'))
   assert.equal(sqlite.prepare('select count(*) n from builders').get().n, 0)
-  assert.equal(sqlite.prepare('select count(*) n from users').get().n, 0)
+  assert.deepEqual(sqlite.prepare('select id from users').all().map(row => row.id), [admin])
   sqlite.exec('update projects set published_at=null')
   assert.equal(await selectedWork(db, publicRow.id), null)
   assert.deepEqual(await feed(), [])
@@ -205,4 +207,79 @@ test('Web confirmation fires submit_product only for a new project, never for re
   }
   assert.equal(track.mock.callCount(), 1)
   assert.deepEqual(track.mock.calls[0].arguments, ['submit_product', { conversion_id: project.id, conversion_time: project.submittedAt }])
+})
+
+test('one normalized identity across canonical URLs and aliases in either review order', async (t) => {
+  const { db, sqlite, send } = fixture(t)
+  const audit = sqlite.prepare(readFileSync(new URL('../database/check-project-url-conflicts.sql', import.meta.url), 'utf8'))
+  const create = async slug => (await send(guest({ project: { ...project, projectUrl: 'https://site.example/' + slug } }))).receipts[0].id
+  const approve = (submissionId, slug, url) => approveSubmission(db, {
+    submissionId, reviewerId: admin, now: new Date(), draft: { ...project, slug, websiteUrl: 'https://site.example/' + url },
+  })
+  const existing = (submissionId, existingProjectId) => approveSubmission(db, {
+    submissionId, reviewerId: admin, now: new Date(), existingProjectId,
+  })
+  const { projectId: first } = await approve(await create('initial'), 'first', 'initial')
+  const a = await create('a')
+  const b = await create('b')
+  const { projectId: second } = await approve(b, 'second', 'a')
+  await assert.rejects(existing(a, first), { code: 'URL_TAKEN' })
+  await assert.rejects(approve(a, 'third', 'another'), { code: 'URL_TAKEN' })
+  await existing(a, second)
+  const c = await create('c')
+  const d = await create('d')
+  await existing(c, first)
+  await assert.rejects(approve(d, 'third', 'c'), { code: 'URL_TAKEN' })
+  for (const [slug, id] of [['initial', first], ['a', second], ['b', second], ['c', first]]) {
+    assert.equal((await publicMatch(db, 'https://site.example/' + slug + '/?utm_source=site')).id, id)
+  }
+  assert.deepEqual(audit.all(), [])
+  sqlite.prepare('update submissions set project_id=? where id=?').run(first, a)
+  const bad = audit.all()
+  assert.equal(bad.length, 1)
+  assert.deepEqual([bad[0].first_project_id, bad[0].second_project_id].sort(), [first, second].sort())
+  await assert.rejects(publicMatch(db, 'https://site.example/a'), { code: 'URL_TAKEN' })
+})
+
+test('alias committed between canonical precheck and write blocks both halves of a new approval', async (t) => {
+  const { database: db, sqlite, binding, close } = createTestDatabase()
+  t.after(close)
+  sqlite.exec(`insert into users(id,clerk_user_id,role,created_at,updated_at,last_seen_at) values ('editor','reviewer','admin',1,1,1);
+    insert into projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at)
+      values ('p','original','One','https://one.example','https://one.example/','Design','Building',1,1,1)`)
+  const submit = async projectUrl => (await submitWeb(db, null, guest({ project: { ...project, projectUrl } }), 'ip')).receipts[0].id
+  const alias = await submit(project.projectUrl)
+  const other = await submit('https://other.example')
+  const original = binding.batch
+  binding.batch = async statements => {
+    binding.batch = original
+    await approveSubmission(db, { submissionId: alias, reviewerId: admin, existingProjectId: 'p', now: new Date() })
+    return original(statements)
+  }
+  await assert.rejects(approveSubmission(db, {
+    submissionId: other, reviewerId: admin, now: new Date(), draft: { ...project, slug: 'other', websiteUrl: project.projectUrl },
+  }), { code: 'URL_TAKEN' })
+  assert.equal(sqlite.prepare('select count(*) n from projects').get().n, 1)
+  assert.equal(sqlite.prepare('select status from submissions where id=?').get(other).status, 'pending')
+  assert.equal((await publicMatch(db, project.projectUrl)).id, 'p')
+})
+
+test('Web intake rejects nested authority fields and honors outstanding Agent credit reservations', async (t) => {
+  const { db, sqlite, send, approve } = fixture(t)
+  for (const key of ['owner', 'approved', 'published', 'Admin', 'status', 'role', 'claimId', 'reviewedBy']) {
+    await assert.rejects(send(guest({ project: { ...project, [key]: true } })), { code: 'INVALID_BODY' })
+    await assert.rejects(send({ ...joint(), author: { ...author, profile: { ...profile, [key]: true } } }), { code: 'INVALID_BODY' })
+  }
+  const { projectId } = await approve((await send(guest({ project }))).receipts[0].id)
+  const { accept, consume, limits } = await import('../server/services/agent/intake.ts')
+  let id
+  await accept(db, { send: async message => { id = message.id } }, 'agent', 'builder', {
+    ...profile, ...proof, sourceUrl: profile.websiteUrl, projectId, confirmed: true, idempotencyKey: 'new-author',
+  }, limits({}), 'https://site.example')
+  await consume(db, id)
+  await reviewBuilderSubmission(db, id, admin, { action: 'approve' })
+  const other = { ...author, profile: { ...profile, slug: 'other', websiteUrl: 'https://other.example' } }
+  await assert.rejects(send(guest({ projectId, author: other })), { code: 'BUILDER_CONFLICT' })
+  assert.equal(sqlite.prepare('select count(*) n from builder_submissions').get().n, 1)
+  assert.equal(sqlite.prepare('select count(*) n from project_builders').get().n, 0)
 })
