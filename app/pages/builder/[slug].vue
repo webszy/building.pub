@@ -67,7 +67,7 @@ if (import.meta.server && contentStatus.value === 'error') {
     >
       <template v-if="notFound" #error>
         <UCard
-          class="rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0"
+          class="bp-surface rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0"
           :ui="{ body: 'flex flex-col items-center gap-4 px-6 py-16 text-center sm:px-8' }"
         >
           <UIcon name="i-lucide-user-round" class="size-10 text-catalog-muted-foreground" aria-hidden="true" />
@@ -86,8 +86,8 @@ if (import.meta.server && contentStatus.value === 'error') {
           <p v-if="profile.headline" class="builder-role">{{ profile.headline }}</p>
 
           <div class="builder-tags">
-            <span v-if="profile.type" class="builder-tag">{{ profile.type }}</span>
-            <span class="builder-tag">{{ profile.claimStatus === 'claimed' ? 'Claimed profile' : 'Unclaimed profile' }}</span>
+            <span v-if="profile.type" class="bp-tag builder-tag">{{ profile.type }}</span>
+            <span class="bp-tag builder-tag">{{ profile.claimStatus === 'claimed' ? 'Claimed profile' : 'Unclaimed profile' }}</span>
           </div>
 
           <p v-if="profile.bio" class="builder-bio">{{ profile.bio }}</p>

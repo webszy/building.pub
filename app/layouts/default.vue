@@ -27,7 +27,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="discovery-shell bg-catalog-background text-catalog-foreground flex h-dvh overflow-hidden">
+  <div class="discovery-shell bg-(--bp-page-bg) text-catalog-foreground flex h-dvh overflow-hidden">
     <SiteSidebar />
     <div class="site-content flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <SiteHeader />

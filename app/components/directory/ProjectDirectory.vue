@@ -203,7 +203,7 @@ onBeforeUnmount(() => {
         type="button"
         class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors"
         :class="category === chip.value
-          ? 'bg-catalog-primary font-semibold text-catalog-primary-foreground shadow-xs'
+          ? 'bp-filter-active bg-catalog-primary font-semibold text-catalog-primary-foreground shadow-xs'
           : 'border border-catalog-border bg-catalog-card font-medium text-catalog-foreground hover:bg-catalog-muted'"
         :aria-pressed="category === chip.value"
         @click="updateQuery({ category: chip.value || undefined, page: undefined })"
@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <div class="mb-8 flex flex-col overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card">
+    <div class="bp-panel mb-8 flex flex-col overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card">
       <div class="flex flex-col justify-between gap-2.5 bg-catalog-card p-3 xl:flex-row xl:items-center">
         <div class="flex flex-1 flex-wrap items-center gap-2">
           <div class="relative min-w-[min(100%,280px)] flex-1">
@@ -223,7 +223,7 @@ onBeforeUnmount(() => {
               ref="searchInput"
               v-model="searchDraft"
               type="text"
-              class="h-9 w-full rounded-lg border border-catalog-border bg-catalog-background pr-14 pl-9 text-xs text-catalog-foreground outline-none transition-colors placeholder:text-catalog-muted-foreground focus:border-catalog-ring"
+              class="bp-list-search h-9 w-full rounded-lg border border-catalog-border bg-catalog-background pr-14 pl-9 text-xs text-catalog-foreground outline-none transition-colors placeholder:text-catalog-muted-foreground focus:border-catalog-ring"
               placeholder="Search projects"
               aria-label="Search projects"
             >
@@ -373,7 +373,7 @@ onBeforeUnmount(() => {
               <span v-if="item === 'gap'" class="flex h-7 w-6 items-center justify-center text-xs text-catalog-muted-foreground">…</span>
               <span
                 v-else-if="item === page"
-                class="flex h-7 w-7 items-center justify-center rounded-md bg-catalog-primary text-xs font-semibold text-catalog-primary-foreground shadow-2xs"
+                class="bp-filter-active flex h-7 w-7 items-center justify-center rounded-md bg-catalog-primary text-xs font-semibold text-catalog-primary-foreground shadow-2xs"
                 aria-current="page"
               >{{ item }}</span>
               <NuxtLink

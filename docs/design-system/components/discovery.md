@@ -80,7 +80,9 @@ import { directoryTool } from '~/data/directory'
 
 ## SiteBrand
 
-返回首页的品牌链接。侧栏、折叠后的桌面页头与页脚复用同一份 SVG 字标，颜色继承根主题。无 Props 或插槽。
+返回首页的品牌链接。侧栏、折叠后的桌面页头与页脚复用 A 款 144 × 34 px 内联 SVG，取自 `public/Building-Brand-Kit/web/inline-logo.svg`。链接提供唯一的可访问名称 building.pub，图形与小写 building 字标随根主题换色。无 Props 或插槽。
+
+右上方块每 3.6 秒轻浮一次。鼠标悬停整个链接、键盘聚焦或触屏按下时，方块用 280 ms 贴合主体，离开后用 360 ms 回升。系统启用减少动效时保持静止。可在本地切换侧栏和主题，用 Tab 检查焦点环，再从图标滑到字标确认方块保持贴合。
 
 
 ```vue
@@ -113,7 +115,7 @@ import { directoryTool } from '~/data/directory'
 
 ## SiteHeader
 
-全站搜索、主题、侧栏开关和账户入口。无 Props 或插槽。主题菜单固定在账户入口旁，窄屏只显示双色圆点。点击或用方向键和回车选择，Esc 或点击外部收起。菜单状态和主题切换均不更改页面路由。开发模式下可在 `/__dev/design-system` 页头切换并观察原生组件、弹层和各种状态。
+全站搜索、主题、侧栏开关和账户入口。无 Props 或插槽。主题菜单固定在账户入口旁，窄屏只显示双色圆点。桌面和手机共用 Bloom、Breeze、Dew、Iris、Classic、Dark 六个选项，默认 Bloom。点击或用方向键和回车选择，Esc 或点击外部收起。菜单状态和主题切换均不更改页面路由。开发模式下可在 `/__dev/design-system` 页头切换并观察原生组件、弹层和各种状态。
 
 侧栏开关位于搜索框左侧。桌面端展开侧栏时，开关位于侧栏品牌旁，搜索框与正文共用 `--page-inset`。登录页直接展示登录面板，其他页面复用 AuthActions。项目目录的 ⌘K / Ctrl+K 保留给项目筛选，全站搜索可从页头打开。
 

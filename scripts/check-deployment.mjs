@@ -36,9 +36,9 @@ export function collectDeploymentIssues(config, env = process.env, target = 'pro
   const restricted = !!sender?.destination_address || !!sender?.allowed_destination_addresses?.length
   if (staging && !restricted) issues.push('Restrict staging email to approved test recipients.')
   if (!staging && restricted) issues.push('Replace the staging mail restriction before public delivery.')
-  if (staging && (!env.STAGING_BROWSER_PASSWORD || !env.STAGING_MCP_KEY || env.STAGING_BROWSER_PASSWORD === env.STAGING_MCP_KEY
+  if (staging && (!env.STAGING_MCP_KEY
     || config.main !== 'scripts/staging/worker.mjs' || !config.assets?.run_worker_first || config.routes?.length || config.preview_urls !== false)) {
-    issues.push('Check staging perimeter, routes and independent staging credentials.')
+    issues.push('Check staging perimeter, routes and service key.')
   }
   if (other && (other.name === config.name || other.vars?.APP_URL === origin
     || other.d1_databases?.some(item => item.database_id === id)

@@ -105,7 +105,7 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
                 ref="searchInput"
                 v-model="search"
                 type="text"
-                class="w-full rounded-lg border border-catalog-input bg-catalog-card py-2 pr-9 pl-9 text-[13px] text-catalog-foreground transition-colors placeholder:text-catalog-muted-foreground focus:bg-catalog-card focus:outline-none"
+                class="bp-list-search w-full rounded-lg border border-catalog-input bg-catalog-card py-2 pr-9 pl-9 text-[13px] text-catalog-foreground transition-colors placeholder:text-catalog-muted-foreground focus:bg-catalog-card focus:outline-none"
                 placeholder="Search builders by name, type or headline..."
                 aria-label="Search builders by name, type or headline"
               >
@@ -144,7 +144,7 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
               type="button"
               class="shrink-0 rounded-full border px-3 py-1.5 transition-colors"
               :class="filter === item.value
-                ? 'border-transparent bg-catalog-primary font-semibold text-catalog-primary-foreground'
+                ? 'bp-filter-active border-transparent bg-catalog-primary font-semibold text-catalog-primary-foreground'
                 : 'border-catalog-border bg-catalog-card text-catalog-muted-foreground hover:bg-catalog-muted hover:text-catalog-foreground'"
               :data-filter="item.value"
               :aria-pressed="filter === item.value"
@@ -155,7 +155,7 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
           </div>
         </div>
 
-        <div class="w-full overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card">
+        <div class="bp-panel w-full overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card">
           <div class="relative overflow-x-auto">
             <table id="builders-table" aria-labelledby="builders-title" class="w-full min-w-[920px] border-collapse text-left">
               <thead>
@@ -186,7 +186,7 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span
                         v-if="builder.type"
-                        class="rounded bg-catalog-muted px-2 py-0.5 text-[11px] font-medium text-catalog-muted-foreground"
+                        class="bp-tag rounded bg-catalog-muted px-2 py-0.5 text-[11px] font-medium text-catalog-muted-foreground"
                       >{{ builder.type }}</span>
                     </div>
                   </td>
@@ -251,7 +251,7 @@ usePublicGraph(() => listGraph('builder', visibleBuilders.value))
           </div>
           <nav v-if="filtered.length > pageSize" aria-label="Pagination" class="flex items-center gap-2">
             <UButton color="neutral" variant="ghost" :disabled="page === 1" @click="page--">Previous</UButton>
-            <span aria-current="page" class="rounded-lg bg-catalog-primary px-3 py-2 text-sm text-catalog-primary-foreground">{{ page }}</span>
+            <span aria-current="page" class="bp-filter-active rounded-lg bg-catalog-primary px-3 py-2 text-sm text-catalog-primary-foreground">{{ page }}</span>
             <UButton color="neutral" variant="ghost" :disabled="offset + pageSize >= filtered.length" @click="page++">Next</UButton>
           </nav>
         </div>

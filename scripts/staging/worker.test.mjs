@@ -9,7 +9,7 @@ const { Miniflare } = require('miniflare')
 const { build } = require('esbuild')
 const config = JSON.parse(readFileSync('wrangler.staging.jsonc', 'utf8'))
 
-test('staging protects assets, API and SSR while keeping private preview separate', async (t) => {
+test('staging serves browser traffic without Basic auth and protects service routes and preview', async (t) => {
   assert.deepEqual(config.routes, [])
   assert.equal(config.assets.run_worker_first, true)
   assert.equal(config.preview_urls, false)
@@ -30,7 +30,6 @@ test('staging protects assets, API and SSR while keeping private preview separat
   ` }, bundle: true, write: false, platform: 'neutral',
     target: 'es2022', format: 'esm', external: ['node:*', 'cloudflare:*'], logLevel: 'silent' })
   const origin = config.vars.APP_URL
-  const password = crypto.randomUUID()
   const serviceKey = crypto.randomUUID()
   const webhookKey = randomBytes(32)
   const mf = new Miniflare({
@@ -42,7 +41,7 @@ test('staging protects assets, API and SSR while keeping private preview separat
     bindings: {
       PUBLICATION_EMAIL_ENABLED: 'true', PUBLICATION_EMAIL_FROM: 'test@fixture.example',
       CLERK_WEBHOOK_SIGNING_SECRET: 'whsec_' + webhookKey.toString('base64'),
-      ...config.vars, STAGING_BROWSER_PASSWORD: password, STAGING_MCP_KEY: serviceKey,
+      ...config.vars, STAGING_MCP_KEY: serviceKey,
       NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_' + Buffer.from('qa.clerk.accounts.dev$').toString('base64'),
       NUXT_CLERK_SECRET_KEY: 'sk_test_only_local_placeholder',
     },
@@ -56,7 +55,6 @@ test('staging protects assets, API and SSR while keeping private preview separat
       if (statement.trim()) await db.prepare(statement).run()
     }
   }
-  const human = { authorization: 'Basic ' + btoa('staging:' + password) }
   const client = { 'x-building-staging': serviceKey }
   async function read(path, status, headers = {}, method = 'GET', body) {
     const res = await mf.dispatchFetch(origin + path, { headers, method, body, redirect: 'manual' })
@@ -64,16 +62,34 @@ test('staging protects assets, API and SSR while keeping private preview separat
     assert.match(res.headers.get('x-robots-tag'), /noindex/)
     assert.match(res.headers.get('cache-control'), /no-store/)
     const text = await res.text()
-    assert.ok(!text.includes(password) && !text.includes(serviceKey))
+    assert.equal(res.headers.has('www-authenticate'), false)
+    assert.ok(!text.includes(serviceKey))
     return text
   }
-  for (const path of ['/', '/login', '/admin/projects', '/api/v1/submission-schema', '/favicon.svg', '/sitemap.xml?preview=1']) {
+  const home = await read('/', 200)
+  assert.match(home, /<h1\b/)
+  for (const icon of ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png']) {
+    const path = '/Building-Brand-Kit/web/' + icon
+    assert.ok(home.includes('href="' + path + '"'), path)
+    assert.equal(await read(path, 200), 'asset')
+    assert.equal(await read('/' + icon, 200), 'asset')
+    assert.deepEqual(readFileSync('.output/public/' + icon), readFileSync('public' + path))
+  }
+  const manifest = JSON.parse(readFileSync('.output/public/site.webmanifest', 'utf8'))
+  assert.deepEqual(manifest.icons.map(icon => icon.sizes), ['192x192', '512x512', '1024x1024'])
+  for (const { src, sizes } of manifest.icons) {
+    assert.equal(src, '/Building-Brand-Kit/web/icon-' + sizes.split('x')[0] + '.png')
+    assert.equal(await read(src, 200), 'asset')
+  }
+  assert.equal(await read('/Building-Brand-Kit/email/logo-bloom@3x.png', 200), 'asset')
+  assert.equal(await read('/favicon.svg', 200, { authorization: 'Basic stale' }), 'asset')
+  for (const path of ['/api/v1/submission-schema', '/sitemap.xml?preview=1']) {
     assert.equal(await read(path, 401), '')
   }
-  await read('/api/submissions/web', 401, {}, 'POST')
+  await read('/api/submissions/web', 403, { 'content-type': 'application/json' }, 'POST', '{}')
   await read('/api/v1/submissions/projects', 401, {}, 'POST')
   await read('/api/admin/analytics', 401, client)
-  await read('/api/admin/analytics', 401, human)
+  await read('/api/admin/analytics', 401)
   const json = { 'content-type': 'application/json' }
   await read('/api/mcp', 401, json, 'POST', '{}')
   await read('/api/mcp', 401, client)
@@ -108,44 +124,39 @@ test('staging protects assets, API and SSR while keeping private preview separat
   const result = new URL(data.url)
   assert.equal(result.origin, origin)
   assert.match(result.pathname, /^\/submission-result\/[a-f0-9-]{36}$/)
-  await read(result.pathname, 401)
   await read(result.pathname, 401, client)
-  const waiting = await read(result.pathname, 200, { ...human, accept: 'text/html', 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' })
+  const waiting = await read(result.pathname, 200, { accept: 'text/html', 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' })
   assert.match(waiting, /Waiting for review/)
   assert.doesNotMatch(waiting, /Private staging draft/)
   const subscription = '/api' + result.pathname + '/email'
   const write = { 'content-type': 'application/json', origin, 'sec-fetch-site': 'same-origin' }
   const consent = '/api/submission-result/consent'
-  await read(consent, 401)
   await read(consent, 401, { ...client, ...write }, 'POST', '{}')
-  // Same-origin fetch retains the staging browser challenge. Neither a
-  // service key nor a browser password itself grants email permission.
-  assert.match(await read(consent, 200, human), /credentials: 'same-origin'/)
-  await read(consent, 400, { ...human, ...write }, 'POST', '{}')
+  // The app still requires same-origin consent even when the browser has no password.
+  assert.match(await read(consent, 200), /credentials: 'same-origin'/)
+  await read(consent, 400, { ...write }, 'POST', '{}')
   const body = JSON.stringify({ email: 'reader@staging.example', confirmed: true })
   await read(subscription, 401, { ...client, ...write }, 'POST', body)
-  await read(subscription, 403, { ...human, ...write, origin: 'https://other.example' }, 'POST', body)
-  const ack = await read(subscription, 200, { ...human, ...write }, 'POST', body)
+  await read(subscription, 403, { ...write, origin: 'https://other.example' }, 'POST', body)
+  const ack = await read(subscription, 200, { ...write }, 'POST', body)
   assert.equal(JSON.parse(ack).success, true)
-  assert.doesNotMatch(ack + await read(result.pathname, 200, human), /reader@|Private staging draft/)
-  await read('/api/discover/activity', 403, human, 'POST')
-  assert.equal(await read('/favicon.svg', 200, human), 'asset')
+  assert.doesNotMatch(ack + await read(result.pathname, 200), /reader@|Private staging draft/)
+  await read('/api/discover/activity', 403, {}, 'POST')
   assert.equal(JSON.parse(await read('/api/v1/submission-schema', 200, client)).success, true)
-  assert.doesNotMatch(await read('/sitemap.xml', 200, human), /<loc>/)
-  assert.ok((await read('/sitemap.xml?preview=1', 200, human)).includes('<loc>' + origin + '/directory</loc>'))
-  const login = await read('/login', 200, human)
+  assert.doesNotMatch(await read('/sitemap.xml', 200), /<loc>/)
+  assert.ok((await read('/sitemap.xml?preview=1', 200, client)).includes('<loc>' + origin + '/directory</loc>'))
+  const login = await read('/login', 200)
   for (const prop of ['signInUrl:"/login"', 'signInFallbackRedirectUrl:"/"', 'signUpFallbackRedirectUrl:"/"']) {
     assert.ok(login.includes(prop), 'Missing Clerk setting ' + prop)
   }
-  const page = await read('/directory', 200, human)
+  const page = await read('/directory', 200)
   assert.ok(page.includes('rel="canonical" href="' + origin + '/directory"'))
   assert.match(page.split('</head>')[0], /name="robots" content="noindex/)
   await db.prepare("INSERT INTO projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at) VALUES ('work','fixture-work','Fixture Work','https://work.example','https://work.example/','Design','Building',1,1,1)").run()
-  await db.prepare("INSERT INTO builders(id,slug,name,type,published_at,created_at) VALUES ('maker','fixture-maker','Fixture Maker','Person',1,1)").run()
-  await db.prepare("INSERT INTO project_builders(project_id,builder_id,verified_at) VALUES ('work','maker',1)").run()
+  await db.prepare("INSERT INTO builders(id,slug,name,type,published_at,created_at) VALUES ('maker','fixture-maker','Fixture Maker','Team',1,1)").run()
+  await db.prepare("INSERT INTO project_builders(project_id,builder_id,verified_at,credit_id) VALUES ('work','maker',1,'fixture-credit')").run()
   async function detail(path, endpoint) {
-    await read(path, 401)
-    const html = await read(path, 200, human)
+    const html = await read(path, 200)
     const head = html.split('</head>')[0]
     assert.match(head, /<title>[^<]+<\/title>/)
     assert.match(head, /name="description" content="[^"]+"/)
@@ -160,16 +171,16 @@ test('staging protects assets, API and SSR while keeping private preview separat
     assert.equal(page.url, origin + path)
     assert.equal(entity.url, page.url)
     assert.equal(page.mainEntity['@id'], entity['@id'])
-    assert.doesNotMatch(await read(path + '?filter=1', 200, human), /application\/ld\+json/)
+    assert.doesNotMatch(await read(path + '?filter=1', 200), /application\/ld\+json/)
     return entity
   }
-  const work = await detail('/product/fixture-work', '/api/projects/fixture-work')
-  const maker = await detail('/builder/fixture-maker', '/api/builders/fixture-maker')
+  const work = await detail('/product/fixture-work', '/api/v1/projects/slug:fixture-work')
+  const maker = await detail('/builder/fixture-maker', '/api/v1/builders/slug:fixture-maker')
   assert.equal(work.sameAs, 'https://work.example/')
   assert.equal(work.creator[0]['@id'], maker['@id'])
   assert.equal(maker['@reverse'].creator[0]['@id'], work['@id'])
   assert.doesNotMatch(login, /application\/ld\+json/)
-  assert.equal(await read('/robots.txt', 200, human), 'User-agent: *\nDisallow: /\n')
-  assert.match(await read('/llms.txt', 200, human), /Indexing is disabled/)
-  assert.doesNotMatch(await read('/sitemap.xml', 200, human), /<loc>/)
+  assert.equal(await read('/robots.txt', 200), 'User-agent: *\nDisallow: /\n')
+  assert.match(await read('/llms.txt', 200), /Indexing is disabled/)
+  assert.doesNotMatch(await read('/sitemap.xml', 200), /<loc>/)
 })

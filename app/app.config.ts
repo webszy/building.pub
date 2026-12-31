@@ -15,7 +15,7 @@ export default defineAppConfig({
         {
           color: 'primary',
           variant: 'solid',
-          class: 'bg-catalog-primary text-catalog-primary-foreground hover:bg-catalog-primary/90 active:bg-catalog-primary/80 disabled:bg-catalog-primary aria-disabled:bg-catalog-primary',
+          class: 'bp-primary-action bg-catalog-primary text-catalog-primary-foreground hover:bg-catalog-primary/90 active:bg-catalog-primary/80 disabled:bg-catalog-primary aria-disabled:bg-catalog-primary',
         },
         {
           color: 'primary',

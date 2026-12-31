@@ -8,7 +8,7 @@ const categoryFilters = ['All', ...discoverCategories] as const
 const activeCategory = computed(() => filters.value.category || 'All')
 const categoryBar = ref<HTMLElement | null>(null)
 const openFaq = ref('')
-const viewAllClass = 'text-catalog-muted-foreground hover:text-catalog-primary inline-flex shrink-0 items-center gap-1 text-[13px] font-medium transition-colors'
+const viewAllClass = 'bp-view-all text-catalog-muted-foreground hover:text-catalog-primary inline-flex shrink-0 items-center gap-1 text-[13px] font-medium transition-colors'
 const gridClass = 'grid auto-rows-fr grid-cols-1 gap-3 @min-[500px]:grid-cols-2 @min-[660px]:grid-cols-3'
 const builderLinks = [
   { key: 'github', label: 'GitHub', icon: 'i-lucide-github' },
@@ -31,8 +31,8 @@ async function selectShortcut(category: DiscoverFilters['category']) {
     <div class="grid grid-cols-1 gap-y-10 @min-[976px]/page:grid-cols-[minmax(0,1fr)_280px] @min-[976px]/page:gap-x-7 @min-[1100px]/page:gap-x-10">
       <div class="@container min-w-0">
         <header class="mb-8">
-          <h1 class="text-balance text-2xl leading-tight font-bold tracking-[-0.04em] @sm:text-[28px]">Every <span class="text-catalog-primary">builder</span> deserves to be seen.</h1>
-          <p class="text-catalog-muted-foreground mt-1.5 text-sm sm:text-[15px]">Not just what you built. What you're building.</p>
+          <h1 class="text-balance text-2xl leading-tight font-bold tracking-[-0.04em] @sm:text-[28px]">Every <span class="bp-home-heading text-catalog-primary">builder</span> deserves to be seen.</h1>
+          <p class="bp-home-subtitle text-catalog-muted-foreground mt-1.5 text-sm sm:text-[15px]">Not just what you built. What you're building.</p>
         </header>
 
         <section>
@@ -50,7 +50,7 @@ async function selectShortcut(category: DiscoverFilters['category']) {
                 v-for="shortcut in categoryShortcuts"
                 :key="shortcut.slug"
                 type="button"
-                class="group border-catalog-border bg-catalog-card hover:border-catalog-primary/35 active:bg-catalog-accent flex min-w-0 items-center gap-3 rounded-[28px] border p-3 text-left transition-colors @min-[760px]:py-3.5"
+                class="bp-panel group border-catalog-border bg-catalog-card hover:border-catalog-primary/35 active:bg-catalog-accent flex min-w-0 items-center gap-3 rounded-[28px] border p-3 text-left transition-colors @min-[760px]:py-3.5"
                 @click="selectShortcut(shortcut.title)"
               >
                 <span class="bg-catalog-accent text-catalog-accent-foreground grid size-10 shrink-0 place-items-center rounded-full">
@@ -79,7 +79,7 @@ async function selectShortcut(category: DiscoverFilters['category']) {
             <article
               v-for="builder in homeBuilders"
               :key="builder.id"
-              class="group border-catalog-border bg-catalog-card hover:border-catalog-primary/35 flex min-w-0 flex-col rounded-[20px] border p-3.5 transition-colors @min-[760px]:p-4"
+              class="bp-surface group border-catalog-border bg-catalog-card hover:border-catalog-primary/35 flex min-w-0 flex-col rounded-[20px] border p-3.5 transition-colors @min-[760px]:p-4"
             >
               <div class="flex items-center gap-3 pb-4 @min-[660px]:@max-[700px]:gap-1.5 @min-[700px]:@max-[810px]:gap-2">
                 <NuxtLink :to="`/builder/${builder.slug}`" class="flex min-w-0 items-center gap-3">
@@ -128,7 +128,7 @@ async function selectShortcut(category: DiscoverFilters['category']) {
               :key="category"
               type="button"
               class="inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-sm font-medium tracking-tight whitespace-nowrap transition-colors @min-[660px]:min-h-8"
-              :class="activeCategory === category ? 'border-transparent bg-catalog-primary text-catalog-primary-foreground' : 'border-catalog-border bg-catalog-card text-catalog-muted-foreground hover:text-catalog-foreground'"
+              :class="activeCategory === category ? 'bp-filter-active border-transparent bg-catalog-primary text-catalog-primary-foreground' : 'border-catalog-border bg-catalog-card text-catalog-muted-foreground hover:text-catalog-foreground'"
               :aria-pressed="activeCategory === category"
               @click="filters = { category: category === 'All' ? '' : category, stage: '' }"
             >
@@ -155,7 +155,7 @@ async function selectShortcut(category: DiscoverFilters['category']) {
           <p v-if="!recentlyAdded.length" class="text-catalog-muted-foreground text-sm">{{ error ? 'Projects unavailable.' : 'No recent projects yet.' }}</p>
           <ul v-else class="space-y-2">
             <li v-for="tool in recentlyAdded" :key="tool.slug">
-              <NuxtLink :to="`/product/${tool.slug}`" class="border-catalog-border bg-catalog-card hover:border-catalog-primary/35 flex items-center gap-3 rounded-[20px] border px-3 py-2 transition-colors">
+              <NuxtLink :to="`/product/${tool.slug}`" class="bp-panel border-catalog-border bg-catalog-card hover:border-catalog-primary/35 flex items-center gap-3 rounded-[20px] border px-3 py-2 transition-colors">
                 <img v-if="tool.logo" :src="tool.logo" alt="" width="30" height="30" class="size-[30px] shrink-0 rounded-full">
                 <UIcon v-else name="i-lucide-shapes" class="text-catalog-muted-foreground size-[30px] shrink-0" aria-hidden="true" />
                 <span class="min-w-0 flex-1">

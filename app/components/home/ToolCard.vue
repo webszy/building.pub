@@ -6,7 +6,7 @@ defineProps<{ tool: DirectoryTool, builder?: HomeProjectBuilder }>()
 </script>
 
 <template>
-  <article class="group border-catalog-border bg-catalog-card hover:border-catalog-primary/35 relative flex h-full min-w-0 flex-col rounded-[20px] border p-3 transition-colors @min-[760px]:p-4">
+  <article class="bp-surface group border-catalog-border bg-catalog-card hover:border-catalog-primary/35 relative flex h-full min-w-0 flex-col rounded-[20px] border p-3 transition-colors @min-[760px]:p-4">
     <div class="flex items-start gap-2.5 pb-3.5 @min-[760px]:gap-3">
       <div class="bg-catalog-secondary grid size-11 shrink-0 place-items-center overflow-hidden rounded-[14px] @min-[760px]:size-12">
         <img v-if="tool.logo" :src="tool.logo" alt="" class="size-full object-cover" width="48" height="48" decoding="async">
@@ -30,7 +30,7 @@ defineProps<{ tool: DirectoryTool, builder?: HomeProjectBuilder }>()
         <HomeBuilderAvatar :builder="builder" class="size-6 text-xs @min-[225px]:size-8" />
         <span class="truncate text-[11px] font-semibold tracking-tight @min-[200px]:text-xs @min-[225px]:text-[13px]">{{ builder.name }}</span>
       </span>
-      <span class="bg-catalog-secondary text-catalog-secondary-foreground ml-auto max-w-[60%] shrink-0 truncate rounded-full px-1.5 py-1 text-[10px] leading-tight font-medium tracking-tight @min-[215px]:text-[11px] @min-[235px]:px-2 @min-[245px]:text-xs">{{ tool.category }}</span>
+      <span class="bp-tag bg-catalog-secondary text-catalog-secondary-foreground ml-auto max-w-[60%] shrink-0 truncate rounded-full px-1.5 py-1 text-[10px] leading-tight font-medium tracking-tight @min-[215px]:text-[11px] @min-[235px]:px-2 @min-[245px]:text-xs">{{ tool.category }}</span>
     </div>
   </article>
 </template>

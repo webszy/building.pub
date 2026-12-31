@@ -4,20 +4,27 @@
   "description": "Discover independent projects, meet the builders behind them, and explore what people are creating.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFAFC",
-  "theme_color": "#FFFAFC",
+  "background_color": "#F5F7FA",
+  "theme_color": "#F5F7FA",
   "lang": "en",
   "icons": [
     {
-      "src": "/media/brand-mark.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/Building-Brand-Kit/web/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/apple-touch-icon.png",
-      "sizes": "180x180",
-      "type": "image/png"
+      "src": "/Building-Brand-Kit/web/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Building-Brand-Kit/web/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

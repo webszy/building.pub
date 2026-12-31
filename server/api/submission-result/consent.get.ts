@@ -1,3 +1,6 @@
+import pageBackground from '../../../shared/page-background.css'
+import { siteThemes, themeKey } from '../../../shared/site-theme'
+
 // Serve a standalone document: no Nuxt bootstrap, identity SDK, analytics or
 // remote assets. The credential is exclusively in the fragment until a click.
 export default defineEventHandler((event) => {
@@ -13,7 +16,15 @@ export default defineEventHandler((event) => {
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Publication notice · building.pub</title>
+<script nonce="${nonce}">
+try {
+  const theme = localStorage.getItem('${themeKey}')
+  if (${JSON.stringify(siteThemes)}.includes(theme)) document.documentElement.dataset.theme = theme
+} catch {}
+</script>
 <style nonce="${nonce}">
+${pageBackground}
+html{background:var(--bp-page-bg,white)}
 body{font:1rem/1.6 system-ui,sans-serif;max-width:32rem;margin:12vh auto;padding:0 1.5rem;color:#1f2937}
 h1{font-size:1.55rem;line-height:1.25}button{font:inherit;font-weight:600;padding:.6rem 1rem;border:0;
 border-radius:.6rem;background:#1f2937;color:white;cursor:pointer}button:disabled{opacity:.55}small{color:#526072}

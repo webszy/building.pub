@@ -51,6 +51,7 @@ export function publicationEmail({ kind, name, url, official }: {
 
 function renderEmail(content: EmailContent) {
   const { consent } = content
+  const logo = new URL('/Building-Brand-Kit/email/logo-bloom@3x.png', content.url).href
   const noteStyle = 'font-size:14px;line-height:21px;color:#68635d'
   const linkStyle = 'color:#754021;text-decoration:underline;text-underline-offset:3px'
   const html = `<!doctype html>
@@ -75,8 +76,7 @@ function renderEmail(content: EmailContent) {
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px">
 <tr><td class="paper" bgcolor="#ffffff" style="border:1px solid #e6e3dd;border-radius:16px;padding:36px 40px;font-family:Arial,Helvetica,sans-serif;color:#201e1b">
 <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
-<td aria-hidden="true" align="center" width="32" height="32" bgcolor="#C45A1A" style="border-radius:7px;color:#ffffff;font:italic 21px/32px Georgia,'Times New Roman',serif">b</td>
-<td style="padding-left:9px;font:700 19px/24px Arial,Helvetica,sans-serif;letter-spacing:-.7px;color:#201e1b">building.pub</td>
+<td><img src="${escapeHtml(logo)}" alt="building.pub" width="135" height="32" style="display:block;border:0"></td>
 </tr></table>
 <h1 class="headline" style="margin:34px 0 14px;font-size:32px;line-height:39px;letter-spacing:-1.1px;text-wrap:balance;overflow-wrap:anywhere;word-break:break-word">${escapeHtml(content.headline)} <em style="white-space:nowrap;font-family:Georgia,'Times New Roman',serif;font-weight:400;color:#a94812;letter-spacing:-.6px">${escapeHtml(content.emphasis)}</em></h1>
 <p style="margin:0 0 24px;color:#514e49;font-size:16px;line-height:25px">${escapeHtml(content.description)}</p>

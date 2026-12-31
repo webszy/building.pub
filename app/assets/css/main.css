@@ -2,12 +2,13 @@
 @import "@nuxt/ui";
 @import "./themes.css";
 @import "./discovery.css";
+@import "../../../public/Building-Brand-Kit/web/brand.css";
+@import "../../../public/Building-Brand-Kit/motion/brand-motion.css";
 
 /* Nuxt UI derives rounded-* tokens from this base radius. Theme variants live in app.config.ts. */
 :root {
   --ui-radius: 0.5rem;
   --ui-container: 67.5rem;
-  --bp-page-bg: var(--ui-bg-muted);
 }
 
 @layer base {
@@ -15,7 +16,7 @@
     margin: 0;
     font-family: var(--font-catalog-sans);
     color: var(--ui-text);
-    background: var(--background);
+    background: var(--bp-page-bg);
     overscroll-behavior: none;
   }
 

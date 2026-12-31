@@ -19,7 +19,7 @@ function continueProject() {
 </script>
 
 <template>
-  <div class="@container/submission border-catalog-border bg-catalog-hero relative flex min-w-0 flex-col justify-center overflow-hidden rounded-[28px] border px-3 py-5 @min-[325px]:px-4 @sm:px-6 @sm:pt-7">
+  <div class="bp-submission bp-panel @container/submission border-catalog-border bg-catalog-hero relative flex min-w-0 flex-col justify-center overflow-hidden rounded-[28px] border px-3 py-5 @min-[325px]:px-4 @sm:px-6 @sm:pt-7">
     <div
       aria-hidden="true"
       class="text-catalog-brand/35 pointer-events-none absolute inset-y-0 right-0 w-1/2 [mask-image:linear-gradient(to_left,black,transparent)]"
@@ -29,7 +29,7 @@ function continueProject() {
       <h3 class="text-2xl leading-tight font-bold tracking-[-0.04em] @sm:text-[28px] @3xl:text-3xl">What are you building?</h3>
       <div role="group" aria-label="Submission type" class="relative mt-3 flex gap-5">
         <svg
-          class="pointer-events-none absolute right-0 bottom-0 hidden w-[30%] max-w-36 text-catalog-brand @min-[310px]/submission:block"
+          class="bp-paper-plane pointer-events-none absolute right-0 bottom-0 hidden w-[30%] max-w-36 text-catalog-brand @min-[310px]/submission:block"
           viewBox="0 0 144 64" fill="none" aria-hidden="true"
         >
           <path d="M3 51C36 61 66 28 50 25C29 21 46 70 94 35" stroke="currentColor" stroke-dasharray="3 5" stroke-linecap="round" stroke-width="1.5" />
@@ -78,7 +78,7 @@ function continueProject() {
         >
         <button
           type="submit"
-          class="bg-catalog-primary text-catalog-primary-foreground hover:bg-catalog-primary/90 active:bg-catalog-primary/80 inline-flex h-9 shrink-0 items-center gap-1 rounded-[15px] px-2 text-xs font-semibold transition-colors @min-[325px]:px-2.5 @min-[325px]:text-[13px] @sm:px-3.5 @sm:text-sm"
+          class="bp-primary-action bg-catalog-primary text-catalog-primary-foreground hover:bg-catalog-primary/90 active:bg-catalog-primary/80 inline-flex h-9 shrink-0 items-center gap-1 rounded-[15px] px-2 text-xs font-semibold transition-colors @min-[325px]:px-2.5 @min-[325px]:text-[13px] @sm:px-3.5 @sm:text-sm"
         >
           Continue
           <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />

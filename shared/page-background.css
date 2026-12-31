@@ -1,0 +1,6 @@
+/* Shared by the Nuxt layout and the standalone, CSP-protected notice page. */
+:root:not([data-theme]),
+:root[data-theme="bloom"] { --bp-page-bg: #FCFAFB; }
+:root[data-theme="breeze"] { --bp-page-bg: #F9FBFD; }
+:root[data-theme="dew"] { --bp-page-bg: #F8FBFA; }
+:root[data-theme="iris"] { --bp-page-bg: #FBFAFD; }

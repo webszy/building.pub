@@ -1074,11 +1074,13 @@
       "name": "SiteBrand",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "返回首页的品牌链接",
+      "purpose": "返回首页的品牌链接，显示跟随主题的悬浮积木 Logo",
       "keywords": [
         "Site",
         "SiteBrand",
         "logo",
+        "悬浮积木",
+        "brand motion",
         "返回首页的品牌链接"
       ],
       "source": "app/components/site/Brand.vue",

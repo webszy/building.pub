@@ -50,40 +50,39 @@ const features: FeatureItem[] = [
 
 ## 主题与样式
 
-主题 ID 依次为 `bloom`（樱花晴空）、`breeze`（晴空微风）、`dew`（薄荷晨露）、`iris`（淡藤花海）和 `dark`（黑白夜幕）。四个浅色主题与一个中性深色主题共用组件和页面结构。
+主题 ID 依次为 `bloom`（樱花晴空）、`breeze`（晴空微风）、`dew`（薄荷晨露）、`iris`（淡藤花海）、`classic`（原版浅色）和 `dark`（黑白夜幕）。六套主题共用组件和页面结构。
 
 ### 状态和首屏
 
-- `shared/site-theme.ts` 维护主题列表、默认值和存储键。`nuxt.config.ts` 在 head 内同步执行初始化脚本，在绘制前写入 `html[data-theme]`。不读取系统明暗偏好。缺少偏好时使用 Bloom，旧 light 与无效值会尝试写回 bloom，dark 保留。
-- `app/layouts/default.vue` 挂载时通过 `useSiteChrome().bindTheme()` 将根节点的值同步到 Nuxt 状态，监听跨标签页的 storage 事件。手动选择调用 `setTheme`，只更新状态、根节点和 localStorage 的 `site-theme`。禁用存储时，当前文档内的页面跳转仍保留选择。整页重载后无法持久化。
+- `shared/site-theme.ts` 维护主题列表、默认值和存储键。`nuxt.config.ts` 在 head 内同步执行初始化脚本，在绘制前写入 `html[data-theme]` 和浏览器的 `theme-color`。不读取系统明暗偏好。缺少偏好时使用 Bloom，旧 light 与无效值会尝试写回 bloom，dark 保留。
+- `app/layouts/default.vue` 挂载时通过 `useSiteChrome().bindTheme()` 将根节点的值同步到 Nuxt 状态，监听跨标签页的 storage 事件。手动选择调用 `setTheme`，同步更新状态、根节点、浏览器主题色和 localStorage 的 `site-theme`。禁用存储时，当前文档内的页面跳转仍保留选择。整页重载后无法持久化。
 - 选择器使用 Nuxt UI 的 UDropdownMenu。颜色从根节点继承，Teleport 的登录弹窗、菜单、Toast 和错误页都可使用。切换时仅对颜色类属性做 200ms 过渡，减少动态效果时为 0ms。无须重建页面组件。
 
 ### 调色板
 
 `app/assets/css/themes.css` 定义下表和派生语义变量。`main.css` 导入它并保留 `--ui-radius` 和容器宽度。`discovery.css` 映射 catalog 工具类，`app/app.config.ts` 设置 Nuxt UI 默认样式。主按钮底色由 Tailwind 的 `--background-color-catalog-primary` 指向 `--button`，`text-catalog-primary` 和 `--ui-primary` 仍读取深色强调文字。成功、错误、警告、信息使用独立语义色。
 
-| 用途 | CSS 变量 | Bloom | Breeze | Dew | Iris | Dark |
-|---|---|---|---|---|---|---|
-| 页面 | `--background` | #FFFAFC | #F7FBFE | #F8FCFB | #FBF9FF | #101010 |
-| 卡片与弹层 | `--card` | #FFFFFF | #FFFFFF | #FFFFFF | #FFFFFF | #1A1A1A |
-| Hero | `--hero` | #FFF5F8 | #EDF8FF | #EBF9F5 | #F4F1FF | #272727 |
-| 品牌 | `--brand` | #C57F9C | #659EC6 | #58A692 | #9483C4 | #EDEDED |
-| 主按钮 | `--button` | #F5CFDA | #CBE8F8 | #C6EEE5 | #E1DAFA | #F1F1F1 |
-| 按钮文字 | `--primary-foreground` | #60394A | #254D64 | #24574E | #503F78 | #171717 |
-| 正文 | `--foreground` | #374052 | #324457 | #354A4E | #404159 | #F5F5F5 |
-| 次要文字 | `--muted-foreground` | #636B7B | #5C6C7B | #586E70 | #686B80 | #B5B5B5 |
-| 链接与强调 | `--primary` | #9C516E | #376F97 | #287864 | #715CA3 | #F5F5F5 |
-| 高光 | `--highlight` | #B6DAF5 | #FFE1BD | #F9EAA8 | #BBECE4 | #EAEAEA |
-| 标签 | `--accent` | #EAF5FF | #FFF2E3 | #E5F8F1 | #E2F7F4 | #303030 |
-| 标签文字 | `--accent-foreground` | #40617C | #815B39 | #286855 | #366861 | #DCDCDC |
-| 边框 | `--border` | #ECE6ED | #E0EDF5 | #DFEEE9 | #EBE7F4 | #373737 |
+全站页面底色由 `--bp-page-bg` 控制，`html`、`body` 和默认布局的 `.discovery-shell` 共用它。`themes.css` 从 `shared/page-background.css` 引入四套浅色的页面底色，Classic 和 Dark 回退到 `--background`。新页面的内容外层保持透明。目录筛选控件和表头继续通过 `bg-catalog-background` 使用原有的 `--background`。
 
-站点 Logo 采用 `_docs/logo_assets` 的模块化 b 和无标语字标。SiteBrand 复用 `public/media/brand-mark.svg` 图形，保留原始坐标、比例和字距。浅色下深色部分使用正文色，原绿色部分使用品牌色。Dark 的图形和字标均为白色。独立 SVG、favicon、Apple 触屏图标、分享图与 manifest 使用静态 Bloom 配色。第三方图片保留原色。
+独立的发布通知确认页使用同一份页面背景 CSS，在文档头部只读主题偏好。此页没有 Nuxt 布局，Classic 和 Dark 仍使用原有白底。
+
+Bloom、Breeze、Dew 和 Iris 共用白色卡片与页头、#303A46 正文、#616B77 辅助文字、#E7E9ED 分隔线和 #E7EAF0 卡片边框。标签为 #F4F6F9 底配 #556478 字。项目卡、作者卡和重点搜索框使用双层阴影，主层不透明度 9%。主按钮底为已混入 56% 白色的最终色值。仅首页投稿入口用 107° 渐变，10% 处为 #FDFDFE，后两处色值见表。
+
+| 主题 | 页面底色 | 主按钮底 | 按钮文字 | 按钮边框 | 深强调色 | 渐变 70% | 渐变 100% |
+|---|---|---|---|---|---|---|---|
+| Bloom | #FCFAFB | #FBD7E4 | #513646 | #EDC6D8 | #8F506B | #F8F5F8 | #F1F6FA |
+| Breeze | #F9FBFD | #C4E0F0 | #23465B | #B0D1E6 | #376A8E | #F2F6FA | #F6F7F7 |
+| Dew | #F8FBFA | #BDE2D8 | #234D4A | #A8D3CB | #2A7262 | #F1F6F7 | #F6F7F5 |
+| Iris | #FBFAFD | #DAD2EF | #453B6A | #C8C1E4 | #6A5999 | #F4F4F9 | #F2F7F9 |
+
+Classic 使用 #FAFAFA 背景、95% 白色页头和黑色双层阴影。首页投稿入口和提交页的投稿主按钮采用 #F97317 橙底白字，纸飞机使用同色描边和橙白折面。其他橙色按钮保持 #F97316 底和 #1B1B1E 深色字，文字链接用 #C2410C，蓝底白字只用于登录入口。Dark 保持 #101010 页面底色、#1A1A1A 卡片和原有中性按钮、阴影与动效。两者均不使用首页渐变。
+
+站内首页链接使用 [SiteBrand](components/discovery.md#sitebrand) 的 A 款悬浮积木标志。字标显示小写 building，链接名称为 building.pub。`main.css` 从 `public/Building-Brand-Kit/` 引入 `web/brand.css` 和 `motion/brand-motion.css`，使用现有 `data-theme` 为主体、方块和字标分别提供 `--building-a`、`--building-b` 和 `--building-ink`。HTML 通知邮件使用同一资源包的静态 `email/logo-bloom@3x.png`，显示尺寸为 135 × 32 px。favicon、Apple 触屏图标、分享图和 manifest 保持原有静态资源。
 
 ### 新增一个浅色主题
 
 1. 在 `shared/site-theme.ts` 的 `siteThemes` 中加入小写 ID，保留 bloom 首位。菜单按数组顺序渲染英文名，并自动参与恢复、持久化和同步。
-2. 在 `themes.css` 添加对应的 `[data-theme="…"]`，提供上表 13 个值。双色预览自动取品牌和高光色。
+2. 在 `themes.css` 添加对应的 `[data-theme="…"]`，明确选用共用或独立的表面色、阴影和按钮变量。双色预览取 Logo 主体与积木色。同步检查 `themeColor` 的返回值。
 3. 更新表格，运行 `node --experimental-transform-types --test scripts/site-theme.test.mjs`、注册表和设计系统测试，在桌面和手机浏览器检查菜单、对比度与刷新。
 
 不要引入全局 `.container`、`.card`、`.error` 或无作用域的排版规则。已有业务组件保持原有事件绑定、请求和付款逻辑。

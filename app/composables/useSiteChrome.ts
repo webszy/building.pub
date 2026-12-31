@@ -1,4 +1,4 @@
-import { defaultTheme, resolveTheme, themeKey, type SiteTheme } from '~~/shared/site-theme'
+import { defaultTheme, resolveTheme, themeColor, themeKey, type SiteTheme } from '~~/shared/site-theme'
 
 export function useSiteChrome() {
   const desktopOpen = useState('site-sidebar-desktop', () => true)
@@ -50,6 +50,8 @@ export function useSiteChrome() {
       watch(theme, (value) => {
         root.dataset.themeChanging = ''
         root.dataset.theme = value
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+        if (meta) meta.content = themeColor(value)
         clearTimeout(timer)
         timer = setTimeout(() => { delete root.dataset.themeChanging }, 250)
       }, { flush: 'sync' })

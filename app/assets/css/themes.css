@@ -1,67 +1,97 @@
-/* Bloom is also the no-script fallback. Menu swatches reuse these palettes locally. */
-:root,
-[data-theme="bloom"] {
-  --background: #FFFAFC;
+@import "../../../shared/page-background.css";
+
+/* Only the four pastel palettes share the 9% shadow and 5% home wash. */
+:root:not([data-theme]),
+:root:is([data-theme="bloom"], [data-theme="breeze"], [data-theme="dew"], [data-theme="iris"]) {
+  --background: #F5F7FA; /* Catalog controls and table surfaces */
   --card: #FFFFFF;
-  --hero: #FFF5F8;
+  --hero: #F4F6F9;
+  --foreground: #303A46;
+  --muted-foreground: #616B77;
+  --border: #E7E9ED;
+  --card-border: #E7EAF0;
+  --accent: #F4F6F9;
+  --accent-foreground: #556478;
+  --header-bg: var(--card);
+  --action-shadow: inset 0 0 0 1px var(--button-border);
+  --surface-shadow: 0 1px 3px rgb(28 37 56 / 4.86%), 0 4px 12px -2px rgb(30 44 65 / 9%);
+  --home-wash: linear-gradient(107deg, #FDFDFE 10%, var(--wash-mid) 70%, var(--wash-end) 100%);
+  --sidebar-accent: color-mix(in srgb, var(--button) 38%, white);
+}
+
+/* CTA colors are the final sRGB values after mixing 44% of the logo body with white. */
+:root:not([data-theme]),
+[data-theme="bloom"] {
   --brand: #C57F9C;
-  --button: #F5CFDA;
-  --primary-foreground: #60394A;
-  --foreground: #374052;
-  --muted-foreground: #636B7B;
-  --primary: #9C516E;
-  --highlight: #B6DAF5;
-  --accent: #EAF5FF;
-  --accent-foreground: #40617C;
-  --border: #ECE6ED;
+  --highlight: #91CFF0;
+  --button: #FBD7E4;
+  --primary-foreground: #513646;
+  --button-border: #EDC6D8;
+  --primary: #8F506B;
+  --wash-mid: #F8F5F8;
+  --wash-end: #F1F6FA;
 }
 
 [data-theme="breeze"] {
-  --background: #F7FBFE;
-  --card: #FFFFFF;
-  --hero: #EDF8FF;
   --brand: #659EC6;
-  --button: #CBE8F8;
-  --primary-foreground: #254D64;
-  --foreground: #324457;
-  --muted-foreground: #5C6C7B;
-  --primary: #376F97;
-  --highlight: #FFE1BD;
-  --accent: #FFF2E3;
-  --accent-foreground: #815B39;
-  --border: #E0EDF5;
+  --highlight: #FFDAAD;
+  --button: #C4E0F0;
+  --primary-foreground: #23465B;
+  --button-border: #B0D1E6;
+  --primary: #376A8E;
+  --wash-mid: #F2F6FA;
+  --wash-end: #F6F7F7;
 }
 
 [data-theme="dew"] {
-  --background: #F8FCFB;
-  --card: #FFFFFF;
-  --hero: #EBF9F5;
   --brand: #58A692;
-  --button: #C6EEE5;
-  --primary-foreground: #24574E;
-  --foreground: #354A4E;
-  --muted-foreground: #586E70;
-  --primary: #287864;
-  --highlight: #F9EAA8;
-  --accent: #E5F8F1;
-  --accent-foreground: #286855;
-  --border: #DFEEE9;
+  --highlight: #F3DC86;
+  --button: #BDE2D8;
+  --primary-foreground: #234D4A;
+  --button-border: #A8D3CB;
+  --primary: #2A7262;
+  --wash-mid: #F1F6F7;
+  --wash-end: #F6F7F5;
 }
 
 [data-theme="iris"] {
-  --background: #FBF9FF;
-  --card: #FFFFFF;
-  --hero: #F4F1FF;
   --brand: #9483C4;
-  --button: #E1DAFA;
-  --primary-foreground: #503F78;
-  --foreground: #404159;
-  --muted-foreground: #686B80;
-  --primary: #715CA3;
-  --highlight: #BBECE4;
-  --accent: #E2F7F4;
-  --accent-foreground: #366861;
-  --border: #EBE7F4;
+  --highlight: #9DDFD4;
+  --button: #DAD2EF;
+  --primary-foreground: #453B6A;
+  --button-border: #C8C1E4;
+  --primary: #6A5999;
+  --wash-mid: #F4F4F9;
+  --wash-end: #F2F7F9;
+}
+
+[data-theme="classic"] {
+  --background: #FAFAFA;
+  --card: #FFFFFF;
+  --hero: #FAFAFA;
+  --brand: #F97316;
+  --button: #F97316;
+  --primary-foreground: #1B1B1E;
+  --foreground: #1B1B1E;
+  --muted-foreground: #71717A;
+  --primary: #C2410C;
+  --highlight: #C2410C;
+  --accent: #FAFAFA;
+  --accent-foreground: #1B1B1E;
+  --border: #E4E4E7;
+  --card-border: var(--border);
+  --header-bg: rgb(255 255 255 / 95%);
+  --surface-shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 10%);
+  --action-shadow: 0 4px 14px rgb(249 115 22 / 25%);
+}
+
+/* Classic keeps the same inline mark and theme switcher as the supplied palettes. */
+:root[data-theme="classic"], .theme-swatch[data-theme="classic"] {
+  --building-a: var(--brand);
+  --building-b: var(--highlight);
+  --building-ink: var(--foreground);
+  --sidebar-accent: #F6F2F7;
+  --sidebar-accent-foreground: var(--foreground);
 }
 
 [data-theme="dark"] {
@@ -83,7 +113,8 @@
 /* Use document-level tokens so Nuxt UI portals and the error layout inherit them. */
 :root {
   color-scheme: light;
-  background-color: var(--background);
+  --bp-page-bg: var(--background);
+  background-color: var(--bp-page-bg);
   --logo-ink: var(--foreground);
   --logo-brand: var(--brand);
   --card-foreground: var(--foreground);
@@ -144,7 +175,7 @@ body { color-scheme: inherit; }
   height: 1.125rem;
   flex: none;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--brand) 50%, var(--highlight) 50%);
+  background: linear-gradient(135deg, var(--building-a) 50%, var(--building-b) 50%);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 8%), 0 0 0 1px rgb(255 255 255 / 20%);
 }
 
@@ -153,9 +184,9 @@ body { color-scheme: inherit; }
   background: linear-gradient(135deg, var(--hero) 50%, var(--highlight) 50%);
 }
 
-/* Only during a user-initiated change, never on first paint or navigation. */
+/* Only during a user-initiated change. Leave the block's docking transition intact. */
 :root[data-theme-changing],
-:root[data-theme-changing] *,
+:root[data-theme-changing] *:not(:where(.bp-brand-motion .building-block)),
 :root[data-theme-changing] *::before,
 :root[data-theme-changing] *::after,
 :root[data-theme-changing] input::placeholder {
@@ -167,4 +198,60 @@ body { color-scheme: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --theme-duration: 0s; }
+}
+
+/* Keep existing Dark utility styles, including hover and focus states, untouched. */
+:root:not([data-theme]),
+:root:is([data-theme="bloom"], [data-theme="breeze"], [data-theme="dew"], [data-theme="iris"], [data-theme="classic"]) {
+  .bp-site-header { background-color: var(--header-bg); }
+  .bp-site-search, .bp-list-search { background-color: var(--card); }
+  .bp-site-search:hover { border-color: var(--primary); }
+  .bp-site-search, .bp-list-search, .bp-surface { box-shadow: var(--surface-shadow); }
+  .bp-surface:not(:hover), .bp-panel:not(:hover), .bp-site-search:not(:hover) { border-color: var(--card-border); }
+  .bp-submission { background-image: var(--home-wash, none); }
+  .bp-submission form:not(:focus-within) { box-shadow: var(--surface-shadow); }
+  .bp-home-heading { color: var(--foreground); }
+  .bp-view-all { color: var(--primary); }
+  .bp-view-all:hover { text-decoration: underline; }
+  .bp-nav-active { font-weight: 600; }
+  .bp-filter-active {
+    color: var(--primary);
+    background-color: var(--sidebar-accent);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+  .bp-tag {
+    color: var(--accent-foreground);
+    background-color: var(--accent);
+    box-shadow: none;
+  }
+  .bp-primary-action { box-shadow: var(--action-shadow); }
+  .bp-primary-action:focus-visible, .bp-list-search:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+:root[data-theme="classic"] {
+  --submission-orange: #F97317;
+
+  .bp-submission .bp-primary-action,
+  .bp-submit-flow > nav .bp-primary-action,
+  .bp-submit-flow .bp-primary-action[type="submit"] {
+    --button: var(--submission-orange);
+    --primary-foreground: #FFFFFF;
+  }
+  .bp-paper-plane {
+    color: var(--submission-orange);
+    --button: var(--card);
+    --highlight: var(--submission-orange);
+  }
+  .bp-nav-active > svg { color: var(--brand); }
+  .bp-home-subtitle { color: var(--primary); }
+  .bp-sign-in {
+    background-color: oklch(0.546 0.245 262.881);
+    color: white;
+    box-shadow: none;
+  }
+  .bp-sign-in:enabled:hover { background-color: oklch(0.49 0.245 262.881); }
+  .bp-sign-in:enabled:active { background-color: oklch(0.44 0.22 262.881); }
 }

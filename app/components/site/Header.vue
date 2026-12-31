@@ -21,7 +21,7 @@ const themeItems = computed(() => [
 </script>
 
 <template>
-  <header class="border-catalog-border bg-catalog-background/85 z-30 shrink-0 border-b backdrop-blur">
+  <header class="bp-site-header border-catalog-border bg-catalog-background/85 z-30 shrink-0 border-b backdrop-blur">
     <div
       class="flex h-14 items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:pr-8"
       :class="desktopOpen ? 'lg:pl-0' : 'lg:pl-8'"
@@ -46,7 +46,7 @@ const themeItems = computed(() => [
         <button
           type="button"
           aria-label="Search products…"
-          class="border-catalog-border bg-catalog-secondary/60 hover:bg-catalog-secondary text-catalog-muted-foreground flex h-9 w-full items-center gap-2.5 rounded-md border pr-2 pl-3.5 text-left text-sm transition"
+          class="bp-site-search border-catalog-border bg-catalog-secondary/60 hover:bg-catalog-secondary text-catalog-muted-foreground flex h-9 w-full items-center gap-2.5 rounded-md border pr-2 pl-3.5 text-left text-sm transition"
           @click="openSearch"
         >
           <UIcon name="i-lucide-search" class="size-4 shrink-0" aria-hidden="true" />

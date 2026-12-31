@@ -1,0 +1,32 @@
+{
+  "bloom": {
+    "body": "#F6A3C1",
+    "block": "#91CFF0",
+    "wordmark": "#374656",
+    "background": "#FFFAFC"
+  },
+  "breeze": {
+    "body": "#78B9DE",
+    "block": "#FFDAAD",
+    "wordmark": "#324457",
+    "background": "#F7FBFE"
+  },
+  "dew": {
+    "body": "#69BDA6",
+    "block": "#F3DC86",
+    "wordmark": "#354A4E",
+    "background": "#F8FCFB"
+  },
+  "iris": {
+    "body": "#AB98DA",
+    "block": "#9DDFD4",
+    "wordmark": "#404159",
+    "background": "#FBF9FF"
+  },
+  "dark": {
+    "body": "#F5F5F5",
+    "block": "#A6A6A6",
+    "wordmark": "#F5F5F5",
+    "background": "#101010"
+  }
+}

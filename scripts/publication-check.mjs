@@ -45,6 +45,14 @@ export async function reviewHandlers(db, env) {
 
 // Even the production host used for SEO checks is routed directly into this local Worker.
 const site = 'https://building.pub'
+const emailLogo = site + '/Building-Brand-Kit/email/logo-bloom@3x.png'
+
+function checkEmailLogo(html) {
+  const images = html.match(/<img\b[^>]*>/gi)
+  assert.equal(images?.length, 1)
+  assert.ok(images[0].includes('src="' + emailLogo + '"'))
+}
+
 export function checkPrivacy(text) {
   assert.equal(/qa-(active|official|builder|other|member|clerk-member)|(?:one|two)\.example\/(contact|control)|Private proof/i.test(text), false,
     'Response exposed a test account, email, private source or proof')
@@ -217,6 +225,7 @@ async function confirmRecipient(mf, db, invitations, recipient, result) {
   const prefix = site + '/api/submission-result/consent'
   assert.equal(message.subject, 'Confirm a one-time publication alert')
   assert.ok(!Object.hasOwn(message, 'text'))
+  checkEmailLogo(message.html)
   const links = [...message.html.matchAll(/href="([^"]+)"/g)].map(match => match[1])
   assert.equal(links.length, 3)
   const [link, status, decline] = links
@@ -263,8 +272,9 @@ function checkMessage(mail, path, recipient, title) {
   }
   const content = message.subject + ' ' + message.html
   checkPrivacy(content)
-  assert.doesNotMatch(content, /Private draft|Private proof|submission-result|reviewNote|utm_|<img/i)
-  assert.deepEqual(content.match(/https?:\/\/[^\s"]+/g), [site + path])
+  assert.doesNotMatch(content, /Private draft|Private proof|submission-result|reviewNote|utm_/i)
+  checkEmailLogo(message.html)
+  assert.deepEqual(content.match(/https?:\/\/[^\s"]+/g), [emailLogo, site + path])
 }
 
 export async function checkResult(mf, id, state) {

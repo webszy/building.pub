@@ -30,7 +30,7 @@ onMounted(() => {
 <template>
   <article
     ref="card"
-    class="project-card @container/card grid aspect-[5/4] w-full min-w-0 overflow-hidden rounded-[18px] border border-catalog-border bg-catalog-card text-catalog-card-foreground shadow-xs transition-[border-color,box-shadow] hover:border-catalog-foreground/20 hover:shadow-sm"
+    class="bp-surface project-card @container/card grid aspect-[5/4] w-full min-w-0 overflow-hidden rounded-[18px] border border-catalog-border bg-catalog-card text-catalog-card-foreground shadow-xs transition-[border-color,box-shadow] hover:border-catalog-foreground/20 hover:shadow-sm"
   >
     <component
       :is="project.detailPath ? NuxtLink : 'span'"
@@ -51,11 +51,11 @@ onMounted(() => {
           @error="missingCover = true"
         >
         <UIcon v-else name="i-lucide-image" class="size-12 text-catalog-muted-foreground" aria-hidden="true" />
-        <span class="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-catalog-accent px-2.5 py-1 text-xs leading-4 font-semibold text-catalog-accent-foreground shadow-sm">
+        <span class="bp-tag absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-catalog-accent px-2.5 py-1 text-xs leading-4 font-semibold text-catalog-accent-foreground shadow-sm">
           <span class="size-2.5 rounded-full" :class="dots[project.stage]" />
           {{ project.stage }}
         </span>
-        <span v-if="!preview" class="absolute top-3 right-3 rounded-full bg-catalog-accent px-2.5 py-1 text-xs font-medium text-catalog-accent-foreground shadow-sm">
+        <span v-if="!preview" class="bp-tag absolute top-3 right-3 rounded-full bg-catalog-accent px-2.5 py-1 text-xs font-medium text-catalog-accent-foreground shadow-sm">
           {{ project.claimStatus === 'claimed' ? 'Project claimed' : 'Project unclaimed' }}
         </span>
       </span>

@@ -83,7 +83,7 @@ const sources = [
             <button
               type="submit"
               :disabled="extractionStatus === 'loading'"
-              class="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-catalog-primary px-5 text-xs font-semibold whitespace-nowrap text-catalog-primary-foreground transition-colors hover:bg-catalog-primary/90 disabled:cursor-wait disabled:opacity-70 sm:ml-1 sm:w-auto"
+              class="bp-primary-action inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-catalog-primary px-5 text-xs font-semibold whitespace-nowrap text-catalog-primary-foreground transition-colors hover:bg-catalog-primary/90 disabled:cursor-wait disabled:opacity-70 sm:ml-1 sm:w-auto"
             >
               <template v-if="extractionStatus === 'loading'">
                 <span class="h-4 w-4 animate-spin rounded-full border-2 border-catalog-primary-foreground border-t-transparent" />

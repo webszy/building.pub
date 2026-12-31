@@ -17,12 +17,20 @@ function htmlLinks(html) {
   return [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1])
 }
 
+function checkLogo(html) {
+  const images = html.match(/<img\b[^>]*>/gi)
+  assert.equal(images?.length, 1)
+  assert.ok(images[0].includes('src="https://site.example/Building-Brand-Kit/email/logo-bloom@3x.png"'))
+  assert.match(images[0], /alt="building.pub" width="135" height="32"/)
+}
+
 test('builder notifications escape public names and link only to the profile', () => {
   const url = 'https://site.example/builder/studio'
   const { subject, html } = publicationEmail({
     kind: 'builder profile', name: 'A & B "Studio" <Team>', url, official: false,
   })
   assert.equal(subject, 'Your builder profile is now live on building.pub')
+  checkLogo(html)
   assert.match(html, /A &amp; B &quot;Studio&quot; &lt;Team&gt; <em[^>]*>is live/)
   assert.match(html, /View builder profile/)
   assert.doesNotMatch(html, /<Team>|24 hours|View project|consent/)
@@ -98,6 +106,7 @@ function setup(t) {
     const request = requests.find(row => row.to === email && row.html.includes('#' + body.confirmation + '.'))
     assert.ok(request, 'neutral confirmation sent')
     assert.equal(request.subject, 'Confirm a one-time publication alert')
+    checkLogo(request.html)
     assert.ok(!Object.hasOwn(request, 'text'))
     const links = htmlLinks(request.html)
     assert.equal(links.length, 3)
@@ -168,6 +177,7 @@ test('official address requires review, accepts an editor correction and never l
   await deliver(queue[0])
   finished(id, 'sent')
   assert.equal(mail[0].to, corrected.email)
+  checkLogo(mail[0].html)
   assert.equal(mail[0].subject, 'Your project is now live on building.pub')
   assert.ok(!Object.hasOwn(mail[0], 'text'))
   assert.match(mail[0].html, /Public name <em[^>]*>is live/)

@@ -196,7 +196,7 @@ onBeforeUnmount(() => { hydrated = false; check++; session.dispose() })
 </script>
 
 <template>
-  <div>
+  <div class="bp-submit-flow">
     <nav class="mx-auto flex max-w-[720px] flex-wrap items-center gap-2" aria-label="Submit">
       <UButton to="/submit" :variant="builderEntry ? 'outline' : 'solid'">Submit Project</UButton>
       <UButton to="/submit?type=builder" :variant="builderEntry ? 'solid' : 'outline'">Submit Builder</UButton>

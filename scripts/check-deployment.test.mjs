@@ -70,8 +70,9 @@ test('queue, origin, lifecycle and mail gates reject incomplete or shared enviro
   const staging = JSON.parse(readFileSync(new URL('../wrangler.staging.jsonc', import.meta.url), 'utf8'))
   staging.send_email = [{ name: 'PUBLICATION_EMAIL', destination_address: 'test@fixture.example' }]
   const env = { ...clerkEnv, NUXT_CLERK_SECRET_KEY: 'sk_test_fixture', NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY: 'pk_test_fixture',
-    STAGING_BROWSER_PASSWORD: crypto.randomUUID(), STAGING_MCP_KEY: crypto.randomUUID() }
+    STAGING_MCP_KEY: crypto.randomUUID() }
   assert.deepEqual(collectDeploymentIssues(staging, env, 'staging'), [])
+  assert.ok(collectDeploymentIssues(staging, { ...env, STAGING_MCP_KEY: '' }, 'staging').some(issue => issue.includes('service key')))
   delete staging.send_email[0].destination_address
   assert.ok(collectDeploymentIssues(staging, env, 'staging').some(issue => issue.includes('recipients')))
 })

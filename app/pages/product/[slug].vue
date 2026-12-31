@@ -178,7 +178,7 @@ async function shareProject() {
         </div>
       </template>
       <template v-if="notFound" #error>
-        <UCard class="rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col items-center gap-4 px-6 py-16 text-center sm:px-8' }">
+        <UCard class="bp-surface rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col items-center gap-4 px-6 py-16 text-center sm:px-8' }">
           <UIcon name="i-lucide-folder-search" class="size-10 text-catalog-muted-foreground" aria-hidden="true" />
           <h1 class="text-[22px] font-semibold">Project not found</h1>
           <p class="text-catalog-muted-foreground">This project is unavailable or hasn’t been published yet.</p>
@@ -188,7 +188,7 @@ async function shareProject() {
 
       <div v-if="project" class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         <div class="flex min-w-0 flex-col gap-8 lg:col-span-8">
-          <UCard class="rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col gap-6 p-6 sm:p-8' }">
+          <UCard class="bp-surface rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col gap-6 p-6 sm:p-8' }">
             <div class="flex items-start justify-between gap-3 sm:gap-6" :class="{ 'flex-col sm:flex-row': project.websiteUrl }">
               <div class="flex min-w-0 items-start gap-4">
                 <UAvatar
@@ -211,7 +211,7 @@ async function shareProject() {
                   target="_blank"
                   rel="noopener noreferrer"
                   color="neutral"
-                  class="h-10 justify-center gap-2 rounded-lg bg-catalog-primary px-5 text-xs font-semibold text-catalog-primary-foreground transition-colors hover:bg-catalog-primary/90"
+                  class="bp-primary-action h-10 justify-center gap-2 rounded-lg bg-catalog-primary px-5 text-xs font-semibold text-catalog-primary-foreground transition-colors hover:bg-catalog-primary/90"
                   :data-outbound="project.id"
                   :data-slug="project.slug"
                 >
@@ -250,7 +250,7 @@ async function shareProject() {
             <p v-if="shareMessage" role="status" aria-live="polite" class="text-[13px]" :class="shareFeedback === 'error' ? 'text-catalog-destructive' : 'text-catalog-foreground'">{{ shareMessage }}</p>
           </UCard>
 
-          <UCard class="overflow-hidden rounded-[20px] border border-catalog-border bg-catalog-card ring-0" :ui="{ body: 'p-0 sm:p-0' }">
+          <UCard class="overflow-hidden bp-surface rounded-[20px] border border-catalog-border bg-catalog-card ring-0" :ui="{ body: 'p-0 sm:p-0' }">
             <div class="relative aspect-[16/10] w-full overflow-hidden bg-catalog-secondary">
               <img
                 v-if="project.previewImageUrl && !previewFailed"
@@ -266,7 +266,7 @@ async function shareProject() {
             </div>
           </UCard>
 
-          <UCard class="rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col gap-6 p-6 sm:p-8' }">
+          <UCard class="bp-surface rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col gap-6 p-6 sm:p-8' }">
             <div class="flex items-center gap-3">
               <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-catalog-primary/15 text-catalog-primary">
                 <UIcon name="i-lucide-file-text" class="size-5" aria-hidden="true" />
@@ -281,7 +281,7 @@ async function shareProject() {
         </div>
 
         <div class="flex min-w-0 flex-col gap-6 lg:col-span-4">
-          <UCard class="rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col gap-4 p-6' }">
+          <UCard class="bp-surface rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col gap-4 p-6' }">
             <template v-if="linkedBuilders.length">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-lg font-semibold">Meet the Builder</h2>
@@ -338,7 +338,7 @@ async function shareProject() {
           <NuxtLink :to="{ path: '/submissions', query: { target: 'project', id: project.id, action: 'update' } }">Suggest an update</NuxtLink>
           <NuxtLink :to="{ path: '/submissions', query: { target: 'project', id: project.id, action: 'removal' } }">Request removal</NuxtLink>
         </div>
-          <UCard class="rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col gap-5 p-6' }">
+          <UCard class="bp-surface rounded-[20px] border border-catalog-border bg-catalog-card text-catalog-foreground ring-0" :ui="{ body: 'flex flex-col gap-5 p-6' }">
             <div class="flex items-center justify-between pb-1">
               <h2 class="text-lg font-semibold">Project Details</h2>
               <UIcon name="i-lucide-info" class="size-5 text-catalog-muted-foreground" aria-hidden="true" />

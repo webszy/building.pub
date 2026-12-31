@@ -41,7 +41,7 @@ const activePath = computed(() => {
 })
 
 const itemClass = 'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition'
-const activeClass = 'bg-catalog-sidebar-accent text-catalog-sidebar-accent-foreground'
+const activeClass = 'bp-nav-active bg-catalog-sidebar-accent text-catalog-sidebar-accent-foreground'
 const idleClass = 'text-catalog-sidebar-foreground hover:bg-catalog-sidebar-accent/60 hover:text-catalog-sidebar-foreground'
 
 watch(() => route.fullPath, closeMobileSidebar)

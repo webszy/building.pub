@@ -1,0 +1,52 @@
+/* building.pub A / Floating block · 1.2
+   Put bp-brand-motion on the home link around the inline SVG.
+   Values inside the scaled SVG group use local drawing units. */
+@property --bp-block-lift {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --bp-block-dock {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes bp-block-breathe {
+  0%, 100% { --bp-block-lift: 0; }
+  50% { --bp-block-lift: 1; }
+}
+.bp-brand-motion svg, svg.bp-brand-motion {
+  overflow: visible;
+}
+.bp-brand-motion .building-block {
+  pointer-events: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (transition-behavior: allow-discrete) {
+    .bp-brand-motion .building-block {
+      --bp-block-dock: 0;
+      --bp-block-lift: 0;
+      /* Blend from the live floating position to a fixed contact point. */
+      transform: translateY(calc(25px * var(--bp-block-dock) - 12px * var(--bp-block-lift) * (1 - var(--bp-block-dock))));
+      animation: bp-block-breathe 3600ms ease-in-out infinite;
+      transition: --bp-block-dock 360ms cubic-bezier(.23,.77,.28,1);
+    }
+    .bp-brand-motion:is(:focus-visible, :active, [data-docked="true"]) .building-block {
+      --bp-block-dock: 1;
+      transition-duration: 280ms;
+      transition-timing-function: cubic-bezier(.4,0,.54,1.16);
+      transition-timing-function: linear(0, .052 20%, .24 40%, .55 60%, 1 78%, .961 88%, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .bp-brand-motion:hover .building-block {
+        --bp-block-dock: 1;
+        transition-duration: 280ms;
+        transition-timing-function: cubic-bezier(.4,0,.54,1.16);
+        transition-timing-function: linear(0, .052 20%, .24 40%, .55 60%, 1 78%, .961 88%, 1);
+      }
+    }
+    .bp-brand-motion[data-paused="true"] .building-block {
+      animation-play-state: paused;
+    }
+  }
+}

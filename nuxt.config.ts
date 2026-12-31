@@ -29,9 +29,10 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'en' },
       viewport: 'width=device-width, initial-scale=1',
       link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-        { rel: 'manifest', href: '/site.webmanifest' },
+        { rel: 'icon', type: 'image/x-icon', sizes: '16x16 32x32 48x48', href: '/Building-Brand-Kit/web/favicon.ico' },
+        { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: '/Building-Brand-Kit/web/favicon.svg' },
+        { rel: 'apple-touch-icon', sizes: '180x180', href: '/Building-Brand-Kit/web/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest?v=2' },
       ],
     },
   },

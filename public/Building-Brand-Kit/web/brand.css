@@ -1,0 +1,26 @@
+:root,
+[data-bp-theme="bloom"], [data-theme="bloom"] {
+  --building-a: #F6A3C1;
+  --building-b: #91CFF0;
+  --building-ink: #374656;
+}
+[data-bp-theme="breeze"], [data-theme="breeze"] {
+  --building-a: #78B9DE;
+  --building-b: #FFDAAD;
+  --building-ink: #324457;
+}
+[data-bp-theme="dew"], [data-theme="dew"] {
+  --building-a: #69BDA6;
+  --building-b: #F3DC86;
+  --building-ink: #354A4E;
+}
+[data-bp-theme="iris"], [data-theme="iris"] {
+  --building-a: #AB98DA;
+  --building-b: #9DDFD4;
+  --building-ink: #404159;
+}
+[data-bp-theme="dark"], [data-theme="dark"] {
+  --building-a: #F5F5F5;
+  --building-b: #A6A6A6;
+  --building-ink: #F5F5F5;
+}

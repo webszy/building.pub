@@ -41,16 +41,12 @@ const credentials = {
 assert.ok(credentials.NUXT_CLERK_SECRET_KEY?.startsWith('sk_test_') && credentials.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.startsWith('pk_test_'))
 const dir = '.wrangler/staging'
 if (!existsSync(dir)) {
-  mkdirSync(dir, { mode: 0o700 })
-  for (const key of ['browser', 'mcp']) writeFileSync(join(dir, key), randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' })
+  mkdirSync(dir, { mode: 0o700, recursive: true })
+  writeFileSync(join(dir, 'mcp'), randomBytes(32).toString('hex'), { mode: 0o600, flag: 'wx' })
 }
 assert.equal(statSync(dir).mode & 0o077, 0)
-for (const [key, file] of [['STAGING_BROWSER_PASSWORD', 'browser'], ['STAGING_MCP_KEY', 'mcp']]) {
-  const value = readFileSync(join(dir, file), 'utf8')
-  assert.ok(/^[0-9a-f]{64}$/.test(value))
-  credentials[key] = value
-}
-assert.ok(credentials.STAGING_BROWSER_PASSWORD !== credentials.STAGING_MCP_KEY)
+credentials.STAGING_MCP_KEY = readFileSync(join(dir, 'mcp'), 'utf8')
+assert.ok(/^[0-9a-f]{64}$/.test(credentials.STAGING_MCP_KEY))
 // Never persist a recipient in the tracked Worker config or make staging an unrestricted sender.
 const recipient = dev.STAGING_EMAIL_RECIPIENT
 assert.ok(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient ?? ''), 'Set an authorized STAGING_EMAIL_RECIPIENT')
@@ -63,7 +59,7 @@ for (const file of readdirSync('.output', { recursive: true })) {
   if (!statSync(path).isFile()) continue
   const bytes = readFileSync(path)
   assert.ok(![credentials.CLERK_WEBHOOK_SIGNING_SECRET, credentials.NUXT_CLERK_SECRET_KEY,
-    credentials.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY, credentials.STAGING_BROWSER_PASSWORD, credentials.STAGING_MCP_KEY,
+    credentials.NUXT_PUBLIC_CLERK_PUBLISHABLE_KEY, credentials.STAGING_MCP_KEY,
     recipient, credentials.PUBLICATION_EMAIL_FROM].some(secret => bytes.includes(secret)), 'Unexpected credentials in output')
 }
 const temporary = mkdtempSync(join(tmpdir(), 'building-staging-'))

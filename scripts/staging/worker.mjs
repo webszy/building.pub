@@ -1,4 +1,4 @@
-// Only wrangler.staging.jsonc uses this entry. Authenticate before static assets and Nitro.
+// Staging pages use normal app sessions. Keep the service endpoints and preview private.
 import { timingSafeEqual } from 'node:crypto'
 import app from '../../.output/server/index.mjs'
 
@@ -21,17 +21,18 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     if (env.APP_ENVIRONMENT !== 'staging' || env.APP_URL !== origin || url.origin !== origin
-      || !env.STAGING_BROWSER_PASSWORD || !env.STAGING_MCP_KEY) {
+      || !env.STAGING_MCP_KEY) {
       return new Response(null, { status: 403, headers: protection })
     }
     const headers = new Headers(request.headers)
-    const browser = matches(headers.get('authorization'), 'Basic ' + btoa('staging:' + env.STAGING_BROWSER_PASSWORD))
     const webhook = request.method === 'POST' && url.pathname === '/api/webhooks/clerk' && !url.search
     const mcp = request.method === 'POST' && url.pathname === '/api/mcp' && !url.search
     const v1 = /^\/api\/v1\/[a-zA-Z0-9_./%:-]+$/.test(url.pathname) && !/%(2e|2f|5c|25)/i.test(url.pathname)
-    const service = (mcp || v1) && matches(headers.get('x-building-staging'), env.STAGING_MCP_KEY)
-    if (!browser && !service && !webhook) {
-      return new Response(null, { status: 401, headers: { ...protection, 'WWW-Authenticate': 'Basic realm="building.pub staging"' } })
+    const preview = /^\/sitemap\.xml\/?$/i.test(url.pathname) && url.searchParams.has('preview')
+    const service = (mcp || v1 || preview) && matches(headers.get('x-building-staging'), env.STAGING_MCP_KEY)
+    const restricted = /^\/api\/(?:mcp|v1|webhooks)(?:\/|$)/i.test(url.pathname) || preview
+    if (!webhook && !service && (restricted || headers.has('x-building-staging'))) {
+      return new Response(null, { status: 401, headers: protection })
     }
     headers.delete('x-building-staging')
     headers.delete('x-forwarded-host')
@@ -42,7 +43,7 @@ export default {
     }
 
     const req = new Request(request, { headers })
-    const asset = /^\/(?:_nuxt\/|fonts\/|media\/|apple-touch-icon\.png$|favicon\.svg$|site\.webmanifest$)/.test(url.pathname)
+    const asset = /^\/(?:_nuxt\/|fonts\/|media\/|Building-Brand-Kit\/|apple-touch-icon\.png$|favicon\.(?:svg|ico)$|site\.webmanifest$)/.test(url.pathname)
     try {
       const response = asset ? await env.ASSETS.fetch(req) : await app.fetch(req, env, ctx)
       const result = new Response(response.body, response)
