@@ -123,7 +123,7 @@ usePageMeta(seo.pages.directory)
 </script>
 ```
 
-canonical 使用配置中的正式网址 `https://building.pub`，不包含访问地址中的查询参数或 hash。支付状态页设置 `noindex, nofollow`。登录、后台和法律占位页的 robots 规则在 SEO 配置中维护。`APP_URL` 继续用于服务端支付回跳地址，与页面 SEO 分别配置。
+canonical 使用配置中的正式网址 `https://building.pub`，不包含访问地址中的查询参数或 hash。支付状态页设置 `noindex, nofollow`。登录、后台和协议页的 robots 规则在 SEO 配置中维护。`APP_URL` 继续用于服务端支付回跳地址，与页面 SEO 分别配置。
 
 站内公开详情使用 `/product/{slug}` 与 `/builder/{slug}`。只有项目仍公开时，`/products/{slug}`、`/tools/{slug}` 才跳转到规范地址。未公开内容返回 404。`/sitemap.xml` 直接查 D1。仅生产绑定和正式 origin 同时匹配时允许索引，其他环境返回空 Sitemap。管理入口 `/admin/projects` 的 Publication 用于提交和审核变更，Analytics 查看最近 7 或 30 天的汇总。见 [V0.3 验收与发布前检查](_docs/building-pub-v0.3-seo-analytics.md)。
 
@@ -131,7 +131,7 @@ canonical 使用配置中的正式网址 `https://building.pub`，不包含访�
 
 全站固定使用 `app/layouts/default.vue` 的页头、侧栏、页脚和主内容区间距，页面无需单独引入布局组件。首页和 `/discover` 从 `/api/discover` 读取公开项目和已核实署名。`/directory` 保持独立排序。
 
-`/terms`、`/privacy` 仅说明测试期行为，`/refund-policy` 仍为占位页。上线前核实实际条款、联系方式及数据清理流程。账号管理使用 Clerk UserButton。
+服务条款和隐私政策分别位于 `/terms` 和 `/privacy`。上线前核实实际条款、联系方式及数据清理流程。账号管理使用 Clerk UserButton。
 
 ## building.pub 部署配置
 

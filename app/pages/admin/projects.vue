@@ -28,6 +28,41 @@ type ReviewTab = 'pending' | 'published' | 'rejected'
 type SubmissionListResponse = { success: true, data: AdminSubmissionListData } | { success: false, data: null, code: string }
 
 const requestFetch = useRequestFetch()
+const route = useRoute()
+const sections = ['Overview', 'Projects', 'Builders', 'Credits', 'Claims', 'Requests', 'Publication', 'Analytics'] as const
+type Section = typeof sections[number]
+const section = ref<Section>(route.query.project ? 'Projects' : route.query.builder ? 'Builders' : 'Overview')
+const { data: overview, status: overviewStatus, refresh: reloadOverview } = await useFetch('/api/admin/overview', {
+  immediate: section.value === 'Overview',
+})
+const snapshot = computed(() => overview.value?.data)
+const number = new Intl.NumberFormat('en-US')
+const overviewMetrics = computed(() => {
+  const row = snapshot.value
+  if (!row) return []
+  return [
+    { id: 'projects', label: 'Public projects', value: number.format(row.projects), description: `+${number.format(row.newProjects)} first published today` },
+    { id: 'builders', label: 'Public builders', value: number.format(row.builders), description: `+${number.format(row.newBuilders)} first published today` },
+    { id: 'views', label: 'Page views today', value: number.format(row.pageViews), description: 'Public pages · consenting visitors' },
+  ]
+})
+const queues = computed(() => {
+  const row = snapshot.value
+  if (!row) return []
+  return [
+    { section: 'Projects', label: 'Project submissions', icon: 'i-lucide-box', count: row.projectReviews },
+    { section: 'Builders', label: 'Builder submissions', icon: 'i-lucide-users', count: row.builderReviews },
+    { section: 'Credits', label: 'Credits and sources', icon: 'i-lucide-link', count: row.credits },
+    { section: 'Claims', label: 'Management claims', icon: 'i-lucide-key-round', count: row.claims },
+    { section: 'Claims', label: 'Identity checks', icon: 'i-lucide-badge-check', count: row.identities, identity: true },
+    { section: 'Requests', label: 'Corrections, removals and privacy', icon: 'i-lucide-inbox', count: row.requests },
+    { section: 'Publication', label: 'Publication changes', icon: 'i-lucide-file-pen-line', count: row.changes },
+  ] satisfies { section: Section, label: string, icon: string, count: number, identity?: boolean }[]
+})
+const reviewTotal = computed(() => queues.value.reduce((total, queue) => total + queue.count, 0))
+const overviewTime = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Shanghai', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
 const tab = ref<ReviewTab>('pending')
 const page = ref(1)
 const pageSize = 20
@@ -70,7 +105,7 @@ const { data, status, refresh } = await useAsyncData('admin-project-review', asy
     throw createError({ statusCode: 500, statusMessage: 'Review list failed' })
   }
   return { submissions: submissions.data, projects: projects.data }
-}, { watch: [tab, page] })
+}, { watch: [tab, page], immediate: section.value === 'Projects' })
 
 const counts = computed(() => data.value?.submissions.counts ?? { pending: 0, approved: 0, rejected: 0 })
 const pendingRows = computed(() => tab.value === 'pending' ? data.value?.submissions.submissions ?? [] : [])
@@ -243,8 +278,6 @@ async function reject() {
   session.finishAction({ ok: true })
 }
 
-const sections = ['Projects', 'Builders', 'Credits', 'Claims', 'Requests', 'Publication', 'Analytics'] as const
-const section = ref<typeof sections[number]>('Projects')
 const reviewNote = ref('')
 const existingProjectId = ref('')
 const newUrl = ref('')
@@ -254,15 +287,18 @@ const busy = ref(false)
 const lastWork = ref('')
 const builderPage = ref(1)
 const builderStatus = ref<SubmissionStatus>('pending')
-const { data: resources, refresh: reloadResources, error: resourceError } = await useFetch('/api/admin/resources')
+const { data: resources, refresh: reloadResources, error: resourceError } = await useFetch('/api/admin/resources', {
+  immediate: section.value !== 'Overview',
+})
 const { data: queue, refresh: reloadQueue, error: queueError } = await useFetch('/api/admin/builder-submissions', {
-  query: { status: builderStatus, page: builderPage, pageSize },
+  query: { status: builderStatus, page: builderPage, pageSize }, immediate: false,
 })
 type Entry = NonNullable<NonNullable<typeof queue.value>['data']>['items'][number]
 const feedback = ref('')
 const decisions = reactive<Record<string, string>>({})
 const webInfo = (id: string) => resources.value?.data?.web.find(row => row.id === id)
-const requests = computed(() => resources.value?.data?.web.filter(item => item.decision) ?? [])
+const requests = computed(() => resources.value?.data?.web.filter(item => item.decision)
+  .sort((a, b) => Number(b.decision === 'pending') - Number(a.decision === 'pending')) ?? [])
 function creditLabel(id: string | null) {
   const link = credits.value.find(row => row.creditId === id)
   return link ? `${link.publicName ?? profileById(link.builderId)?.name} on ${workById(link.projectId)?.name}` : 'Credit no longer linked'
@@ -340,10 +376,9 @@ const currentCredit = computed(() => credits.value.find(row => row.projectId ===
 const paired = computed(() => resources.value?.data?.paired.find(row => row.submissionId === selectedId.value))
 const missingSources = computed(() => credits.value.filter(link => {
   const profile = profileById(link.builderId)
-  return !link.publicSource && profile && (!profile.type || profile.type === 'Person') && workById(link.projectId)?.publishedAt
+  return !link.publicSource && profile && (!profile.type || profile.type === 'Person') && workOptions.value.some(work => work.value === link.projectId)
 }))
-const suggestions = computed(() => resources.value?.data?.suggestions.filter(row =>
-  !credits.value.some(link => link.projectId === row.projectId && link.builderId === row.builderId)) ?? [])
+const suggestions = computed(() => resources.value?.data?.suggestions ?? [])
 
 const windowDays = ref(7)
 const { data: stats, execute: loadStats, status: statsStatus } = await useFetch('/api/admin/analytics', {
@@ -367,7 +402,8 @@ const metrics = computed(() => {
     { id: 'cross', label: 'Cross-project discovery sessions', value: ratio(counts.crossed, counts.crossBase) },
   ]
 })
-const claimFilter = ref<ClaimState>('pending')
+const claimFilters = { ...claimLabels, identity: 'Identity checks' }
+const claimFilter = ref<ClaimState | 'identity'>('pending')
 const claimPage = ref(1)
 const claimQueue = ref<{ claims: AdminClaim[], hasMore: boolean }>()
 const claimReview = ref<AdminClaim>()
@@ -443,13 +479,26 @@ function changePublication(action: string, row: { kind: string, target: string, 
   })
 }
 
-function switchSection(next: typeof sections[number]) {
+function switchSection(next: Section, identity = false) {
   if (busy.value || !session.close()) return
   if (section.value === 'Claims') clearClaimReview()
+  const fromOverview = section.value === 'Overview'
   feedback.value = ''
   section.value = next
-  if (next === 'Claims') void openClaims()
-  if (next === 'Requests' || next === 'Publication') void reloadResources()
+  if (next === 'Overview') void reloadOverview()
+  if (next === 'Projects') {
+    if (fromOverview) selectTab('pending')
+    void refresh()
+  }
+  if (next === 'Builders') {
+    if (fromOverview) {
+      builderStatus.value = 'pending'
+      builderPage.value = 1
+    }
+    void reloadQueue()
+  }
+  if (next === 'Claims') void openClaims(identity ? 'identity' : fromOverview ? 'pending' : claimFilter.value)
+  if (['Projects', 'Builders', 'Credits', 'Requests', 'Publication'].includes(next)) void reloadResources()
   if (next === 'Analytics') void loadStats()
   notice.value = issue.value = lastWork.value = ''
   builderForm.value = false
@@ -527,7 +576,6 @@ function saveCredit(decision: 'verify' | 'unlink') {
   })
 }
 
-const route = useRoute()
 onMounted(async () => {
   const { project, builder } = route.query
   if (typeof project === 'string' && /^[a-f0-9-]{36}$/.test(project)) await openReview(project)
@@ -545,29 +593,66 @@ onMounted(async () => {
 
 <template>
   <section class="flex w-full min-w-0 flex-col gap-6 pt-4 pb-8">
-    <header>
+    <header class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-bold tracking-tight text-catalog-foreground">Project Management</h1>
-      <p class="mt-1 max-w-2xl text-sm text-catalog-muted-foreground">
-        Review projects and builders, then verify author credits separately.
-      </p>
+      <div v-if="section === 'Overview'" class="flex flex-wrap items-center gap-3">
+        <span v-if="snapshot && overviewStatus === 'success'" class="text-xs text-muted">
+          Updated {{ overviewTime.format(new Date(snapshot.asOf)) }} · UTC+8
+        </span>
+        <UButton icon="i-lucide-refresh-cw" color="neutral" variant="outline" size="sm" :loading="overviewStatus === 'pending'" @click="reloadOverview()">Refresh</UButton>
+      </div>
     </header>
 
     <nav aria-label="Review content" class="flex flex-wrap gap-2">
-      <UButton v-for="item in sections" :key="item" :variant="section === item ? 'solid' : 'outline'" color="neutral" :disabled="busy || !!action" @click="switchSection(item)">{{ item }}</UButton>
+      <UButton v-for="item in sections" :key="item" :variant="section === item ? 'solid' : 'outline'" color="neutral" :aria-pressed="section === item" :disabled="busy || !!action" @click="switchSection(item)">{{ item }}</UButton>
     </nav>
-    <p v-if="issue || resourceError || queueError" role="alert" class="text-sm text-error">{{ issue || 'Review data unavailable. Reload before continuing.' }}</p>
+    <p v-if="issue || (section !== 'Overview' && resourceError) || (section === 'Builders' && queueError)" role="alert" class="text-sm text-error">{{ issue || 'Review data unavailable. Reload before continuing.' }}</p>
     <p v-if="notice" role="status" class="text-sm">
       {{ notice }}
       <NuxtLink v-if="section === 'Projects' && workById(lastWork)" class="underline" :to="`/product/${workById(lastWork)?.slug}`">View project</NuxtLink>
     </p>
 
-    <template v-if="section === 'Claims'">
+    <UiAsyncState
+      v-if="section === 'Overview'"
+      :status="overviewStatus === 'error' ? 'error' : overviewStatus === 'success' && snapshot ? 'ready' : 'loading'"
+      loading-label="Loading overview…" error-title="Overview unavailable" retry-label="Try again" @retry="reloadOverview()"
+    >
+      <div class="space-y-6">
+        <UiMetricGrid label="Public catalog and traffic" :items="overviewMetrics" />
+        <section aria-labelledby="review-heading" class="overflow-hidden rounded-xl border border-catalog-border bg-catalog-card">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-catalog-border px-5 py-4">
+            <h2 id="review-heading" class="text-lg font-semibold">Review queue</h2>
+            <span role="status" class="inline-flex items-center gap-2 text-sm font-medium text-catalog-primary">
+              <UIcon v-if="!reviewTotal" name="i-lucide-circle-check" class="size-4" />
+              {{ reviewTotal ? number.format(reviewTotal) + ' pending' : 'All caught up' }}
+            </span>
+          </div>
+          <ul class="divide-y divide-catalog-border">
+            <li v-for="item in queues" :key="item.label">
+              <button
+                type="button" class="flex w-full items-center gap-3 px-5 py-3 text-left text-sm transition-colors hover:bg-catalog-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                @click="switchSection(item.section, item.identity)"
+              >
+                <UIcon :name="item.icon" class="size-4 shrink-0" :class="item.count ? 'text-catalog-primary' : 'text-muted'" />
+                <span class="min-w-0 flex-1 font-medium">{{ item.label }}</span>
+                <span class="min-w-7 rounded-md px-2 py-1 text-center font-semibold tabular-nums" :class="item.count ? 'bg-catalog-primary text-catalog-primary-foreground' : 'text-muted'">
+                  {{ number.format(item.count) }}
+                </span>
+                <UIcon name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" />
+              </button>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </UiAsyncState>
+
+    <template v-else-if="section === 'Claims'">
       <div>
         <h2 class="text-xl font-semibold">Management claims</h2>
         <p class="mt-1 text-sm text-catalog-muted-foreground">Verify the applicant’s authority over this listing. A credit, matching name or email alone is insufficient.</p>
       </div>
       <div class="flex flex-wrap gap-2">
-        <UButton v-for="(label, filter) in claimLabels" :key="filter" :disabled="busy" :variant="filter === claimFilter ? 'solid' : 'outline'" color="neutral" @click="openClaims(filter)">{{ label }}</UButton>
+        <UButton v-for="(label, filter) in claimFilters" :key="filter" :disabled="busy" :variant="filter === claimFilter ? 'solid' : 'outline'" color="neutral" @click="openClaims(filter)">{{ label }}</UButton>
         <UButton variant="ghost" :disabled="busy" @click="openClaims(claimFilter, claimPage)">Refresh</UButton>
       </div>
       <p v-if="!claimQueue && busy" role="status">Loading claims…</p>

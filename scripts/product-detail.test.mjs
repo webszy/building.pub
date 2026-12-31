@@ -16,6 +16,7 @@ const nuxt = moduleUrl(`
   export const useSiteChrome = () => scope().chrome;
   export const useState = () => ({ value: true });
   export const useRoute = () => scope().route;
+  export const useRouter = () => scope().router;
   export const useRequestEvent = () => scope().event;
   export const setResponseStatus = (event, code) => { event.node.res.statusCode = code };
   export const useFetch = async (endpoint, options) => {
@@ -51,6 +52,7 @@ const PageSSR = await load('pages/product/[slug]', true)
 const PageProduction = await load('pages/product/[slug]', true, false)
 const BuilderSSR = await load('pages/builder/[slug]', true)
 const BuildersSSR = await load('pages/builders/index', true)
+const Builders = await load('pages/builders/index', false)
 const SearchDialog = await load('components/site/SearchDialog', false)
 const State = await load('components/ui/AsyncState', false)
 
@@ -64,12 +66,14 @@ const project = {
   claimStatus: 'unclaimed',
   builders: [{ id: 'builder-id', slug: 'real-builder', name: 'Real Builder', avatarUrl: null }],
 }
-function scope({ item = project, slug = item?.slug ?? 'unknown-project', status = 'success', error = null } = {}) {
+function scope({ item = project, slug = item?.slug ?? 'unknown-project', status = 'success', error = null, query = { ref: 'test' } } = {}) {
   const context = {
-    route: reactive({ params: { slug }, path: `/product/${slug}`, query: { ref: 'test' }, hash: '#about' }),
+    route: reactive({ params: { slug }, path: `/product/${slug}`, query, hash: '#about' }),
     event: { node: { res: { statusCode: 200 } } }, retries: 0,
     request: { data: shallowRef(item ? { success: true, data: item } : null), status: ref(status), error: shallowRef(error) },
   }
+  const navigate = (to) => { context.route.query = to.query }
+  context.router = { push: navigate, replace: navigate }
   context.request.refresh = async () => {
     context.retries++
     context.request.data.value = { success: true, data: project }
@@ -100,7 +104,7 @@ async function render({ component = PageSSR, ...options } = {}) {
 
 const node = (type, text = '') => ({ type, text, children: [], props: {}, parent: null })
 const renderer = createRenderer({
-  createElement: type => type === 'input' ? { ...node(type), addEventListener() {}, focus() {} } : node(type), createText: text => node('#text', text), createComment: text => node('#comment', text),
+  createElement: type => ['input', 'select'].includes(type) ? { ...node(type), addEventListener() {}, focus() {} } : node(type), createText: text => node('#text', text), createComment: text => node('#comment', text),
   setText: (target, text) => { target.text = text },
   setElementText: (target, text) => { target.text = text; target.children = [] },
   patchProp: (target, key, _old, value) => { target.props[key] = value },
@@ -130,10 +134,10 @@ afterEach(() => {
   else globalThis.__productDetailTest = originalScope
 })
 function browser(value) { Object.defineProperty(globalThis, 'navigator', { configurable: true, value }) }
-async function mount(options) {
+async function mount(options, component = Page) {
   const context = scope(options)
   const root = node('root')
-  activeApp = primitives(renderer.createApp({ render: () => h(Suspense, null, { default: () => h(Page) }) }))
+  activeApp = primitives(renderer.createApp({ render: () => h(Suspense, null, { default: () => h(component) }) }))
   activeApp.mount(root)
   await flush()
   return { context, root }
@@ -329,16 +333,81 @@ test('builder pages render only API profiles, project links, counts and canonica
   assert.match(html, /href="\/product\/second"/)
   assert.match(html, /href="https:\/\/team.example\/"/)
   assert.doesNotMatch(html, /Active craft builder|Elena Rostova|HyperGrep/)
-  const directory = await render({ component: BuildersSSR, item: { builders: [item], total: 1, projectCount: 2 } })
-  assert.match(directory.html, /href="\/builder\/real-builder#projects"/)
-  assert.match(directory.html, /2 projects/)
+  const directory = await render({ component: BuildersSSR, item: { builders: [item], total: 1, projectCount: 2, page: 1 } })
+  assert.equal(directory.context.head().link[0].href, 'https://building.pub/builders')
+  assert.equal(directory.context.fetchOptions.query.value.view, 'directory')
+  assert.match(directory.html, /href="\/builder\/real-builder"/)
+  assert.match(directory.html, /href="\/product\/webify-tools"/)
+  assert.match(directory.html, /href="\/product\/second"/)
+  assert.match(directory.html, /href="https:\/\/team.example\/" target="_blank" rel="noopener noreferrer"/)
+  assert.match(directory.html, /Public headline/)
+  assert.doesNotMatch(directory.html, /<table|data-masonry|Show fewer|more projects/)
   assert.match(directory.html.replace(/<[^>]*>/g, ''), /Showing 1 of 1 builder\b/)
   assert.doesNotMatch(directory.html, /618|1,842|Active today/)
+})
+
+function directoryFixture(counts) {
+  return {
+    total: counts.length, page: 1,
+    builders: counts.map((count, i) => ({
+      id: String(i), slug: 'studio-' + i, name: 'Studio ' + i, type: 'Team',
+      projectCount: count, projects: Array.from({ length: count }, (_, j) => ({
+        id: String(j), name: 'Project ' + i + '-' + j, slug: 'work-' + i + '-' + j, logoUrl: null,
+      })),
+    })),
+  }
+}
+
+test('builders SSR keeps API order, optional fields and up to five real projects per profile', async () => {
+  const item = directoryFixture([1, 5, 3, 0, 6, 7])
+  const { html, context } = await render({ component: BuildersSSR, item, query: { sort: 'projects', type: 'Team', page: '2', q: ' Studio ' } })
+  assert.deepEqual(context.fetchOptions.query.value, { view: 'directory', sort: 'projects', type: 'Team', page: 2, q: 'Studio' })
+  assert.equal(context.meta.robots(), 'noindex')
+  assert.equal((html.match(/<h1\b/g) || []).length, 1)
+  assert.deepEqual([...html.matchAll(/<h2[^>]*><a[^>]*>([^<]+)/g)].map(m => m[1]), item.builders.map(b => b.name))
+  assert.equal(html.match(/class="portfolio"/g)?.length, 5)
+  assert.equal(html.match(/href="\/product\//g)?.length, 19)
+  assert.match(html, /Show 1 more project\b/)
+  assert.match(html, /Show 2 more projects/)
+  assert.doesNotMatch(html, /work-5-5|href="null"|data-masonry|class="social"|class="summary"/)
+})
+
+test('expanding and collapsing two portfolios is independent and preserves the sorted list', async () => {
+  const { root, context } = await mount({ item: directoryFixture([7, 6]) }, Builders)
+  const expand = i => find(root, el => el.props['aria-controls'] === 'works-studio-' + i)
+  const toggle = async (i) => {
+    expand(i).props.onClick()
+    await flush()
+  }
+  assert.doesNotMatch(textOf(root), /Project 0-6|Project 1-5/)
+  await toggle(0)
+  assert.equal(expand(0).props['aria-expanded'], true)
+  assert.match(textOf(root), /Project 0-6/)
+  assert.doesNotMatch(textOf(root), /Project 1-5/)
+  await toggle(1)
+  await toggle(0)
+  assert.equal(expand(0).props['aria-expanded'], false)
+  assert.doesNotMatch(textOf(root), /Project 0-6/)
+  assert.match(textOf(root), /Project 1-5/)
+  find(root, el => el.props['data-filter'] === 'Team').props.onClick()
+  await flush()
+  assert.equal(context.fetchOptions.query.value.type, 'Team')
+  assert.equal(expand(1).props['aria-expanded'], false)
+  context.route.query = { page: '2', sort: 'name-desc' }
+  await flush()
+  assert.deepEqual(context.fetchOptions.query.value, { view: 'directory', sort: 'name-desc', type: 'all', q: '', page: 2 })
 })
 
 test('empty directory, loading and failed builder requests do not restore examples', async () => {
   const empty = await render({ component: BuildersSSR, item: { builders: [], total: 0, projectCount: 0 } })
   assert.match(empty.html, /No public builders yet/)
+  const none = await render({ component: BuildersSSR, item: directoryFixture([]), query: { q: 'absent' } })
+  assert.match(none.html, /No builders found/)
+  for (const [status, title] of [['pending', 'Loading builders'], ['error', 'Try Again']]) {
+    const { html } = await render({ component: BuildersSSR, status, item: directoryFixture([1]) })
+    assert.ok(html.includes(title))
+    assert.doesNotMatch(html, /Studio 0/)
+  }
   for (const statusCode of [404, 503, 500]) {
     const { html, context } = await render({ component: BuilderSSR, slug: 'elena-rostova', item: null, status: 'error', error: { statusCode } })
     assert.equal(context.event.node.res.statusCode, statusCode)

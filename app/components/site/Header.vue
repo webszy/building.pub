@@ -2,7 +2,7 @@
 import { siteThemes, type SiteTheme } from '~~/shared/site-theme'
 
 const route = useRoute()
-const { desktopOpen, sidebarOpen, toggleSidebar, openSearch, setTheme, theme } = useSiteChrome()
+const { sidebarOpen, toggleSidebar, closeMobileSidebar, openSearch, setTheme, theme } = useSiteChrome()
 
 function themeName(id: SiteTheme) {
   return id.charAt(0).toUpperCase() + id.slice(1)
@@ -21,40 +21,35 @@ const themeItems = computed(() => [
 </script>
 
 <template>
-  <header class="bp-site-header border-catalog-border bg-catalog-background/85 z-30 shrink-0 border-b backdrop-blur">
-    <div
-      class="flex h-14 items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:pr-8"
-      :class="desktopOpen ? 'lg:pl-0' : 'lg:pl-8'"
-    >
-      <!-- With the sidebar expanded, offset the toggle by its width plus the desktop gap. -->
-      <button
-        type="button"
-        aria-label="Toggle sidebar"
-        aria-controls="app-sidebar"
-        :aria-expanded="sidebarOpen"
-        title="Toggle sidebar"
-        class="hover:bg-catalog-secondary text-catalog-muted-foreground hover:text-catalog-foreground -ml-1.5 grid size-9 shrink-0 place-items-center rounded-md transition-colors"
-        :class="{ 'lg:-ml-12': desktopOpen }"
-        @click="toggleSidebar"
-      >
-        <UIcon name="i-lucide-panel-left" class="size-[18px]" aria-hidden="true" />
-      </button>
-      <div class="hidden shrink-0 sm:block" :class="{ 'lg:hidden': desktopOpen }">
-        <SiteBrand />
+  <header class="bp-site-header border-catalog-border bg-catalog-background/85 z-30 w-full shrink-0 border-b backdrop-blur">
+    <div class="flex h-14 items-center gap-1 pr-3 sm:gap-3 sm:pr-6 lg:gap-4 lg:pr-8">
+      <div class="flex min-w-0 items-center gap-2 pl-3 sm:shrink-0 sm:gap-3 sm:pl-6 lg:w-(--site-sidebar-width) lg:justify-between lg:pr-3">
+        <SiteBrand class="min-w-0 max-sm:max-w-[124px]" @click="closeMobileSidebar" />
+        <button
+          type="button"
+          aria-label="Toggle sidebar"
+          aria-controls="app-sidebar"
+          :aria-expanded="sidebarOpen"
+          title="Toggle sidebar"
+          class="hover:bg-catalog-secondary text-catalog-muted-foreground hover:text-catalog-foreground grid size-9 shrink-0 place-items-center rounded-md transition-colors"
+          @click="toggleSidebar"
+        >
+          <UIcon name="i-lucide-panel-left" class="size-[18px]" aria-hidden="true" />
+        </button>
       </div>
-      <div class="max-w-md min-w-0 flex-1" :class="{ 'lg:ml-(--page-inset)': desktopOpen }">
+      <div class="ml-auto shrink-0 sm:ml-0 sm:max-w-md sm:min-w-0 sm:flex-1">
         <button
           type="button"
           aria-label="Search products…"
-          class="bp-site-search border-catalog-border bg-catalog-secondary/60 hover:bg-catalog-secondary text-catalog-muted-foreground flex h-9 w-full items-center gap-2.5 rounded-md border pr-2 pl-3.5 text-left text-sm transition"
+          class="bp-site-search border-catalog-border bg-catalog-secondary/60 hover:bg-catalog-secondary text-catalog-muted-foreground flex size-9 items-center justify-center gap-2.5 rounded-md border text-left text-sm transition sm:w-full sm:pr-2 sm:pl-3.5"
           @click="openSearch"
         >
           <UIcon name="i-lucide-search" class="size-4 shrink-0" aria-hidden="true" />
-          <span class="text-catalog-muted-foreground min-w-0 flex-1 truncate">Search<span class="max-[379px]:hidden sm:max-md:hidden"> products</span>…</span>
+          <span class="hidden min-w-0 flex-1 truncate sm:block">Search<span class="max-md:hidden"> products</span>…</span>
           <kbd v-if="route.name !== 'directory'" class="border-catalog-border bg-catalog-card hidden shrink-0 rounded border px-1.5 py-0.5 font-catalog-sans text-[11px] sm:inline-block">⌘K</kbd>
         </button>
       </div>
-      <div class="ml-auto flex shrink-0 items-center gap-1">
+      <div class="flex shrink-0 items-center gap-1 sm:ml-auto">
         <div class="hidden items-center gap-1 sm:flex">
           <button
             type="button"

@@ -25,6 +25,7 @@ async function loadComponent(file) {
 }
 
 const UiPolicyDocument = await loadComponent('ui/PolicyDocument')
+const UiParticipationConsent = await loadComponent('ui/ParticipationConsent')
 const UiAsyncState = await loadComponent('ui/AsyncState')
 const UiMetricGrid = await loadComponent('ui/MetricGrid')
 const UiDetailList = await loadComponent('ui/DetailList')
@@ -34,6 +35,10 @@ const MarketingFaqSection = await loadComponent('marketing/FaqSection')
 async function render(component, props = {}, slots = {}, clicks = []) {
   const app = createSSRApp({ render: () => h(component, props, slots) })
   app.component('UiPolicyDocument', UiPolicyDocument)
+  app.component('UCheckbox', defineComponent({
+    props: ['modelValue', 'label'],
+    setup: (props, { slots }) => () => h('label', [h('input', { type: 'checkbox', checked: props.modelValue }), props.label, slots.description?.()]),
+  }))
   app.component('NuxtLink', defineComponent({
     props: ['to'], setup: (props, { slots }) => () => h('a', { href: props.to }, slots.default?.()),
   }))
@@ -56,6 +61,16 @@ function templateOf(path) {
   return parse(readFileSync(file, 'utf8')).descriptor.template.content
 }
 
+test('submission and claim consent keeps the age declaration and both policy links', async () => {
+  const html = await render(UiParticipationConsent, { modelValue: false })
+  assert.match(html, /type="checkbox"/)
+  assert.doesNotMatch(html, / checked/)
+  assert.match(html, /at least 18/)
+  for (const path of ['/terms', '/privacy']) {
+    assert.match(html, new RegExp(`href="${path}"[^>]*target="_blank"`))
+  }
+})
+
 test('homepage offers both policies before any submit or sign-in action', async () => {
   assert.match(templateOf('pages/index'), /<HomeDirectory\b/)
   assert.match(templateOf('components/home/Directory'), /<HomeSubmissionCard\b/)
@@ -71,10 +86,12 @@ test('homepage offers both policies before any submit or sign-in action', async 
 })
 
 test('policy pages share navigation and every section reference resolves', async () => {
+  assert.equal(existsSync(new URL('../app/pages/refund-policy.vue', import.meta.url)), false)
   const pages = new Map()
-  for (const [path, title] of [['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service'], ['/refund-policy', 'Refund Policy']]) {
+  for (const [path, title] of [['/privacy', 'Privacy Policy'], ['/terms', 'Terms of Service']]) {
     const html = await render(defineComponent({ template: templateOf('pages' + path) }))
     assert.match(html, new RegExp('<h1[^>]*>' + title + '</h1>'))
+    assert.doesNotMatch(html, /\/refund-policy|Refund Policy/i)
     assert.match(html, /Effective on the day building.pub opens to the public/)
     assert.doesNotMatch(html, /during testing|has not been published|pending before launch/i)
     assert.ok(html.includes('mailto:support@building.pub'))

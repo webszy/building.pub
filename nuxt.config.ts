@@ -66,6 +66,7 @@ export default defineNuxtConfig({
         'lucide:smartphone',
         'lucide:puzzle',
         'lucide:github',
+        'lucide:linkedin',
         'lucide:gamepad-2',
         'lucide:settings',
         'lucide:message-square',

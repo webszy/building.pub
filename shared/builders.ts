@@ -2,6 +2,10 @@ import type { ClaimStatus, ProjectBuilderPublic, ProjectPublic } from './project
 
 export const builderTypes = ['Person', 'Team', 'Company', 'Organization'] as const
 export type BuilderType = (typeof builderTypes)[number]
+export const builderSorts = ['recent', 'name-asc', 'name-desc', 'projects'] as const
+export type BuilderSort = (typeof builderSorts)[number]
+export const BUILDER_PAGE_SIZE = 12
+export const BUILDER_SEARCH_MAX = 140
 
 export interface BuilderPublic extends ProjectBuilderPublic {
   type: BuilderType | null
@@ -21,6 +25,14 @@ export interface BuilderPublic extends ProjectBuilderPublic {
 export interface BuilderDetail extends BuilderPublic {
   projects: ProjectPublic[]
 }
+
+export interface BuilderDirectoryEntry extends BuilderPublic {
+  projects: Pick<ProjectPublic, 'id' | 'slug' | 'name' | 'logoUrl'>[]
+}
+
+export type BuilderDirectoryResponse =
+  | { success: true, data: { builders: BuilderDirectoryEntry[], total: number, projectCount: number, page: number } }
+  | { success: false, data: null, code: string }
 
 export type BuilderListResponse =
   | { success: true, data: { builders: BuilderPublic[], total: number, projectCount: number } }

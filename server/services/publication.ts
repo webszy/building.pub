@@ -75,7 +75,9 @@ export async function publication(db: Database, actor: string, input: unknown, c
     if (!saved) throw new DirectoryError('NOT_PENDING')
     return saved
   }
-  if (row.claimId !== null && (actor === row.author || row.operation === 'restore')) throw new DirectoryError('FORBIDDEN')
+  if (row.claimId !== null && (row.operation === 'restore' || (actor === row.author && row.operation !== 'edit'))) {
+    throw new DirectoryError('FORBIDDEN')
+  }
   const authority = row.claimId === null ? isNull(changes.claimId) : and(
     eq(changes.claimId, row.claimId), eq(changes.author, row.author),
     exists(activeClaim(db, kind, target, row.author, row.claimId)),

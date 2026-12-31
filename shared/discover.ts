@@ -13,6 +13,8 @@ export interface DiscoverFilters {
   stage: ProjectStage | ''
 }
 export const batchSize = 18
+// Detail pages already emit project_view and builder_view for visible listings.
+export const publicPageKinds = ['home', 'discover', 'directory', 'builders', 'submit', 'mcp', 'our-vision', 'terms', 'privacy'] as const
 export const maxExclusions = 200
 export const projectIdPattern = /^[a-zA-Z0-9_-]{1,80}$/
 

@@ -44,8 +44,8 @@ const ok = (r) => {
   assert.ok(r.success, JSON.stringify([r.status, r.code, r.error?.code]))
   return r.data
 }
-async function pair({ call, value }) {
-  const res = await call(post, 'a', web({
+async function pair({ call, value }, submitter = 'a') {
+  const res = await call(post, submitter, web({
     project,
     author: {
       ...author,
@@ -70,6 +70,46 @@ async function allowProfile(call, actor, id) {
   ok(await call(review, 'r', { id, revision: 1, action: 'verify-person', confirmed: true }))
   ok(await call(manage, actor, { id, revision: 2, action: 'publish-profile', confirmed: true, consent: true }))
 }
+
+test('one admin can submit, claim, verify and review edits to their own project and personal profile', async (t) => {
+  const ctx = await setup(t)
+  const { call, event, value, run } = ctx
+  const db = getDatabase(event('r'))
+  const { pid, bid } = await pair(ctx, 'r')
+  const work = () => getPublishedProjectBySlug(db, 'new')
+  const person = () => getPublishedBuilderBySlug(db, 'new')
+  const take = async (kind, target) => {
+    const { id } = ok(await call(manage, 'r', { ...claim, kind, target }))
+    ok(await call(review, 'r', { id, revision: 0, action: 'approve', confirmed: true }))
+    return id
+  }
+  await take('project', pid)
+  const id = await take('credit', (await work()).credit.id)
+  assert.equal(await value("select count(*) from claim_requests where user_id='r' and reviewer='r' and status='approved'"), 2)
+  assert.equal((await work()).claimStatus, 'claimed')
+
+  const consent = { action: 'publish-profile', id, confirmed: true, consent: true }
+  assert.equal((await call(manage, 'r', { ...consent, revision: 1 })).success, false)
+  ok(await call(review, 'r', { id, revision: 1, action: 'verify-person', confirmed: true }))
+  assert.equal(await value('select identity_verified_by from claim_requests where builder_id is not null'), 'r')
+  assert.equal(await person(), null)
+  await run("update users set role='user' where id='r'")
+  assert.equal((await call(manage, 'r', { ...consent, revision: 2 })).success, false)
+  await run("update users set role='admin' where id='r'")
+  ok(await call(manage, 'r', { ...consent, revision: 2 }))
+  assert.equal((await work()).builders[0].id, bid)
+  assert.equal((await person()).projects[0].id, pid)
+
+  for (const [kind, target, read, field] of [['project', pid, work, 'description'], ['builder', bid, person, 'bio']]) {
+    const before = (await read())[field]
+    const description = 'Updated ' + kind
+    const change = ok(await call(manage, 'r', { ...edit, kind, target, name: 'New', description }))
+    assert.equal((await read())[field], before)
+    ok(await call(publish, 'r', { action: 'approve', id: change.id, kind, target, confirmed: true }))
+    assert.equal((await read())[field], description)
+  }
+  assert.equal(await value("select count(*) from publication_changes where author='r' and reviewer='r' and claim_id is not null and status='approved'"), 2)
+})
 
 test('T1 project and sourced credit persist while each person must independently authorize publication', async (t) => {
   const ctx = await setup(t),

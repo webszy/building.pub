@@ -22,7 +22,6 @@ const { isLoaded, isSignedIn, userId, sessionId } = useAuth()
 const clerk = useClerk()
 const { close } = useLoginModal()
 const redirectError = ref('')
-const adultTermsAccepted = ref(false)
 let redirectStarted = false
 let redirectAttempt = 0
 let redirectController: AbortController | undefined
@@ -30,6 +29,9 @@ let redirectController: AbortController | undefined
 const modalAppearance = {
   variables: clerkTheme,
   elements: {
+    rootBox: 'mx-auto! w-full! max-w-[25rem]!',
+    cardBox: 'w-full! max-w-full!',
+    card: 'mx-0! w-full! max-sm:px-5!',
     formButtonPrimary: 'bg-catalog-primary! text-catalog-primary-foreground! shadow-none!',
   },
 }
@@ -37,9 +39,8 @@ const loginAppearance = {
   ...modalAppearance,
   elements: {
     ...modalAppearance.elements,
-    rootBox: 'w-full',
-    cardBox: 'w-full shadow-none',
-    card: 'w-full gap-4 bg-transparent p-0 shadow-none',
+    cardBox: `${modalAppearance.elements.cardBox} shadow-none`,
+    card: `${modalAppearance.elements.card} gap-4 bg-transparent p-0 shadow-none`,
     header: { display: 'none' },
     headerTitle: { display: 'none' },
     headerSubtitle: { display: 'none' },
@@ -96,7 +97,6 @@ watch([isLoaded, isSignedIn, userId], ([loaded, signedIn, id]) => {
   invalidateRedirect()
   redirectError.value = ''
   if (!loaded || !signedIn || !id) return
-  adultTermsAccepted.value = false
   void completeLoginRedirect()
 }, { immediate: true })
 
@@ -110,16 +110,13 @@ onBeforeUnmount(invalidateRedirect)
     <UButton type="button" variant="outline" @click="completeLoginRedirect">Try again</UButton>
   </div>
   <p v-else-if="isSignedIn" role="status" class="text-[13px] text-muted">Redirecting…</p>
-  <div v-else class="space-y-5">
-    <UiParticipationConsent v-model="adultTermsAccepted" />
-    <SignIn
-      v-if="adultTermsAccepted"
-      routing="hash"
-      :appearance="onLoginPage ? loginAppearance : modalAppearance"
-      :with-sign-up="true"
-      :transferable="true"
-      :force-redirect-url="loginResumeUrl"
-      :sign-up-force-redirect-url="loginResumeUrl"
-    />
-  </div>
+  <SignIn
+    v-else
+    routing="hash"
+    :appearance="onLoginPage ? loginAppearance : modalAppearance"
+    :with-sign-up="true"
+    :transferable="true"
+    :force-redirect-url="loginResumeUrl"
+    :sign-up-force-redirect-url="loginResumeUrl"
+  />
 </template>

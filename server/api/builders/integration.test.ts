@@ -9,7 +9,7 @@ import { findProjectByUrl, getProjectById } from '../../services/projects.ts'
 const globals = globalThis as unknown as Record<string, unknown>
 globals.defineEventHandler = (handler: unknown) => handler
 globals.getRouterParam = (event: { slug: string }) => event.slug
-globals.getQuery = () => ({})
+globals.getQuery = (event: { query?: object }) => event.query ?? {}
 globals.setResponseStatus = (event: { status: number }, status: number) => { event.status = status }
 globals.setResponseHeader = (event: { cache: string }, key: string, value: string) => {
   if (key === 'cache-control') event.cache = value
@@ -39,6 +39,14 @@ function request(binding: unknown, slug = '', userId?: string) {
   }
 }
 
+async function readDirectory(binding: unknown, query: Record<string, string> = {}) {
+  const event = { ...request(binding), query: { view: 'directory', ...query } }
+  const result = await list(event as never)
+  assert.equal(event.cache, 'no-store')
+  assert.ok(result.success && 'page' in result.data)
+  return result.data
+}
+
 function setup(t: TestContext) {
   const db = createTestDatabase()
   t.after(db.close)
@@ -57,6 +65,69 @@ function fixture(slug: string, publishedAt: Date | null = now) {
   }
 }
 const profile = { slug: 'studio', name: 'Studio', type: 'Team' as const }
+
+test('directory pages verified portfolios in three reads, sorts and searches across the full result', async (t) => {
+  const db = setup(t)
+  assert.deepEqual(await readDirectory(db.binding), { total: 0, projectCount: 0, builders: [], page: 1 })
+  const addBuilder = db.sqlite.prepare(`INSERT INTO builders(id,slug,name,type,headline,published_at,created_at)
+    VALUES(?,?,?,?,?,?,1)`)
+  const addCredit = db.sqlite.prepare('INSERT INTO project_builders(project_id,builder_id,verified_at) VALUES(?,?,1)')
+  const sizes = [7, 5, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0]
+  for (const [i, size] of sizes.entries()) {
+    const id = 'studio-' + i
+    addBuilder.run(id, id, i === 1 ? 'atlas' : 'Group ' + i, i === 0 ? 'Company' : 'Team', i === 2 ? '100%_Local' : null, i + 1)
+    for (let j = 0; j < size; j++) {
+      const slug = `tool-${i}-${j}`
+      await db.database.insert(projects).values(fixture(slug, new Date(now.getTime() + j * 1000)))
+      addCredit.run(slug, id)
+    }
+  }
+  const reads = t.mock.method(db.binding, 'prepare')
+  const first = await readDirectory(db.binding)
+  assert.equal(reads.mock.callCount(), 3)
+  assert.equal(first.total, 13)
+  assert.equal(first.projectCount, 25)
+  assert.equal(first.builders.length, 12)
+  assert.equal(first.builders[0]?.slug, 'studio-12')
+  const last = await readDirectory(db.binding, { page: '2' })
+  assert.deepEqual(last.builders.map(b => b.slug), ['studio-0'])
+  assert.deepEqual(await readDirectory(db.binding, { page: '999' }), last)
+  assert.equal((await readDirectory(db.binding, { sort: 'name-asc' })).builders[0]?.name, 'atlas')
+  assert.equal((await readDirectory(db.binding, { sort: 'name-desc' })).builders[0]?.name, 'Group 9')
+  const most = await readDirectory(db.binding, { sort: 'projects' })
+  assert.deepEqual(most.builders.slice(0, 4).map(b => b.projectCount), [7, 5, 3, 1])
+  assert.deepEqual(most.builders[0]?.projects.map(p => p.id), Array.from({ length: 7 }, (_, j) => 'tool-0-' + (6 - j)))
+  assert.deepEqual(most.builders[0]?.projects[0], { id: 'tool-0-6', slug: 'tool-0-6', name: 'tool-0-6', logoUrl: null })
+  assert.equal((await readDirectory(db.binding, { type: 'Team', q: ' GROup ' })).total, 11)
+  assert.equal((await readDirectory(db.binding, { q: 'company' })).total, 1)
+  assert.equal((await readDirectory(db.binding, { q: 'studio-0' })).total, 1)
+  assert.equal((await readDirectory(db.binding, { q: '%_' })).total, 1)
+  assert.equal((await readDirectory(db.binding, { q: 'tool' })).total, 0)
+  const original = await list(request(db.binding) as never)
+  assert.equal(original.data?.builders.length, 13)
+  assert.ok(!Object.hasOwn(original.data?.builders[0] ?? {}, 'projects'))
+  for (const query of [{ page: '0' }, { sort: 'popular' }, { type: 'People' }, { q: ['a', 'b'] }]) {
+    const event = { ...request(db.binding), query: { view: 'directory', ...query } }
+    assert.deepEqual(await list(event as never), { success: false, code: 'INVALID_QUERY', data: null })
+    assert.equal(event.status, 400)
+  }
+})
+
+test('directory withholds unverified, withdrawn and future credits and profiles without consent', async (t) => {
+  const db = setup(t)
+  await db.database.insert(projects).values([fixture('visible'), fixture('private'), fixture('hidden'), fixture('future')])
+  db.sqlite.exec(`INSERT INTO builders(id,slug,name,type,published_at,created_at)
+    VALUES('b','team','Team','Team',1,1),('p','person','Person','Person',1,1);
+    INSERT INTO project_builders(project_id,builder_id,verified_at)
+    VALUES('visible','b',1),('private','p',1),('hidden','b',null),('future','b',unixepoch()+600)`)
+  const page = await readDirectory(db.binding)
+  assert.equal(page.total, 1)
+  assert.equal(page.projectCount, 1)
+  assert.deepEqual(page.builders[0]?.projects.map(p => p.slug), ['visible'])
+  assert.doesNotMatch(JSON.stringify(page), /private|hidden|future|person/)
+  db.sqlite.exec("UPDATE project_builders SET verified_at=null WHERE project_id='visible'")
+  assert.equal((await readDirectory(db.binding)).total, 0)
+})
 
 test('0005 preserves multiple historical links and keeps them private until separately reviewed', async (t) => {
   const db = createTestDatabase(migrationFiles.slice(0, 5))
@@ -123,6 +194,7 @@ test('admin approval, verified credits, duplicate checks and withdrawal stay ind
   const visible = await list(db.read())
   assert.equal(visible.data?.total, 1)
   assert.equal(visible.data?.projectCount, 2)
+  assert.deepEqual((await readDirectory(db.binding)).builders[0]?.projects.map(p => p.slug), ['first', 'second'])
   assert.ok(result.data?.updatedAt && Number.isFinite(Date.parse(result.data.updatedAt)))
   assert.equal(visible.data?.builders[0]?.updatedAt, result.data?.updatedAt)
   assert.doesNotMatch(JSON.stringify([result, visible, directory]), /private@example|Secret review|reviewNote|normalizedUrl|verifiedAt|createdAt|claimId|userId|owner|clerk|inbox|hidden|future/)
@@ -130,9 +202,11 @@ test('admin approval, verified credits, duplicate checks and withdrawal stay ind
   assert.ok('products' in old)
   assert.deepEqual(old.products.map(item => item.slug), ['first', 'second'])
   db.sqlite.exec("UPDATE projects SET published_at=NULL WHERE id='first'")
+  assert.deepEqual((await readDirectory(db.binding)).builders[0]?.projects.map(p => p.slug), ['second'])
   assert.equal((await detail(db.read('studio'))).data?.projectCount, 1)
   assert.equal((await catalog(db.read())).data?.total, 1)
   await setBuilderPublished(db.admin, builder.id, false)
+  assert.equal((await readDirectory(db.binding)).total, 0)
   assert.equal((await detail(db.read('studio'))).data, null)
   assert.deepEqual((await project(db.read('second'))).data?.builders, [])
   await setBuilderPublished(db.admin, builder.id, true)

@@ -1,4 +1,5 @@
 import { activeDetail, ads, preferences } from '~/utils/site-ads'
+import { publicPageKinds } from '~~/shared/discover'
 
 export default defineNuxtPlugin((app) => {
   if (navigator.webdriver || import.meta.test) return
@@ -7,12 +8,20 @@ export default defineNuxtPlugin((app) => {
   let source = 'direct'
   let search = ''
   let lastView = ''
+  let mounted = false
 
   function view() {
+    if (!preferences.value.analytics || document.visibilityState !== 'visible') return
+    const path = location.pathname.replace(/\/$/, '') || '/'
+    if (lastView === path) return
+    const page = publicPageKinds.find(kind => path === (kind === 'home' ? '/' : '/' + kind))
+    if (page) {
+      lastView = path
+      app.$recordActivity({ id: crypto.randomUUID(), kind: 'page_view', resource: page, source: 'direct' })
+      return
+    }
     const detail = activeDetail.value
-    if (!detail || !preferences.value.analytics || document.visibilityState !== 'visible') return
-    const path = '/' + (detail.kind === 'project' ? 'product' : 'builder') + '/' + detail.slug
-    if (path !== location.pathname || lastView === path) return
+    if (!detail || path !== '/' + (detail.kind === 'project' ? 'product' : 'builder') + '/' + detail.slug) return
     lastView = path
     app.$recordActivity({ id: crypto.randomUUID(), kind: detail.kind + '_view', resource: detail.id, source, via: previous?.id })
     if (detail.kind === 'builder') ads.track('builder_view', { item_id: detail.id })
@@ -24,8 +33,10 @@ export default defineNuxtPlugin((app) => {
     source = !from.matched.length || !preferences.value.analytics ? 'direct' : search && to.path === '/product/' + search ? 'search'
       : previous?.kind ?? ({ '/discover': 'discover', '/directory': 'directory', '/': 'home' }[from.path] ?? 'direct')
     search = ''
+    if (mounted) void nextTick(view)
   })
   app.hook('app:mounted', () => {
+    mounted = true
     watch(activeDetail, view, { immediate: true, flush: 'post' })
     watch(() => preferences.value.analytics, (consent) => {
       if (consent) view()

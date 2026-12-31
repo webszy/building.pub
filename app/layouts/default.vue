@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const route = useRoute()
 const scrollEl = ref<HTMLElement | null>(null)
-const { searchOpen, closeSearch, bindTheme } = useSiteChrome()
+const { searchOpen, closeSearch, bindTheme, mobileOpen } = useSiteChrome()
 bindTheme()
 
 watch(() => route.path, async () => {
@@ -27,16 +27,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="discovery-shell bg-(--bp-page-bg) text-catalog-foreground flex h-dvh overflow-hidden">
-    <SiteSidebar />
-    <div class="site-content flex h-full min-h-0 min-w-0 flex-1 flex-col">
-      <SiteHeader />
-      <div ref="scrollEl" class="min-h-0 flex-1 overflow-y-auto">
-        <div class="flex min-h-full flex-col">
-          <main class="w-full min-w-0 grow pt-6 sm:pt-8">
-            <slot />
-          </main>
-          <SiteFooter />
+  <div class="discovery-shell bg-(--bp-page-bg) text-catalog-foreground flex h-dvh flex-col overflow-hidden">
+    <SiteHeader />
+    <div class="relative isolate flex min-h-0 flex-1">
+      <SiteSidebar />
+      <div class="site-content flex min-w-0 flex-1 flex-col" :inert="mobileOpen">
+        <div ref="scrollEl" class="min-h-0 flex-1 overflow-y-auto" :class="{ 'login-scroll': route.path === '/login' }">
+          <div class="flex min-h-full flex-col">
+            <main class="w-full min-w-0 grow pt-6 sm:pt-8">
+              <slot />
+            </main>
+            <SiteFooter />
+          </div>
         </div>
       </div>
     </div>
@@ -45,6 +47,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.discovery-shell {
+  --site-sidebar-width: 240px;
+}
+
 .site-content {
   container-type: inline-size;
   --page-width: 1320px;
@@ -66,5 +72,13 @@ onBeforeUnmount(() => {
 
 .site-content main {
   padding-inline: var(--page-inset) calc(2 * var(--page-inset));
+}
+
+.login-scroll {
+  scrollbar-gutter: stable both-edges;
+}
+
+.login-scroll main {
+  padding-inline: max(1rem, var(--page-inset));
 }
 </style>

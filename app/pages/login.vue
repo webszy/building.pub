@@ -10,8 +10,8 @@ usePageMeta(seo.pages.login)
 <template>
   <section class="mx-auto flex w-full max-w-[420px] flex-col gap-8 py-8 sm:py-16">
     <header class="flex flex-col gap-3 text-center">
-      <p class="text-[11px] font-semibold tracking-[0.14em] text-catalog-primary uppercase">
-        Welcome back
+      <p class="text-[11px] font-semibold tracking-[0.14em] text-catalog-primary">
+        Hi，Builder
       </p>
       <h1 class="text-[28px] leading-9 font-semibold tracking-tight text-catalog-foreground sm:text-[32px] sm:leading-10">
         Welcome back to building.pub

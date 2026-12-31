@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const route = useRoute()
-const { desktopOpen, mobileOpen, isDesktop, closeMobileSidebar } = useSiteChrome()
+const { desktopOpen, mobileOpen, sidebarOpen, isDesktop, closeMobileSidebar } = useSiteChrome()
 
 const sections = [
   {
@@ -60,8 +60,14 @@ function syncViewport() {
   if (isDesktop.value) closeMobileSidebar()
 }
 
+function dismissDrawer() {
+  if (!mobileOpen.value) return
+  closeMobileSidebar()
+  document.querySelector<HTMLButtonElement>('[aria-controls="app-sidebar"]')?.focus({ preventScroll: true })
+}
+
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') closeMobileSidebar()
+  if (event.key === 'Escape' && !event.defaultPrevented) dismissDrawer()
 }
 
 onMounted(() => {
@@ -80,20 +86,18 @@ onBeforeUnmount(() => {
 
 <template>
   <button
-    v-if="mobileOpen"
     type="button"
-    class="fixed inset-0 z-40 bg-black/40 lg:hidden"
+    class="absolute inset-0 z-40 bg-black/40 inert:invisible inert:opacity-0 motion-safe:transition-[opacity,visibility] motion-safe:duration-200 lg:hidden"
+    :inert="!mobileOpen"
     aria-label="Close sidebar"
-    @click="closeMobileSidebar"
+    @click="dismissDrawer"
   />
   <aside
     id="app-sidebar"
-    class="border-catalog-sidebar-border bg-catalog-sidebar text-catalog-sidebar-foreground fixed top-0 left-0 z-40 h-dvh min-h-0 w-[240px] shrink-0 flex-col border-r px-3 py-4 lg:sticky lg:z-auto"
-    :class="[mobileOpen ? 'flex' : 'hidden', desktopOpen ? 'lg:flex' : 'lg:hidden']"
+    class="border-catalog-sidebar-border bg-catalog-sidebar text-catalog-sidebar-foreground absolute inset-y-0 left-0 z-40 flex min-h-0 w-(--site-sidebar-width) shrink-0 flex-col border-r px-3 py-4 inert:invisible lg:static lg:z-auto"
+    :class="{ 'max-lg:-translate-x-full': !mobileOpen, 'lg:-ml-(--site-sidebar-width)': !desktopOpen }"
+    :inert="!sidebarOpen"
   >
-    <div class="mb-6 px-3">
-      <SiteBrand class="lg:w-fit" @click="closeMobileSidebar" />
-    </div>
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <nav class="grow space-y-5" aria-label="Sidebar">
         <div v-for="section in sections" :key="section.label">
@@ -133,3 +137,12 @@ onBeforeUnmount(() => {
     </div>
   </aside>
 </template>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  /* The desktop margin moves the content too. The mobile drawer slides over it. */
+  #app-sidebar {
+    transition: margin-left 220ms ease-out, translate 220ms ease-out, visibility 220ms;
+  }
+}
+</style>

@@ -68,11 +68,5 @@ export const seo = {
       path: '/terms',
       robots: 'noindex',
     },
-    refundPolicy: {
-      title: `Refund policy · ${site.name}`,
-      description: 'What is free on building.pub and how to report an unexpected charge.',
-      path: '/refund-policy',
-      robots: 'noindex',
-    },
   },
 } as const

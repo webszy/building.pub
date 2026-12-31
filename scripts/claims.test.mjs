@@ -102,6 +102,7 @@ async function loadControllers() {
     routes.mine = (await import('../server/api/manage.get.ts')).default
     routes.manage = (await import('../server/api/manage.post.ts')).default
     routes.list = (await import('../server/api/admin/claims.get.ts')).default
+    routes.overview = (await import('../server/api/admin/overview.get.ts')).default
     routes.review = (await import('../server/api/admin/claims.post.ts')).default
     routes.publish = (await import('../server/api/admin/publication.post.ts')).default
   } finally {
@@ -111,7 +112,7 @@ async function loadControllers() {
 
 function setup(t) {
   const { database: db, binding, sqlite } = fixture(t)
-  const paths = { mine: 'manage', manage: 'manage', list: 'admin/claims', review: 'admin/claims', publish: 'admin/publication' }
+  const paths = { mine: 'manage', manage: 'manage', list: 'admin/claims', review: 'admin/claims', publish: 'admin/publication', overview: 'admin/overview' }
   async function request(user, route, body, source = origin) {
     if (!routes.mine) await loadControllers()
     const clerk = { [alice]: 'clerk-alice', [bob]: 'clerk-bob', [admin]: 'clerk-admin' }[user]
@@ -146,6 +147,20 @@ function setup(t) {
   const author = () => getPublishedBuilderBySlug(db, 'author')
   return { db, sqlite, request, success, denied, claim, decide, mine, work, author }
 }
+
+test('only admins can read overview counts and no private claim fields are included', async (t) => {
+  const { claim, request, success, decide } = setup(t)
+  const row = await claim(alice)
+  assert.equal((await request(null, 'overview')).status, 401)
+  assert.equal((await request(alice, 'overview')).status, 403)
+  const counts = await success(admin, 'overview')
+  assert.equal(counts.claims, 1)
+  assert.equal(counts.projects, 2)
+  assert.equal(counts.builders, 2)
+  publicOnly(counts)
+  await decide(row)
+  assert.equal((await success(admin, 'overview')).claims, 0)
+})
 
 test('controllers reject unauthenticated requests, forged authority, cross-origin writes and ordinary user approvals', async (t) => {
   const { success, denied, claim, mine, work } = setup(t)

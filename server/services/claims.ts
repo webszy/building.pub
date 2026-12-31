@@ -82,7 +82,8 @@ export async function manage(db: Database, actor: string, input: unknown) {
     const saved = await db.update(claims).set({ profileConsentedAt: publish ? now : null, revision: increment })
       .where(and(current(data), eq(claims.userId, actor), eq(claims.builderId, row.builderId), active(db, actor),
         publish ? and(personal, eq(claims.status, 'approved'), visible(db, null, row.builderId),
-          sql`identity_verified_by is not null and identity_verified_by <> ${actor}
+          or(ne(claims.identityVerifiedBy, actor), active(db, actor, true)),
+          sql`identity_verified_by is not null
             and not exists (select 1 from claim_requests previous where previous.builder_id=${row.builderId}
               and previous.profile_consented_at is not null)`)
           : sql`profile_consented_at is not null`))
@@ -134,9 +135,14 @@ export async function decideClaim(db: Database, actor: string, input: unknown) {
   const data = parsed.data
   if (data.action === 'revoke') return revoke(db, actor, data, true, data.feedback)
   if (data.action === 'request' && !data.feedback) throw new DirectoryError('INVALID_BODY')
-  const row = await db.select().from(claims).where(current(data)).get()
+  const row = await db.select({
+    userId: claims.userId, projectId: claims.projectId, builderId: claims.builderId,
+    isAdmin: active(db, actor, true),
+  }).from(claims).where(current(data)).get()
   if (!row) throw new DirectoryError('STALE_REVISION')
-  if (actor === row.userId) throw new DirectoryError('FORBIDDEN')
+  if (!row.isAdmin || (actor === row.userId && data.action !== 'approve' && data.action !== 'verify-person')) {
+    throw new DirectoryError('FORBIDDEN')
+  }
   if (data.action === 'verify-person') {
     if (!row.builderId) throw new DirectoryError('INVALID_BODY')
     const saved = await db.update(claims).set({ identityVerifiedBy: actor, revision: increment })
@@ -203,8 +209,11 @@ export async function myManagement(db: Database, actor: string) {
   return { resources, claims: history, changes: requests }
 }
 
+export const pendingIdentity = and(eq(claims.status, 'approved'), personalProfile,
+  sql`${claims.builderId} is not null and ${claims.identityVerifiedBy} is null`)
+
 export async function listClaims(db: Database, query: unknown) {
-  const parsed = z.strictObject({ status: z.enum(statuses).optional(), page: z.coerce.number().int().min(1).max(10000).default(1) }).safeParse(query)
+  const parsed = z.strictObject({ status: z.enum([...statuses, 'identity'] as const).optional(), page: z.coerce.number().int().min(1).max(10000).default(1) }).safeParse(query)
   if (!parsed.success) throw new DirectoryError('INVALID_QUERY')
   const { status, page } = parsed.data
   const grant = alias(claims, 'grant_row')
@@ -215,7 +224,8 @@ export async function listClaims(db: Database, query: unknown) {
       and ${claims.identityVerifiedBy} is null then 1 else 0 end`, sourceUrl: claims.sourceUrl, evidence: claims.evidence,
     note: claims.note, occupied: sql<number>`${occupied}`,
   }).from(claims).leftJoin(projects, eq(projects.id, claims.projectId)).leftJoin(builders, eq(builders.id, claims.builderId))
-    .where(status ? eq(claims.status, status) : inArray(claims.status, ['pending', 'needs_info', 'approved']))
+    .where(status === 'identity' ? pendingIdentity
+      : status ? eq(claims.status, status) : inArray(claims.status, ['pending', 'needs_info', 'approved']))
     .orderBy(desc(claims.created), claims.id).limit(21).offset((page - 1) * 20)
   return { claims: rows.slice(0, 20).map(r => ({ ...r, occupied: !!r.occupied, needsIdentityCheck: !!r.needsIdentityCheck })), hasMore: rows.length > 20 }
 }

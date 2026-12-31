@@ -1311,7 +1311,7 @@ export const publicationChanges = sqliteTable('publication_changes', {
 export const discoveryEvents = sqliteTable('discovery_events', {
   id: text('id').primaryKey(),
   sessionHash: text('session_hash').notNull(),
-  kind: text('kind', { enum: ['project_card_click', 'project_view', 'builder_view', 'outbound_click'] }).notNull(),
+  kind: text('kind', { enum: ['project_card_click', 'project_view', 'builder_view', 'outbound_click', 'page_view'] }).notNull(),
   resource: text('resource').notNull(),
   source: text('source').notNull(),
   via: text('via'),

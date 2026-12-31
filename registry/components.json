@@ -27,7 +27,7 @@
       "category": "ui",
       "visibility": "public",
       "purpose": "英文政策页的协议导航、标题、生效说明和可定位的正文。",
-      "keywords": ["privacy", "terms", "refund", "policy", "legal", "协议"],
+      "keywords": ["privacy", "terms", "policy", "legal", "协议"],
       "source": "app/components/ui/PolicyDocument.vue",
       "docs": "docs/design-system/components/discovery.md",
       "props": [
@@ -43,7 +43,7 @@
       "name": "UiParticipationConsent",
       "category": "ui",
       "visibility": "public",
-      "purpose": "登录注册、投稿和认领共用的年龄及条款确认，包含政策链接。",
+      "purpose": "投稿和认领共用的年龄及条款确认，包含政策链接。",
       "keywords": ["age", "terms", "privacy", "18", "确认"],
       "source": "app/components/ui/ParticipationConsent.vue",
       "docs": "docs/design-system/domain-components.md",
@@ -464,6 +464,8 @@
       "purpose": "按配置展示登录表单，登录后等待 D1 用户同步，失败可重试。",
       "keywords": [
         "auth",
+        "登录表单",
+        "水平居中",
         "existing",
         "domain"
       ],
@@ -494,6 +496,8 @@
       "purpose": "项目共享登录弹窗，通过 useLoginModal 控制。",
       "keywords": [
         "auth",
+        "登录弹窗",
+        "移动端布局",
         "existing",
         "domain"
       ],
@@ -1121,10 +1125,13 @@
       "name": "SiteHeader",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "全站搜索、主题、侧栏开关和账户入口",
+      "purpose": "全宽页头，包含品牌、侧栏开关、全站搜索、主题和账户入口",
       "keywords": [
         "Site",
         "SiteHeader",
+        "SiteBrand",
+        "通栏页头",
+        "Logo",
         "theme",
         "主题选择器",
         "全站搜索、主题、侧栏开关和账户入口"
@@ -1160,11 +1167,13 @@
       "name": "SiteSidebar",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "全站路由导航与移动端菜单",
+      "purpose": "页头下方的可收起路由导航与移动端抽屉菜单",
       "keywords": [
         "Site",
         "SiteSidebar",
         "侧边栏",
+        "收起动画",
+        "移动端抽屉",
         "Topics & Stacks",
         "移动端导航"
       ],

@@ -1,6 +1,6 @@
 # 项目与工具目录组件
 
-`app/app.vue` 和错误页明确使用 `app/layouts/default.vue`。布局统一提供 `SiteSidebar`、`SiteHeader`、`SiteFooter` 和 `SiteSearchDialog`，页面只渲染内容。所有路由沿用首页的响应式留白，左侧为 `--page-inset`，右侧为其两倍。桌面端以 1320px 为计算基准，表单和长文在主内容区内保留阅读宽度。页面使用 `catalog-*` 主题、Inter 字体和 Lucide 图标。
+`app/app.vue` 和错误页明确使用 `app/layouts/default.vue`。布局统一提供 `SiteSidebar`、`SiteHeader`、`SiteFooter` 和 `SiteSearchDialog`，页面只渲染内容。正文默认沿用首页的响应式留白，左侧为 `--page-inset`，右侧为其两倍。`/login` 使用对称留白，在滚动条占用宽度时为两侧预留相同空间。桌面端以 1320px 为计算基准，表单和长文在主内容区内保留阅读宽度。页面使用 `catalog-*` 主题、Inter 字体和 Lucide 图标。
 
 首页、全站搜索、项目目录和开发者主页统一链接到 `/product/:slug`。旧地址 `/tools/:slug` 和 `/products/:slug` 重定向到同一个详情页。详情只显示已发布的 API 数据。查不到时返回 404，失败时显示重试。公开署名链接到 /builder/:slug，认领状态单独展示。
 
@@ -80,7 +80,7 @@ import { directoryTool } from '~/data/directory'
 
 ## SiteBrand
 
-返回首页的品牌链接。侧栏、折叠后的桌面页头与页脚复用 A 款 144 × 34 px 内联 SVG，取自 `public/Building-Brand-Kit/web/inline-logo.svg`。链接提供唯一的可访问名称 building.pub，图形与小写 building 字标随根主题换色。无 Props 或插槽。
+返回首页的品牌链接。通栏页头与页脚复用 A 款 144 × 34 px 内联 SVG，取自 `public/Building-Brand-Kit/web/inline-logo.svg`。手机页头按可用空间等比缩小。链接提供唯一的可访问名称 building.pub，图形与小写 building 字标随根主题换色。无 Props 或插槽。
 
 右上方块每 3.6 秒轻浮一次。鼠标悬停整个链接、键盘聚焦或触屏按下时，方块用 280 ms 贴合主体，离开后用 360 ms 回升。系统启用减少动效时保持静止。可在本地切换侧栏和主题，用 Tab 检查焦点环，再从图标滑到字标确认方块保持贴合。
 
@@ -91,7 +91,7 @@ import { directoryTool } from '~/data/directory'
 
 ## UiPolicyDocument
 
-协议页共用导航和生效说明。必填属性 `page` 取自 `shared/policies.ts`，可选路径为 `/privacy`、`/terms` 和 `/refund-policy`。无参数插槽 `default` 放正文和带唯一 id 的二级标题。组件提供一级标题，只有 ready 状态，支持直接打开某一节。
+协议页共用导航和生效说明。必填属性 `page` 取自 `shared/policies.ts`，可选路径为 `/privacy` 和 `/terms`。无参数插槽 `default` 放正文和带唯一 id 的二级标题。组件提供一级标题，只有 ready 状态，支持直接打开某一节。
 
 ```vue
 <UiPolicyDocument page="/privacy">
@@ -102,7 +102,7 @@ import { directoryTool } from '~/data/directory'
 
 ## SiteFooter
 
-全站品牌页脚由默认布局渲染一次。Privacy choices 提供默认关闭的站内统计选项，已配置的 GA4 使用同一统计授权，X 广告独立授权。底部版权行右侧依次放置 Privacy Policy、Terms of Service、Refund Policy 和指向 `/privacy#requests` 的 Privacy requests。窄屏时链接换行，保持右对齐。
+全站品牌页脚由默认布局渲染一次。Privacy choices 提供默认关闭的站内统计选项，已配置的 GA4 使用同一统计授权，X 广告独立授权。底部版权行右侧依次放置 Privacy Policy、Terms of Service 和指向 `/privacy#requests` 的 Privacy requests。窄屏时链接换行，保持右对齐。
 
 首访或同意记录失效时，客户端立即恢复现有授权状态，约 3 秒后显示 Cookie choices 卡片。卡片不遮罩页面、不锁定滚动、不自动抢焦点。桌面端宽 320px，距右侧和底部各 24px。窄屏两侧留 16px，底部避开安全区。页脚留出滚动空间，让链接可滚到卡片上方。
 
@@ -118,7 +118,7 @@ Accept all 和 Reject optional 立即应用。Manage preferences 在卡片内展
 
 全站搜索、主题、侧栏开关和账户入口。无 Props 或插槽。主题菜单固定在账户入口旁，窄屏只显示双色圆点。桌面和手机共用 Bloom、Breeze、Dew、Iris、Classic、Dark 六个选项，默认 Bloom。点击或用方向键和回车选择，Esc 或点击外部收起。菜单状态和主题切换均不更改页面路由。开发模式下可在 `/__dev/design-system` 页头切换并观察原生组件、弹层和各种状态。
 
-侧栏开关位于搜索框左侧。桌面端展开侧栏时，开关位于侧栏品牌旁，搜索框与正文共用 `--page-inset`。登录页直接展示登录面板，其他页面复用 AuthActions。项目目录的 ⌘K / Ctrl+K 保留给项目筛选，全站搜索可从页头打开。
+页头横跨整个视口，独立于下方的侧栏和正文滚动区。左侧依次是 SiteBrand 和侧栏开关，桌面端这一组与侧栏共用 `--site-sidebar-width`。开关侧栏时，页头内所有控件都留在原位。小于 640px 时搜索框简化为搜索图标按钮。登录页直接展示登录面板，其他页面复用 AuthActions。项目目录的 ⌘K / Ctrl+K 保留给项目筛选，全站搜索可从页头打开。
 
 
 ```vue
@@ -138,7 +138,9 @@ Accept all 和 Reject optional 立即应用。Manage preferences 在卡片内展
 
 Discover 分组按顺序提供 Home、Discover、Directory 和 Builders 四个导航入口。下方的 Topics & Stacks 分组展示六个主题及对应的 Lucide 图标。主题在桌面和移动端均为静态列表，不参与路由跳转或选中状态。
 
-全站路由导航与移动端菜单。公开入口使用 Lucide 图标，项目和工具详情选中 Directory，开发者详情选中 Builders。后台路由由原有中间件保护，不提供公共入口。桌面端共用展开状态，移动端点击遮罩、按 Esc 或切换页面可关闭菜单。无 Props 或插槽。
+全站路由导航与移动端菜单。公开入口使用 Lucide 图标，项目和工具详情选中 Directory，开发者详情选中 Builders。后台路由由原有中间件保护，不提供公共入口。无 Props 或插槽。
+
+侧栏位于页头下方，宽度为 240px。桌面端从左侧滑入或滑出，正文同步伸缩。小于 1024px 时抽屉和遮罩仅覆盖页头下方，正文宽度不变。点击遮罩或按 Esc 会关闭抽屉并将焦点送回页头开关。点击开关或切换页面也会关闭抽屉。收起后侧栏退出键盘焦点顺序。滑动耗时 220ms，系统开启减少动态效果时直接切换。
 
 ```vue
 <SiteSidebar />

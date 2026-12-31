@@ -1,11 +1,21 @@
-import { builderTypes, type BuilderPublic } from '~~/shared/builders'
-
-export type BuilderSort = 'recent' | 'name-asc' | 'name-desc' | 'projects'
+import type { BuilderPublic, BuilderType } from '~~/shared/builders'
 
 export const builderFilters = [
-  { label: 'All Builders', value: 'all' },
-  ...builderTypes.map(type => ({ label: type, value: type })),
-] as const
+  { label: 'All', value: 'all' },
+  { label: 'People', value: 'Person' },
+  { label: 'Teams', value: 'Team' },
+  { label: 'Companies', value: 'Company' },
+  { label: 'Organizations', value: 'Organization' },
+] as const satisfies ReadonlyArray<{ label: string, value: BuilderType | 'all' }>
+
+export const visibleProjectLimit = 5
+
+// Slugs are public and stable across both SSR and client-side sorting.
+export function builderCover(slug: string) {
+  let hash = 0
+  for (const char of slug) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return `/media/builders/cover-${hash % 9 + 1}.webp`
+}
 
 export function profileLinks(builder: BuilderPublic) {
   return [

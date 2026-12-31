@@ -25,7 +25,7 @@
 
 ## 工作流程
 
-- 默认先使用 cdf skill；用户明确不使用 cdf，或任务仅查询、阅读代码且不修改时，使用 karpathy-guidelines skill。
+- 默认使用 karpathy-guidelines skill。仅在用户明确要求使用 cdf 时，才使用 cdf skill。
 - 阅读、搜索代码时优先使用 CodeGraph MCP。已有 `.codegraph/` 索引时，也可使用 `codegraph explore "<问题或符号>"`；没有索引则跳过，由用户决定是否初始化。
 - 修改仅覆盖当前需求，保留已有改动；不要顺带重构或修改依赖、支付、鉴权和云资源配置。
 - 修改完成后不要自动编译、运行或推送 Git；结束当前流程，向用户说明修改内容，并列出复测步骤和未验证项。

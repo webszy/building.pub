@@ -151,24 +151,37 @@ export async function reviewBuilderSubmission(
 }
 
 // Private selector data. Includes reviewed profiles still waiting for a first credit.
+// The same pair may be proposed in a project receipt and a separate builder submission.
+export const pendingCreditSuggestions = sql`
+  with candidates as (
+    select id as submissionId, project_id as projectId, suggested_builder_id as builderId, evidence, url as source
+    from submissions where status='approved' and suggested_builder_id is not null
+    union all
+    select b.id, coalesce(b.project_id, s.project_id), b.builder_id, coalesce(b.evidence, s.evidence), coalesce(s.url, b.source_url)
+    from builder_submissions b left join submissions s
+      on s.status='approved' and (s.id=b.project_submission_id or s.builder_receipt_id=b.id)
+    where b.status='approved'
+  )
+  select submissionId, projectId, builderId, evidence, source from (
+    select candidates.*, row_number() over (partition by projectId, builderId order by submissionId) as position
+    from candidates join projects on projects.id=projectId
+    where ${publishedProject} and not exists (
+      select 1 from project_builders where project_id=projectId and ${verifiedAttribution}
+    )
+  ) where position=1`
+
 export async function reviewResources(db: Database) {
-  const [profiles, works, credits, suggestions, linked, paired, changes] = await Promise.all([
+  const [profiles, works, credits, suggestions, paired, changes] = await Promise.all([
     db.select({ ...identities, type: builders.type,
       publicationAllowed: sql<number>`case when ${authorizedProfile} then 1 else 0 end`, headline: builders.headline, bio: builders.bio, publishedAt: builders.publishedAt }).from(builders).orderBy(builders.name),
     db.select({ id: projects.id, name: projects.name, slug: projects.slug, websiteUrl: projects.websiteUrl,
       tagline: projects.tagline, description: projects.description, normalizedUrl: projects.normalizedUrl, publishedAt: projects.publishedAt }).from(projects).orderBy(projects.name),
     db.select().from(projectBuilders).where(verifiedAttribution),
-    db.select({ submissionId: submissions.id, projectId: submissions.projectId, builderId: submissions.suggestedBuilderId,
-      evidence: submissions.evidence, source: submissions.url }).from(submissions)
-      .where(and(eq(submissions.status, 'approved'), sql`${submissions.suggestedBuilderId} is not null`)),
-    db.select({ submissionId: submissions.id, projectId: submissions.projectId, builderId: requests.builderId,
-      evidence: submissions.evidence, source: submissions.url }).from(submissions)
-      .innerJoin(requests, eq(requests.id, submissions.builderReceiptId))
-      .where(and(eq(submissions.status, 'approved'), eq(requests.status, 'approved'))),
+    db.all<{ submissionId: string, projectId: string, builderId: string, evidence: string | null, source: string }>(pendingCreditSuggestions),
     db.select({ submissionId: requests.projectSubmissionId, name: sql<string>`json_extract(${requests.profile}, '$.name')`,
       status: requests.status, evidence: requests.evidence, source: requests.sourceUrl }).from(requests)
       .innerJoin(submissions, eq(submissions.id, requests.projectSubmissionId)).where(eq(submissions.status, 'pending')),
     db.select().from(publicationChanges).where(eq(publicationChanges.status, 'pending')),
   ])
-  return { changes, profiles, works, credits, suggestions: [...suggestions, ...linked], paired }
+  return { changes, profiles, works, credits, suggestions, paired }
 }

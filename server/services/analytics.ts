@@ -1,6 +1,6 @@
 import { and, count, eq, exists, gte, lte, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { projectIdPattern } from '../../shared/discover'
+import { projectIdPattern, publicPageKinds } from '../../shared/discover'
 import type { Database } from '../database/client'
 import { projects, builders, projectBuilders, submissions, builderSubmissions, discoveryEvents as events,
   discoverImpressions as impressions, publicationChanges } from '../database/schema'
@@ -10,12 +10,15 @@ import { publicAttribution, publishedProject } from './projects'
 import { consumeIpWindow } from './submissions'
 
 const key = z.string().regex(projectIdPattern)
-const report = z.strictObject({
-  analytics: z.literal(true), session: z.uuidv4(), id: z.uuidv4(), resource: key,
+const eventFields = { analytics: z.literal(true), session: z.uuidv4(), id: z.uuidv4() }
+const report = z.union([z.strictObject({
+  ...eventFields, resource: key,
   kind: z.enum(['project_card_click', 'project_view', 'builder_view', 'outbound_click']),
   source: z.enum(['discover', 'directory', 'project', 'builder', 'search', 'direct', 'home']),
   via: key.optional(),
-})
+}), z.strictObject({
+  ...eventFields, kind: z.literal('page_view'), resource: z.enum(publicPageKinds), source: z.literal('direct'),
+})])
 
 export async function purgeActivity(db: Database) {
   const cutoff = sql`unixepoch() - 2592000`
@@ -26,11 +29,17 @@ export async function purgeActivity(db: Database) {
 export async function recordAction(db: Database, input: unknown, bucket: string) {
   const parsed = report.safeParse(input)
   if (!parsed.success) throw new DirectoryError('INVALID_BODY')
-  const { id, kind, source, resource, via, session } = parsed.data
+  const { id, kind, source, resource, session } = parsed.data
   if ((kind === 'project_card_click' && source !== 'discover')
     || (kind === 'outbound_click' && !['directory', 'project'].includes(source))) throw new DirectoryError('INVALID_BODY')
   await consumeIpWindow(db, 'activity:' + bucket, new Date(), 120, 60)
   const hash = await digest('discover:' + session)
+  await purgeActivity(db)
+  if (parsed.data.kind === 'page_view') {
+    await db.insert(events).values({ id, sessionHash: hash, kind, resource, source }).onConflictDoNothing()
+    return
+  }
+  const { via } = parsed.data
   const link = (builder: string, project?: string) => db.select({ id: projects.id }).from(projectBuilders)
     .innerJoin(projects, eq(projects.id, projectBuilders.projectId)).innerJoin(builders, eq(builders.id, projectBuilders.builderId))
     .where(and(publicAttribution, eq(builders.id, builder), project ? eq(projects.id, project) : undefined))
@@ -44,7 +53,6 @@ export async function recordAction(db: Database, input: unknown, bucket: string)
     ? sql`case when ${exists(link(resource, via))} and ${exists(peer)} then ${via} end`
     : via && kind === 'project_view' && source === 'builder'
       ? sql`case when ${exists(link(via, resource))} then ${via} end` : sql`null`
-  await purgeActivity(db)
   await db.run(sql`insert into discovery_events(id,session_hash,kind,resource,source,via)
     select ${id},${hash},${kind},${resource},${source},${verifiedVia}
     where ${exists(eligible)} on conflict(id) do nothing`)
