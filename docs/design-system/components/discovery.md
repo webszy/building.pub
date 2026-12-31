@@ -104,10 +104,11 @@ import { directoryTool } from '~/data/directory'
 
 全站品牌页脚由默认布局渲染一次。Privacy choices 提供默认关闭的站内统计选项，已配置的 GA4 使用同一统计授权，X 广告独立授权。底部版权行右侧依次放置 Privacy Policy、Terms of Service、Refund Policy 和指向 `/privacy#requests` 的 Privacy requests。窄屏时链接换行，保持右对齐。
 
-首次访问、记录损坏、政策版本或服务范围改变时，客户端打开 Cookie preferences。Accept all 和 Reject all 立即应用；Customize 中的修改仅在 Save choices 后生效。关闭或按 Esc 不产生授权记录。页脚 Privacy choices 可重新打开设置，查看保存时间、修改或撤回。浏览器拒绝保存时显示本次访问有效的提示。无公开 Props 或插槽。
+首访或同意记录失效时，客户端立即恢复现有授权状态，约 3 秒后显示 Cookie choices 卡片。卡片不遮罩页面、不锁定滚动、不自动抢焦点。桌面端宽 320px，距右侧和底部各 24px。窄屏两侧留 16px，底部避开安全区。页脚留出滚动空间，让链接可滚到卡片上方。
 
-本地示例：在新的浏览器配置中打开首页，选择 Customize → Site analytics → Save choices，刷新后从页脚打开设置，再选 Reject all。即使没有外部广告配置也有站内统计选项。X 仅在配置后出现。按 [模块指南](../../../ads/README.md) 使用开发环境调试。
+Accept all 和 Reject optional 立即应用。Manage preferences 在卡片内展开分类开关，修改仅在 Save choices 后生效。关闭或在卡片内按 Esc 不写入记录。页脚 Privacy choices 随时可直接进入分类设置，查看保存时间、修改或撤回，首次访问也无需等待。浏览器拒绝保存时显示本次访问有效的提示。无公开 Props 或插槽。
 
+本地复测可用新浏览器会话打开首页，选择 Manage preferences → Site analytics → Save choices，刷新后从页脚打开设置，再选 Reject optional。即使没有外部广告配置也有站内统计选项。X 仅在配置后出现。按 [模块指南](../../../ads/README.md) 使用开发环境调试。
 
 ```vue
 <SiteFooter />
