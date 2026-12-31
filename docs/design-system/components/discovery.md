@@ -32,6 +32,14 @@
 <HomeDirectory />
 ```
 
+## HomeBuilderIllustration
+
+`HomeDirectory` 在首页标题上方使用这张内联 SVG，展示创作者、手机 App 和 Web SaaS。插画随根元素主题换色，宽度由所在栏控制。图片仅作装饰，读屏用户通过独立的标题和副标题了解内容。无 Props 或插槽。
+
+```vue
+<HomeBuilderIllustration />
+```
+
 ## HomeProjectCover
 
 必填的 `project` 提供公开作品的 id、slug 和 coverUrl。可选 `spotlight` 提升代表作品的图片优先级，`eager` 用于新项目首行。其它封面延迟加载。缺图或加载失败时按 slug 分配站内插画。父元素负责尺寸、链接与可访问名称，切换作品时按 id 重建，沿用已有的可见曝光和同意机制。无插槽。

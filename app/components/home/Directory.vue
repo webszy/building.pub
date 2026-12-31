@@ -33,9 +33,10 @@ function selectCategory(category: DiscoverFilters['category'] | 'All', event: Mo
 <template>
   <div ref="page" class="home mx-auto w-full max-w-[1340px] min-w-0 pb-10">
     <header class="intro">
-      <div>
-        <h1>Discover what's being <em>built.</em></h1>
-        <p>Find new products and meet the people who make them.</p>
+      <div class="intro-copy">
+        <HomeBuilderIllustration />
+        <h1>Every builder deserves to be <em>seen.</em></h1>
+        <p>Find a project you love. <span class="inline-block">See what else its maker has built.</span></p>
       </div>
       <HomeSubmissionCard />
     </header>
@@ -250,8 +251,16 @@ function selectCategory(category: DiscoverFilters['category'] | 'All', event: Mo
   grid-template-columns: minmax(0, 1fr) minmax(388px, 44%);
   align-items: center;
 }
+.intro-copy {
+  container-type: inline-size;
+  min-width: 0;
+}
+.intro-copy :deep(.bp-hero-art) {
+  width: min(94%, 595px);
+  margin: 0 auto clamp(6px, 1.5cqi, 10px);
+}
 .intro h1 {
-  font-size: clamp(28px, 4.06cqi, 52px);
+  font-size: clamp(1.375rem, 6.3cqi, 2.75rem);
   line-height: 1.16;
   letter-spacing: -0.048em;
   font-weight: 780;
@@ -269,11 +278,16 @@ function selectCategory(category: DiscoverFilters['category'] | 'All', event: Mo
   position: absolute;
   inset: auto 0 -0.055em;
   height: 0.18em;
-  background: url("/media/builders/underline.webp") center / 100% 100% no-repeat;
-  mix-blend-mode: multiply;
+  background-color: var(--building-a);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 10' preserveAspectRatio='none'%3E%3Cpath d='M0 7Q49 -2 110 3L120 5L105 6L114 7L56 5L24 7L31 6Z M40 8Q76 4 108 8L103 9Q80 7 40 8'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
-[data-theme="dark"] .intro em::after { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
-.intro p { margin-top: 5px; color: var(--muted-foreground); font-size: clamp(14px, 1.57cqi, 19px); letter-spacing: -0.017em; }
+.intro p {
+  margin-top: 5px;
+  color: var(--muted-foreground);
+  font-size: clamp(0.875rem, 3.4cqi, 1.1875rem);
+  letter-spacing: -0.017em;
+  text-wrap: pretty;
+}
 
 .spotlight { margin-top: 8px; }
 .new-projects { margin-top: 22px; }
@@ -404,16 +418,14 @@ function selectCategory(category: DiscoverFilters['category'] | 'All', event: Mo
 @container home (width < 920px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .intro { grid-template-columns: minmax(0, 1fr) 365px; }
-  .intro h1 { font-size: clamp(24px, 3.62cqi, 34px); }
   .feature { grid-template-columns: 48% minmax(0, 1fr); gap: 16px; }
   .feature-info { padding-right: 9px; }
   .other-works { gap: 9px; }
   .other-works .mark { width: 28px; height: 28px; }
 }
 @container home (width < 763px) {
-  .intro { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .intro h1 { font-size: clamp(26px, 7.2cqi, 41px); }
-  .intro p { font-size: clamp(14px, 2.8cqi, 17px); text-wrap: pretty; }
+  .intro { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .intro-copy :deep(.bp-hero-art) { max-width: 400px; }
   .spotlight { margin-top: 18px; }
   .feature { grid-template-columns: 45% minmax(0, 1fr); gap: 14px; }
   .feature-info { padding-block: 5px; }
@@ -442,7 +454,6 @@ function selectCategory(category: DiscoverFilters['category'] | 'All', event: Mo
 }
 @container home (width < 340px) {
   .other-works { grid-template-columns: minmax(0, 1fr); }
-  .intro h1 { font-size: clamp(24px, 7.5cqi, 25px); }
 }
 @media (width < 640px) {
   .home { margin-top: -5px; padding-left: 6px; }

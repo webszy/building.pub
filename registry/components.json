@@ -993,6 +993,26 @@
       ]
     },
     {
+      "name": "HomeBuilderIllustration",
+      "category": "ui",
+      "visibility": "internal",
+      "purpose": "首页手绘插画展示同一位创作者的手机 App 与 Web SaaS，随站点主题切换配色。",
+      "keywords": [
+        "home",
+        "builder",
+        "illustration",
+        "svg",
+        "theme"
+      ],
+      "source": "app/components/home/BuilderIllustration.vue",
+      "docs": "docs/design-system/components/discovery.md",
+      "props": [],
+      "slots": [],
+      "states": [
+        "ready"
+      ]
+    },
+    {
       "name": "HomeProjectCover",
       "category": "ui",
       "visibility": "internal",
