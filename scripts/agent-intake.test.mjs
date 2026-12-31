@@ -38,7 +38,10 @@ async function setup(t) {
 const idOf = url => new URL(url).pathname.split('/').at(-1)
 const profile = { name: author.name, type: author.type, slug: author.slug, sourceUrl: author.sourceUrl }
 const joint = { ...work, ...evidence, builder: profile }
-const webProject = ({ adultTermsAccepted, ...draft }) => draft
+function webProject({ adultTermsAccepted, ...project }) {
+  assert.equal(adultTermsAccepted, true)
+  return project
+}
 const next = n => ({ ...work, projectUrl: 'https://app.example/' + n, idempotencyKey: 'more-work-' + n })
 
 test('0007 preserves reviewed and pending content and existing verified credits', async (t) => {

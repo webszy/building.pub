@@ -19,7 +19,7 @@ function fixture(t) {
 }
 
 test('project registry covers all existing and new components', () => {
-  assert.equal(validateRegistry().components, 35)
+  assert.equal(validateRegistry().components, 36)
 })
 
 test('Nuxt repeated directory prefixes and underscore component names are recognized', (t) => {

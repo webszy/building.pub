@@ -46,19 +46,19 @@ const { origin, endpoint, base, agentPrompt, copied, copyFailed, copyPrompt } = 
       </details>
     </section>
 
-    <section class="space-y-3">
+    <section id="prompt" class="scroll-mt-6 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-xl font-semibold tracking-tight">Research a project</h2>
+        <h2 class="text-xl font-semibold tracking-tight">Submit a Builder or Project</h2>
         <UButton :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'" @click="copyPrompt">
           <span aria-live="polite">{{ copied ? 'Copied' : 'Copy Prompt' }}</span>
         </UButton>
       </div>
-      <p>Replace the bracketed text with the software you want to look up, then paste the prompt into your connected agent.</p>
+      <p>Paste this prompt into your connected agent. It will ask what you’re submitting, which URL to use and what you know about the Builder, one question at a time.</p>
       <p v-if="copyFailed" role="status">Couldn't copy automatically. Select and copy the prompt below.</p>
       <blockquote class="border-l-2 border-catalog-border pl-4 whitespace-pre-line text-catalog-muted-foreground select-all">{{ agentPrompt }}</blockquote>
     </section>
 
-    <section class="space-y-4">
+    <section id="api" class="scroll-mt-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-xl font-semibold tracking-tight">Tools and HTTP API</h2>
         <a href="/api/v1/submission-schema" class="font-medium text-catalog-primary underline-offset-4 hover:underline">Live schema and limits</a>

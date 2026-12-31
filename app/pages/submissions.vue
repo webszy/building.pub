@@ -2,7 +2,6 @@
 import type { Confirmation, Progress } from '~~/shared/web-receipts'
 
 definePageMeta({ key: route => route.fullPath })
-useSeoMeta({ title: 'My submissions · building.pub', robots: 'noindex, nofollow' })
 if (import.meta.server) useResponseHeader('cache-control').value = 'private, no-store'
 if (import.meta.server) useResponseHeader('x-robots-tag').value = 'noindex, nofollow'
 const { query } = useRoute()
@@ -21,6 +20,8 @@ const confirming = ref(false)
 const saved = ref('')
 const active = computed(() => receipt.value && ['pending', 'needs information'].includes(receipt.value.status))
 const signedIn = computed(() => !!owner.value && owner.value !== 'guest')
+const title = computed(() => signedIn.value || change ? 'My submissions' : 'Track submission')
+useSeoMeta({ title: () => title.value + ' · building.pub', robots: 'noindex, nofollow' })
 let sequence = 0
 function clear() {
   sequence++
@@ -96,7 +97,7 @@ async function follow(action: 'read' | 'withdraw' | 'supplement', selected?: str
       <UButton type="submit" :loading="busy" :disabled="!owner">Submit for review</UButton>
     </form>
     <template v-else>
-      <h1 class="text-3xl font-bold tracking-tight">My submissions</h1>
+      <h1 class="text-3xl font-bold tracking-tight">{{ title }}</h1>
       <section v-if="signedIn" class="space-y-3">
         <p v-if="!mine.length">No submissions attached to this account.</p>
         <button v-for="item in mine" :key="item.id" type="button" class="block w-full rounded-xl border border-catalog-border p-3 text-left text-sm wrap-anywhere hover:bg-catalog-muted" :disabled="busy" @click="follow('read', item.id)">
@@ -108,7 +109,7 @@ async function follow(action: 'read' | 'withdraw' | 'supplement', selected?: str
         <UFormField label="Submission ID" required>
           <UInput v-model="id" required :disabled="busy" maxlength="80" class="w-full" @update:model-value="clear" />
         </UFormField>
-        <UFormField label="Private code" help="Leave blank for your signed-in submissions.">
+        <UFormField label="Private code" :help="signedIn ? 'Leave blank for your signed-in submissions.' : undefined">
           <UInput v-model="code" autocomplete="off" type="password" :disabled="busy" maxlength="128" class="w-full" @update:model-value="clear" />
         </UFormField>
         <UButton type="submit" :loading="busy">Check status</UButton>

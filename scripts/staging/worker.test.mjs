@@ -152,9 +152,23 @@ test('staging serves browser traffic without Basic auth and protects service rou
   const page = await read('/directory', 200)
   assert.ok(page.includes('rel="canonical" href="' + origin + '/directory"'))
   assert.match(page.split('</head>')[0], /name="robots" content="noindex/)
+  const tracking = await read('/submissions', 200)
+  const sidebar = tracking.match(/<aside\b[^>]*id="app-sidebar"[^>]*>[\s\S]*?<\/aside>/)?.[0] ?? ''
+  const trackingLink = sidebar.match(/<a\b[^>]*href="\/submissions"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? ''
+  assert.match(trackingLink, /aria-current="page"/)
+  assert.match(trackingLink, /Track submission/)
+  assert.doesNotMatch(sidebar, /My listings|My submissions|Workspace/)
+  assert.match(tracking, /<h1[^>]*>Track submission<\/h1>/)
   await db.prepare("INSERT INTO projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at) VALUES ('work','fixture-work','Fixture Work','https://work.example','https://work.example/','Design','Building',1,1,1)").run()
   await db.prepare("INSERT INTO builders(id,slug,name,type,published_at,created_at) VALUES ('maker','fixture-maker','Fixture Maker','Team',1,1)").run()
   await db.prepare("INSERT INTO project_builders(project_id,builder_id,verified_at,credit_id) VALUES ('work','maker',1,'fixture-credit')").run()
+  const homeContent = (await read('/', 200)).split('<main')[1].split('</main>')[0]
+  assert.match(homeContent, /Builder Spotlight/)
+  assert.match(homeContent, /Every day, someone new to discover\./)
+  assert.match(homeContent, /href="\/builder\/fixture-maker"/)
+  assert.match(homeContent, /href="\/product\/fixture-work"/)
+  assert.match(homeContent, /New Projects/)
+  assert.doesNotMatch(homeContent, /Meet another|Also by|Builders to discover/)
   async function detail(path, endpoint) {
     const html = await read(path, 200)
     const head = html.split('</head>')[0]

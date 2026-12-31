@@ -9,7 +9,7 @@ import { renderToString } from 'vue/server-renderer'
 
 // Compile our SFCs, isolate Nuxt UI primitives, and exercise the project recipes' actual rendering.
 // Nuxt's real component integration is checked by typecheck, build, and the development showcase.
-async function loadComponent(file) {
+async function loadModule(file, autoImports = '') {
   const filename = fileURLToPath(new URL(`../app/components/${file}.vue`, import.meta.url))
   const { descriptor } = parse(readFileSync(filename, 'utf8'), { filename })
   const compiled = compileScript(descriptor, {
@@ -18,12 +18,13 @@ async function loadComponent(file) {
     templateOptions: { ssr: true },
     fs: { fileExists: existsSync, readFile: path => readFileSync(path, 'utf8') },
   })
-  const source = stripTypeScriptTypes(`import { computed, useId } from 'vue';\n${compiled.content}`, { mode: 'transform' })
+  const source = stripTypeScriptTypes(`import { computed, useId } from 'vue';\n${autoImports}\n${compiled.content}`, { mode: 'transform' })
     .replace(/from ["'](vue(?:\/server-renderer)?)["']/g, (_, name) => `from ${JSON.stringify(import.meta.resolve(name))}`)
     .replace(/from ["']~~\/shared\/policies["']/g, `from ${JSON.stringify(new URL('../shared/policies.ts', import.meta.url).href)}`)
-  return (await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)).default
+  return import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
 }
 
+const loadComponent = async file => (await loadModule(file)).default
 const UiPolicyDocument = await loadComponent('ui/PolicyDocument')
 const UiParticipationConsent = await loadComponent('ui/ParticipationConsent')
 const UiAsyncState = await loadComponent('ui/AsyncState')
@@ -61,6 +62,55 @@ function templateOf(path) {
   return parse(readFileSync(file, 'utf8')).descriptor.template.content
 }
 
+function linkLabels(html, href) {
+  return [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gs)]
+    .filter(([, to]) => to === href)
+    .map(([, , content]) => content.replace(/<[^>]+>/g, '').trim())
+}
+
+test('sidebar switches between guest tracking and account links on the same mounted instance', async () => {
+  const sidebar = await loadModule('site/Sidebar', `
+    import { ref } from 'vue'
+    export const applicant = ref('user_1')
+    export let mount
+    const useApplicant = () => applicant
+    const useRoute = () => ({ path: '/submissions' })
+    const useSiteChrome = () => ({ desktopOpen: true, sidebarOpen: true, isDesktop: ref(true), closeMobileSidebar() {} })
+    const window = { matchMedia: () => ({ matches: true, addEventListener() {} }), addEventListener() {} }
+    const onMounted = callback => { mount = callback }
+    const onBeforeUnmount = () => {}
+    const watch = () => {}
+  `)
+  // Re-render the same setup closure so a one-time read of the owner would fail.
+  const component = sidebar.default
+  const view = component.setup()
+  function sectionLinks(page, label) {
+    const section = [...page.matchAll(/<p\b[^>]*>([^<]+)<\/p>\s*<ul\b[^>]*>(.*?)<\/ul>/gs)]
+      .find(([, heading]) => heading === label)
+    assert.ok(section, `Missing sidebar section: ${label}`)
+    return section[2]
+  }
+  const html = async () => {
+    const page = await render({ ...component, setup: () => view })
+    assert.deepEqual(linkLabels(page, '/mcp'), ['MCP &amp; API'])
+    assert.deepEqual(linkLabels(sectionLinks(page, 'Submissions'), '/mcp'), ['MCP &amp; API'])
+    return page
+  }
+  const guest = await html()
+  assert.match(sectionLinks(guest, 'Submissions'), /href="\/submissions"[^>]*aria-current="page"[^>]*>.*?Track submission<\/a>/)
+  assert.doesNotMatch(guest, />Workspace<\/p>|href="\/manage"|My submissions/)
+  sidebar.mount()
+  const signedIn = await html()
+  const workspace = sectionLinks(signedIn, 'Workspace')
+  assert.match(workspace, /href="\/manage"[^>]*>.*?My listings<\/a>/)
+  assert.match(workspace, /href="\/submissions"[^>]*aria-current="page"[^>]*>.*?My submissions<\/a>/)
+  assert.doesNotMatch(signedIn, /Track submission/)
+  for (const owner of ['', 'guest']) {
+    sidebar.applicant.value = owner
+    assert.equal(await html(), guest)
+  }
+})
+
 test('submission and claim consent keeps the age declaration and both policy links', async () => {
   const html = await render(UiParticipationConsent, { modelValue: false })
   assert.match(html, /type="checkbox"/)
@@ -71,18 +121,44 @@ test('submission and claim consent keeps the age declaration and both policy lin
   }
 })
 
-test('homepage offers both policies before any submit or sign-in action', async () => {
+test('homepage keeps policy links in the menu and shows only the selected submission method', async () => {
   assert.match(templateOf('pages/index'), /<HomeDirectory\b/)
   assert.match(templateOf('components/home/Directory'), /<HomeSubmissionCard\b/)
-  const html = await render(defineComponent({
+  const card = defineComponent({
+    props: { copyFailed: Boolean, method: { type: String, default: 'url' } },
+    components: {
+      UTabs: defineComponent({
+        props: ['modelValue', 'items', 'ui'],
+        setup: (props, { slots }) => () => h('div', slots[props.modelValue]()),
+      }),
+    },
     template: templateOf('components/home/SubmissionCard'),
     setup: () => ({
-      mode: { name: 'Project' }, modes: [], urls: { Project: '' }, copied: false, copyFailed: false,
-      methodStyle: '', SUBMISSION_URL_MAX: 2000, continueProject() {}, copyPrompt() {},
+      mode: { name: 'Project', placeholder: 'Paste your project URL', action: 'Submit project' },
+      modes: [], methods: [], tabUi: {}, urls: { Project: '' }, copied: false, agentPrompt: 'Manual copy text',
+      SUBMISSION_URL_MAX: 2000, continueProject() {}, copyPrompt() {}, selectPrompt() {},
     }),
-  }))
+  })
+  const html = await render(card)
   assert.match(html, /href="\/privacy"[^>]*>Privacy Policy<\/a>/)
   assert.match(html, /href="\/terms"[^>]*>Terms of Service<\/a>/)
+  const outsideOptions = markup => markup.replace(/<details\b.*?<\/details>/gs, '')
+  assert.match(outsideOptions(html), /Paste your project URL/)
+  assert.match(html, /Review the details before submitting\./)
+  assert.doesNotMatch(html, /Copy prompt|href="\/mcp|With AI/)
+  const visible = outsideOptions(await render(card, { method: 'agent' }))
+  assert.doesNotMatch(visible, /<form|<input|Submit project/)
+  assert.match(visible, /Paste the prompt into your coding agent\./)
+  assert.ok([...visible.matchAll(/<button\b.*?<\/button>/gs)].some(([button]) => button.includes('Copy prompt')))
+  assert.deepEqual(linkLabels(visible, '/mcp'), ['MCP'])
+  assert.deepEqual(linkLabels(visible, '/mcp#api'), ['API'])
+  assert.doesNotMatch(visible, /href="\/mcp#prompt"/)
+  const fallback = outsideOptions(await render(card, { method: 'agent', copyFailed: true }))
+  assert.match(fallback, /href="\/mcp#prompt"/)
+  assert.match(fallback, /<textarea[^>]*readonly[^>]*>Manual copy text<\/textarea>/)
+  const docs = templateOf('pages/mcp')
+  assert.match(docs, /id="api"/)
+  assert.match(docs, /id="prompt"/)
 })
 
 test('policy pages share navigation and every section reference resolves', async () => {

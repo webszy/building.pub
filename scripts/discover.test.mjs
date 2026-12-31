@@ -36,7 +36,7 @@ test('stable cold start, independent unsigned projects and diversity before rela
 })
 
 function setup(t, size) {
-  const { sqlite, database, close } = createTestDatabase()
+  const { sqlite, database, binding, close } = createTestDatabase()
   t.after(close)
   const add = sqlite.prepare(`insert into projects(id,slug,name,website_url,normalized_url,category,stage,published_at,created_at,updated_at)
     values(?,?,?,?,?,'Design','Building',?,1,1)`)
@@ -48,7 +48,7 @@ function setup(t, size) {
   const page = options => discover(database, { seed, ...options })
   const report = (ids, session = crypto.randomUUID()) => recordImpressions(database, { session, ids, analytics: true }, 'fixture')
   const count = () => sqlite.prepare('select count(*) n from discover_impressions').get().n
-  return { sqlite, database, page, report, count }
+  return { sqlite, database, binding, page, report, count }
 }
 
 test('empty and small catalogs, public filters and verified unclaimed credits', async (t) => {
@@ -73,6 +73,77 @@ test('empty and small catalogs, public filters and verified unclaimed credits', 
   assert.equal((await page({ stage: 'Launched' })).projects.length, 0)
   assert.equal((await page({ category: 'Design', exclude: 'p1,p4' })).projects.length, 3)
   assert.deepEqual(ids((await listPublishedProjects(database, { sort: 'published', page: 1, pageSize: 12 })).projects), ['p5', 'p4', 'p3', 'p2', 'p1'])
+})
+
+test('Spotlight rotates once per UTC day across all builders and favors low exposure for other slots', async (t) => {
+  const { sqlite, binding, page, report } = setup(t, 18)
+  const add = sqlite.prepare("insert into builders(type,id,slug,name,published_at,created_at) values('Team',?,?,?,1,1)")
+  const link = sqlite.prepare('insert into project_builders(project_id,builder_id,verified_at) values(?,?,1)')
+  for (let i = 1; i <= 8; i++) {
+    const id = 'b' + i
+    add.run(id, id, id)
+    link.run('p' + i, id)
+  }
+  for (let i = 9; i <= 18; i++) link.run('p' + i, 'b8')
+  await report(['p7', 'p10'])
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-02-12T23:59:59.999Z') })
+  const feature = async (options = {}) => (await page({ home: '1', ...options })).highlights.builders
+  const rotation = []
+  const reads = t.mock.method(binding, 'prepare')
+  for (let i = 0; i < 8; i++) {
+    reads.mock.resetCalls()
+    const authors = await feature()
+    assert.equal(reads.mock.callCount(), 5) // candidates, three exposure reads, all details
+    assert.equal(new Set(ids(authors)).size, 6)
+    assert.ok(authors.slice(1).every(author => !['b7', 'b8'].includes(author.id)))
+    rotation.push(authors[0].id)
+    t.mock.timers.tick(1)
+    if (i === 0) await report(['p7', 'p10'])
+    const next = await feature({ tab: 'new', size: '9', seed: 'another' })
+    assert.notEqual(next[0].id, authors[0].id)
+    t.mock.timers.tick(86400000 - 1)
+    assert.equal((await feature())[0].id, next[0].id)
+  }
+  assert.equal(new Set(rotation).size, 8)
+  assert.equal((await feature())[0].id, rotation[0])
+})
+
+test('home includes only public verified portfolios, independent of filters, with bounded related works', async (t) => {
+  const { page, sqlite } = setup(t, 10)
+  sqlite.exec(`
+    insert into builders(type,id,slug,name,bio,published_at,created_at) values
+      ('Team','b','studio','Studio','We design things.',1,1), ('Person','private','private','Private','No consent',1,1),
+      ('Team','draft','draft','Draft','Hidden',null,1);
+    insert into project_builders(project_id,builder_id,verified_at) values
+      ('p1','b',1),('p2','b',1),('p3','b',1),('p4','b',1),('p5','b',1),('p6','b',1),
+      ('p7','b',null),('p8','b',unixepoch()+300),('p9','private',1),('p10','draft',1);
+    update projects set preview_image_url='https://p1.example/cover.jpg', tagline='Covered' where id='p1';
+    update projects set category='Web Apps', is_open_source=1 where id='p2';
+    update projects set published_at=null where id='p5';
+    update projects set published_at=unixepoch()+300 where id='p6';
+  `)
+  const all = await page({ home: '1', tab: 'new' })
+  assert.equal(all.highlights.builders.length, 1)
+  const [profile] = all.highlights.builders
+  assert.equal(profile.bio, 'We design things.')
+  assert.equal(profile.projectCount, 4)
+  assert.deepEqual(profile.tool, {
+    id: 'p1', name: 'p1', slug: 'p1', logo: null, coverUrl: 'https://p1.example/cover.jpg', tagline: 'Covered', category: 'Design',
+  })
+  assert.deepEqual(ids(profile.others), ['p4', 'p3'])
+  assert.equal(all.projects.filter(project => project.builder).length, 4)
+  for (const category of ['Web Apps', 'Open Source']) {
+    const filtered = await page({ category, home: '1', stage: 'Building', tab: 'new' })
+    assert.deepEqual(ids(filtered.projects), ['p2'])
+    assert.equal(filtered.projects[0].builder.projectCount, 4)
+    assert.deepEqual(filtered.highlights, all.highlights)
+  }
+  const hidden = await page({ home: '1', exclude: 'p1,p3' })
+  const [withoutCover] = hidden.highlights.builders
+  assert.equal(withoutCover.tool.id, 'p4')
+  assert.deepEqual(ids(withoutCover.others), ['p2'])
+  assert.equal(withoutCover.projectCount, 4)
+  assert.equal((await page({ home: '1', exclude: 'p1,p2,p3,p4' })).highlights.builders.length, 0)
 })
 
 test('40 eligible, changing exposure mid-list, withdrawal and hidden IDs', async (t) => {
@@ -335,12 +406,13 @@ test('an open feed rechecks all cached pages on return and foreground, including
   const { useDiscoverFeed } = await import('../app/composables/useDiscoverFeed.ts').finally(() => hook.deregister())
   const { sqlite, page } = setup(t, 26)
   const state = new Map()
+  const route = { query: {} }
   const scroll = { scrollTop: 0, scrollTo({ top }) { this.scrollTop = top } }
   const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
   let mount, leave, unmount, requests = 0, failure = false
   const env = {
     window: new EventTarget(), document: doc,
-    ref, watch, computed, useToast: () => ({ add() {} }), useNuxtApp: () => ({ isHydrating: false }),
+    ref, watch, computed, useRoute: () => route, useToast: () => ({ add() {} }), useNuxtApp: () => ({ isHydrating: false }),
     onBeforeRouteLeave: fn => { leave = fn }, onBeforeUnmount: fn => { unmount = fn },
     onMounted: fn => { mount = fn }, onServerPrefetch() {}, requestAnimationFrame: fn => fn(),
     useState(key, init) {
@@ -362,9 +434,9 @@ test('an open feed rechecks all cached pages on return and foreground, including
       else delete globalThis[key]
     }
   })
-  const open = () => {
+  const open = (home = false) => {
     const scope = effectScope()
-    const feed = scope.run(() => useDiscoverFeed(true))
+    const feed = scope.run(() => useDiscoverFeed(home))
     feed.page.value = { closest: () => scroll }
     mount()
     return { ...feed, close() { leave(); unmount(); scope.stop() } }
@@ -386,18 +458,60 @@ test('an open feed rechecks all cached pages on return and foreground, including
   assert.equal(returned.projects.value.length, 23)
   assert.equal(requests, 4)
   assert.equal(returned.projects.value.some(row => ['p26', removed, 'p2'].includes(row.id)), false)
-  assert.equal(returned.recentlyAdded.value.some(row => row.id === 'p26'), false)
   failure = true
   doc.dispatchEvent(new Event('visibilitychange'))
   await settle()
   assert.equal(returned.error.value, true)
   assert.deepEqual(returned.projects.value, [])
-  assert.deepEqual(returned.recentlyAdded.value, [])
   failure = false
   await returned.loadMore()
   assert.equal(returned.error.value, false)
   assert.equal(returned.projects.value.length, 18)
   returned.close()
+
+  sqlite.exec(`
+    insert into builders(type,id,slug,name,published_at,created_at) values ('Team','b','studio','Studio',1,1);
+    insert into project_builders(project_id,builder_id,verified_at)
+      select id, 'b', 1 from projects where published_at is not null order by published_at desc limit 2;
+    update projects set category='Web Apps' where id in (select project_id from project_builders);
+  `)
+  const home = open(true)
+  await settle()
+  const works = home.projects.value
+  assert.equal(works.length, 9)
+  assert.equal(home.hasMore.value, false)
+  assert.equal(home.tab.value, 'new')
+  assert.equal(home.homeBuilders.value[0].tool.id, works[0].id)
+  home.hide(works[0].id)
+  assert.equal(home.homeBuilders.value[0].tool.id, works[1].id)
+  assert.deepEqual(home.homeBuilders.value[0].others, [])
+  const initialRequests = requests
+  home.filters.value = { category: 'Design', stage: '' }
+  await settle()
+  assert.equal(requests, initialRequests + 1)
+  assert.ok(home.projects.value.every(row => row.category === 'Design'))
+  assert.equal(home.homeBuilders.value[0].tool.id, works[1].id)
+  failure = true
+  doc.dispatchEvent(new Event('visibilitychange'))
+  await settle()
+  assert.equal(home.error.value, true)
+  assert.deepEqual(home.homeBuilders.value, [])
+  failure = false
+  await home.loadMore()
+  assert.equal(home.homeBuilders.value.length, 1)
+  home.close()
+  sqlite.exec('update builders set published_at=null')
+  const homeAgain = open(true)
+  await settle()
+  assert.deepEqual(homeAgain.homeBuilders.value, [])
+  homeAgain.close()
+  route.query = { tab: 'new', category: 'Web Apps' }
+  const viewAll = open()
+  await settle()
+  assert.equal(viewAll.tab.value, 'new')
+  assert.deepEqual(ids(viewAll.projects.value), [works[1].id])
+  viewAll.close()
+
   const before = requests
   doc.dispatchEvent(new Event('visibilitychange'))
   assert.equal(requests, before)

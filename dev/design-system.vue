@@ -81,6 +81,12 @@ function updateSubmitExample(field: keyof SubmissionDraft, value: string) {
     <MarketingFaqSection title="MarketingFaqSection" :items="questions" :status="status">
       <template #footer><p class="text-sm text-muted">Use the answer slot for rich, trusted content.</p></template>
     </MarketingFaqSection>
+    <section class="grid gap-4 sm:grid-cols-2" aria-label="Homepage examples">
+      <HomeSubmissionCard />
+      <div v-if="discoverProjects[0]" class="aspect-[2.2] overflow-hidden rounded-xl">
+        <HomeProjectCover :project="discoverProjects[0]" spotlight />
+      </div>
+    </section>
     <section aria-label="Discover components" class="space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-xl font-semibold">Discover feed</h2>

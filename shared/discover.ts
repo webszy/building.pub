@@ -22,5 +22,5 @@ export interface DiscoverProject extends Pick<ProjectPublic, 'id' | 'slug' | 'na
   category: DiscoverFilters['category']
   coverUrl: string | null
   detailPath?: string
-  builder: (ProjectBuilderPublic & { imageClass: string, profilePath?: string }) | null
+  builder: (ProjectBuilderPublic & { imageClass: string, profilePath?: string, projectCount?: number }) | null
 }

@@ -972,15 +972,14 @@
       "name": "HomeDirectory",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "Discover 首页的提交入口、开发者、项目筛选与最近收录",
+      "purpose": "首页展示每日 Builder Spotlight、带署名的新项目、分类筛选和更多创作者。",
       "keywords": [
-        "Home",
-        "HomeDirectory",
+        "home",
         "discover",
+        "spotlight",
         "builders",
-        "projects",
-        "categories",
-        "recently added"
+        "new projects",
+        "categories"
       ],
       "source": "app/components/home/Directory.vue",
       "docs": "docs/design-system/components/discovery.md",
@@ -991,6 +990,45 @@
         "empty",
         "loading",
         "error"
+      ]
+    },
+    {
+      "name": "HomeProjectCover",
+      "category": "ui",
+      "visibility": "internal",
+      "purpose": "首页代表作品与新项目的封面，处理缺图与曝光。",
+      "keywords": [
+        "home",
+        "spotlight",
+        "cover",
+        "fallback",
+        "impressions"
+      ],
+      "source": "app/components/home/ProjectCover.vue",
+      "docs": "docs/design-system/components/discovery.md",
+      "props": [
+        {
+          "name": "project",
+          "type": "Pick<DiscoverProject, 'id' | 'slug' | 'coverUrl'>",
+          "required": true,
+          "description": "公开作品标识、路径名与可选截图。"
+        },
+        {
+          "name": "spotlight",
+          "type": "boolean",
+          "required": false,
+          "description": "首屏代表作使用高优先级加载。"
+        },
+        {
+          "name": "eager",
+          "type": "boolean",
+          "required": false,
+          "description": "新项目首行立即加载。"
+        }
+      ],
+      "slots": [],
+      "states": [
+        "ready"
       ]
     },
     {
@@ -1023,10 +1061,14 @@
       "name": "HomeSubmissionCard",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "首页预填投稿、复制 Agent 提示词、打开 MCP 文档和阅读服务条款及隐私政策。",
+      "purpose": "首页投稿卡片在 URL 预填和 AI Agent 两种方式间切换，保留 Project 与 Builder 各自的输入，提供通用提示词复制和 MCP、API 文档。",
       "keywords": [
         "HomeSubmissionCard",
         "mcp",
+        "api",
+        "Project URL",
+        "Builder URL",
+        "AI Agent",
         "copy prompt",
         "discover",
         "get started",
@@ -1167,11 +1209,15 @@
       "name": "SiteSidebar",
       "category": "ui",
       "visibility": "internal",
-      "purpose": "页头下方的可收起路由导航与移动端抽屉菜单",
+      "purpose": "全站侧栏和移动端抽屉在常驻的 Submissions 分组中提供 MCP 与 API 文档入口，按登录状态展示访客投稿查询或个人工作区。",
       "keywords": [
         "Site",
         "SiteSidebar",
         "侧边栏",
+        "Submissions",
+        "MCP & API",
+        "Track submission",
+        "Workspace",
         "收起动画",
         "移动端抽屉",
         "Topics & Stacks",

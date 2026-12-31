@@ -16,6 +16,34 @@ function tie(key: string) {
   return (value ^ (value >>> 16)) >>> 0
 }
 
+// Each public builder gets one turn per cycle, regardless of portfolio size.
+// The input is newest first, so a cover is the only reason to prefer an older work.
+export function selectHomeBuilders(newest: (Candidate & { hasCover: number })[], utcDay: number) {
+  const groups = new Map<string, { id: string, order: number, impressions: number, works: typeof newest }>()
+  for (const work of newest) {
+    const id = work.builderId
+    if (!id) continue
+    const group = groups.get(id)
+    if (group) {
+      group.impressions += work.impressions
+      group.works.push(work)
+    } else {
+      groups.set(id, { id, order: tie(id), impressions: work.impressions, works: [work] })
+    }
+  }
+  const rotation = [...groups.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
+  if (!rotation.length) return []
+  const start = utcDay % rotation.length
+  const featured = rotation[start]!
+  const others = [...rotation.slice(start + 1), ...rotation.slice(0, start)]
+  // Lower exposure wins the remaining slots. Ties follow today's rotation.
+  others.sort((a, b) => a.impressions - b.impressions)
+  return [featured, ...others.slice(0, 5)].map(({ id, works }) => {
+    const feature = works.find(work => work.hasCover) ?? works[0]!
+    return { id, projectIds: [feature, ...works.filter(work => work !== feature).slice(0, 2)].map(work => work.id) }
+  })
+}
+
 export function rankDiscover(candidates: Candidate[], seed: string, size: number, authorLimit: number, tab: DiscoverTab = 'for-you') {
   const rows = candidates.map(row => ({ ...row, stable: tie(row.id), random: tie(seed + ':' + row.id) }))
   const byId = (a: Candidate, b: Candidate) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0

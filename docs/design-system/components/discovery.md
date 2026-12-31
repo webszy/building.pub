@@ -24,12 +24,20 @@
 
 ## HomeDirectory
 
-首页复用 DiscoverFeed，按分类浏览公开项目，每批最多 18 项。首次查询还显示最多三位有公开署名的开发者及四条带真实公开日期的最近收录。快捷入口和分类按钮只筛选 Projects。返回已打开的页面或恢复前台时重验列表、开发者和最近收录，沿用已有的筛选、隐藏及滚动位置。无 Props 或插槽。
+首页通过 `useDiscoverFeed(true)` 从 Discover 加载公开署名和最多九个新项目。Builder Spotlight 按 UTC 日期轮转，在候选集合稳定时每位作者每轮展示一次，只有一件作品也有机会出现在首位。其余候选优先展示近七天作品曝光较少的作者。Meet another 在当日候选中切换，只有一位时显示 All builders。优先展示最近有截图的作品，最多附两件其他作品。下方 Builders to discover 排除当前展示的作者，最多显示三位。
 
-开发者卡片右侧从上到下展示 GitHub、X（@）和个人网站图标。地址由每位开发者的 `links` 提供。地址为空时不渲染 `href`，底部项目入口独立跳转。
+分类只影响 New Projects。作者署名链接到个人主页，未署名的项目改为显示分类。View all 携带所选分类进入 Discover 的 New 标签。沿用隐藏、撤销和回到前台重验。无 Props 或插槽。
 
 ```vue
 <HomeDirectory />
+```
+
+## HomeProjectCover
+
+必填的 `project` 提供公开作品的 id、slug 和 coverUrl。可选 `spotlight` 提升代表作品的图片优先级，`eager` 用于新项目首行。其它封面延迟加载。缺图或加载失败时按 slug 分配站内插画。父元素负责尺寸、链接与可访问名称，切换作品时按 id 重建，沿用已有的可见曝光和同意机制。无插槽。
+
+```vue
+<HomeProjectCover :key="project.id" :project="project" spotlight />
 ```
 
 ## HomeBuilderAvatar
@@ -53,7 +61,11 @@ import { homeBuilders } from '~/data/discover-home'
 
 ## HomeSubmissionCard
 
-仅在首页展示。默认选择 Project，点击 Continue 或按回车进入 `/submit`。有输入时通过 `projectUrl` 查询参数预填项目地址，留空则直接打开提交页。Project 和 Builder 分别保留本地输入。Builder 的 Continue 进入 `/submit?type=builder`，仅预填公开来源。Copy Prompt 与 /mcp 共用经过确认的提交提示词，复制失败时提供手动复制的页面入口。MCP 打开该页，CLI 继续禁用。投稿卡片底部直接链接 `/terms` 和 `/privacy`，无需输入网址或登录。无 Props 或插槽。
+首页只展示一张投稿卡片。展开标题可在 Project 和 Builder 间切换，并查看 `/terms` 和 `/privacy`。下方的分段控件切换投稿方式，支持方向键。切换方式不跳转或提交，两个投稿对象的网址分别保存在当前组件内，刷新后回到 Project URL。无 Props 或插槽。
+
+选中 Project URL 或 Builder URL 时，点击按钮或按回车进入 `/submit`。Project 通过 `projectUrl` 预填项目地址，Builder 通过 `type=builder` 和 `profileUrl` 预填公开来源。留空可直接进入对应的投稿流程。校验、资料提取和最终确认均在投稿页处理。
+
+选中 AI Agent 时显示 Copy prompt、MCP 和 API。Copy prompt 复制与 `/mcp` 相同的通用提示词，不带入表单信息。AI 用用户的语言逐项询问投稿类型、网址和 Builder 公开信息，提交前分别确认草稿和参与声明。复制成功显示 Copied! 约两秒，失败时展示可手动复制的完整提示词及 `/mcp#prompt` 链接。切换方式或对象会清除反馈。MCP 和 API 分别在新标签页打开 `/mcp` 和 `/mcp#api`。
 
 ```vue
 <HomeSubmissionCard />
@@ -136,7 +148,9 @@ Accept all 和 Reject optional 立即应用。Manage preferences 在卡片内展
 
 ## SiteSidebar
 
-Discover 分组按顺序提供 Home、Discover、Directory 和 Builders 四个导航入口。下方的 Topics & Stacks 分组展示六个主题及对应的 Lucide 图标。主题在桌面和移动端均为静态列表，不参与路由跳转或选中状态。
+Discover 分组按顺序提供 Home、Discover、Directory 和 Builders。紧随其后的 Submissions 分组始终可见，首项 MCP & API 直接打开 `/mcp`。下方的 Topics & Stacks 分组展示六个主题及对应的 Lucide 图标。主题在桌面和移动端均为静态列表，不参与路由跳转或选中状态。
+
+登录状态确认前及访客访问时，Submissions 还显示 Track submission。登录后隐藏此项，在 Submissions 下方单独显示 Workspace，包含 My listings 和 My submissions。退出后恢复访客入口。两种投稿查询入口均指向 `/submissions`，访客凭提交编号和私密查询码查看进度，登录用户还可浏览账号关联的提交。
 
 全站路由导航与移动端菜单。公开入口使用 Lucide 图标，项目和工具详情选中 Directory，开发者详情选中 Builders。后台路由由原有中间件保护，不提供公共入口。无 Props 或插槽。
 

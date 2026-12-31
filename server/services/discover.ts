@@ -7,7 +7,7 @@ import { projectStages } from '../../shared/projects'
 import type { Database } from '../database/client'
 import { builders, discoveryEvents, discoverImpressions as impressions, projectBuilders as links, projects } from '../database/schema'
 import { DirectoryError } from '../utils/directory-error'
-import { rankDiscover } from './discover-ranking'
+import { rankDiscover, selectHomeBuilders } from './discover-ranking'
 import { publicAttribution, publicClaimStatus, publishedProject, verifiedAttribution } from './projects'
 import { consumeIpWindow } from './submissions'
 
@@ -55,34 +55,44 @@ export async function discover(db: Database, input: unknown) {
   if (!parsed.success) throw new DirectoryError('INVALID_QUERY')
   const { category, stage, tab, size, seed, exclude, home } = parsed.data
   const excluded = new Set(exclude)
-  const eligible = and(publishedProject,
+  const filters = and(
     category === 'Open Source' ? eq(projects.isOpenSource, true) : category && eq(projects.category, category),
     stage && eq(projects.stage, stage))
+  // Home filters apply to New Projects, never to the daily selection or portfolio counts.
+  const eligible = home ? publishedProject : and(publishedProject, filters)
+  const matches = home && filters ? sql<number>`${filters}` : sql<number>`1`
   // Only one verified credit per project. Both joins must be optional for unsigned projects.
-  const candidates = await db.select({ id: projects.id, published: projects.firstPublishedAt, builderId: builders.id })
+  const candidates = await db.select({
+    id: projects.id, published: projects.firstPublishedAt, builderId: builders.id, matches,
+    hasCover: home ? sql<number>`${projects.previewImageUrl} is not null` : sql<number>`0`,
+  })
     .from(projects)
     .leftJoin(links, and(eq(links.projectId, projects.id), verifiedAttribution))
     .leftJoin(builders, and(eq(builders.id, links.builderId), publicAttribution))
     .where(eligible)
   const totals = await recentCounts(db)
-  const pool = candidates.filter(row => !excluded.has(row.id) && (tab !== 'trending' || totals.has(row.id)))
-    .map(row => ({ ...row, published: row.published?.getTime() ?? Number.NEGATIVE_INFINITY, impressions: totals.get(row.id) ?? 0 }))
-  const picks = rankDiscover(pool, seed, size, 2, tab)
-  const highlights = home ? [...pool].sort((a, b) => b.published - a.published || a.id.localeCompare(b.id)) : []
-  const authors = new Map<string, string>()
-  for (const row of highlights) {
-    if (row.builderId && !authors.has(row.builderId)) authors.set(row.builderId, row.id)
-    if (authors.size === 3) break
+  const projectCounts = new Map<string, number>()
+  if (home) {
+    for (const { builderId } of candidates) {
+      if (builderId) projectCounts.set(builderId, (projectCounts.get(builderId) ?? 0) + 1)
+    }
   }
+  const visible = candidates.filter(row => !excluded.has(row.id))
+    .map(row => ({ ...row, published: row.published?.getTime() ?? Number.NEGATIVE_INFINITY, impressions: totals.get(row.id) ?? 0 }))
+  const pool = visible.filter(row => row.matches && (tab !== 'trending' || totals.has(row.id)))
+  const picks = rankDiscover(pool, seed, size, 2, tab)
+  const highlights = home ? visible.sort((a, b) => b.published - a.published || a.id.localeCompare(b.id)) : []
+  const authors = home ? selectHomeBuilders(highlights, Math.floor(Date.now() / (day * 1000))) : []
   const recent = highlights.filter(row => Number.isFinite(row.published)).slice(0, 4)
-  const ids = [...new Set([...picks.map(p => p.id), ...authors.values(), ...recent.map(p => p.id)])]
+  // At most 18 grid cards + 6 × 3 portfolio works + 4 recent, in one bounded D1 read.
+  const ids = [...new Set([...picks.map(p => p.id), ...authors.flatMap(author => author.projectIds), ...recent.map(p => p.id)])]
   const rows = ids.length ? await db.select({
     id: projects.id, name: projects.name, slug: projects.slug, tagline: projects.tagline, category: projects.category,
-    stage: projects.stage, logoUrl: projects.logoUrl, coverUrl: projects.previewImageUrl,
+    stage: projects.stage, logoUrl: projects.logoUrl, coverUrl: projects.previewImageUrl, matches,
     claimStatus: publicClaimStatus(db, 'project'),
     builder: {
       id: builders.id, slug: builders.slug, name: builders.name, avatarUrl: builders.avatarUrl,
-      headline: builders.headline, website: builders.websiteUrl, github: builders.githubUrl, x: builders.xUrl,
+      headline: builders.headline, bio: builders.bio, website: builders.websiteUrl, github: builders.githubUrl, x: builders.xUrl,
     },
   }).from(projects)
     .leftJoin(links, and(eq(links.projectId, projects.id), verifiedAttribution))
@@ -93,20 +103,35 @@ export async function discover(db: Database, input: unknown) {
     projects: picks.flatMap<DiscoverProject>(({ id }) => {
       const row = byId.get(id)
       if (!row) return []
-      const { builder, ...project } = row
+      const { builder, matches, ...project } = row
+      if (!matches) return []
       return [{
         ...project, detailPath: '/product/' + row.slug,
         builder: builder && {
           id: builder.id, slug: builder.slug, name: builder.name, avatarUrl: builder.avatarUrl,
           profilePath: '/builder/' + builder.slug, imageClass: '',
+          ...(home && { projectCount: projectCounts.get(builder.id) ?? 1 }),
         },
       }]
     }),
     hasMore: pool.length > picks.length,
     highlights: home ? {
-      builders: [...authors.values()].flatMap((id) => {
-        const row = byId.get(id)
-        return row?.builder ? [{ ...row.builder, tool: { id, slug: row.slug, name: row.name, logo: row.logoUrl } }] : []
+      builders: authors.flatMap(({ id, projectIds }) => {
+        const [main, ...rest] = projectIds.flatMap((projectId) => {
+          const row = byId.get(projectId)
+          // A project or credit can be withdrawn or reassigned between reads.
+          if (row?.builder?.id !== id) return []
+          const summary = {
+            id: row.id, slug: row.slug, name: row.name, logo: row.logoUrl,
+            coverUrl: row.coverUrl, tagline: row.tagline, category: row.category,
+          }
+          return [{ builder: row.builder, summary }]
+        })
+        if (!main) return []
+        return [{
+          ...main.builder, projectCount: projectCounts.get(id) ?? 1,
+          tool: main.summary, others: rest.map(work => work.summary),
+        }]
       }),
       recent: recent.flatMap(({ id, published }) => {
         const row = byId.get(id)

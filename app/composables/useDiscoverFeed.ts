@@ -1,5 +1,5 @@
 import { useAuth } from '@clerk/nuxt/composables'
-import { maxExclusions, projectIdPattern, type DiscoverFilters, type DiscoverProject, type DiscoverTab } from '~~/shared/discover'
+import { discoverCategories, maxExclusions, projectIdPattern, type DiscoverFilters, type DiscoverProject, type DiscoverTab } from '~~/shared/discover'
 
 interface Round {
   seed: string
@@ -20,8 +20,15 @@ export function useDiscoverFeed(home = false) {
   const page = ref<HTMLElement | null>(null)
   const scrollArea = () => page.value?.closest('.overflow-y-auto')
   const prefix = home ? 'discover-home' : 'discover'
-  const tab = useState<DiscoverTab>(prefix + ':tab', () => 'for-you')
+  const tab = useState<DiscoverTab>(prefix + ':tab', () => home ? 'new' : 'for-you')
   const filters = useState<DiscoverFilters>(prefix + ':filters', () => ({ category: '', stage: '' }))
+  if (!home) {
+    const { tab: requestedTab, category } = useRoute().query
+    if (requestedTab === 'new') {
+      tab.value = 'new'
+      filters.value = { category: discoverCategories.find(item => item === category) ?? '', stage: '' }
+    }
+  }
   const key = computed(() => [tab.value, filters.value.category, filters.value.stage].join(':'))
   const rounds = useState<Record<string, Round>>(prefix + ':rounds', () => ({}))
   const highlights = useState<Highlights>('discover:highlights', () => null)
@@ -33,8 +40,10 @@ export function useDiscoverFeed(home = false) {
   const visible = (id: string) => !hidden.value.includes(id)
   const projects = computed(() => round.value?.cards.filter(card => visible(card.id)) ?? [])
   const hasMore = computed(() => !!round.value?.more && !error.value)
-  const homeBuilders = computed(() => highlights.value?.builders.filter(row => visible(row.tool.id)) ?? [])
-  const recentlyAdded = computed(() => highlights.value?.recent.filter(row => visible(row.id)) ?? [])
+  const homeBuilders = computed(() => highlights.value?.builders.flatMap((row) => {
+    const [tool, ...others] = [row.tool, ...row.others].filter(item => visible(item.id))
+    return tool ? [{ ...row, tool, others }] : []
+  }) ?? [])
   let request: AbortController | undefined
 
   async function loadMore(revalidate = false) {
@@ -45,20 +54,12 @@ export function useDiscoverFeed(home = false) {
     const cards = revalidate ? [] : [...target.cards]
     const depth = Math.min(target.cards.length, maxExclusions)
     const exclude = new Set([...cards.map(card => card.id), ...hidden.value])
-    const refreshHome = home && (revalidate || !highlights.value)
     const controller = new AbortController()
     request = controller
     loading.value = true
     target.failed = false
     try {
       const options = { signal: controller.signal, retry: 0 }
-      // Category shortcuts affect only the grid, never the home highlights.
-      if (refreshHome && filters.value.category) {
-        const result = await requestFetch('/api/discover', { ...options, query: { seed: target.seed, home: '1' } })
-        if (controller.signal.aborted || target !== round.value) return
-        if (!result.success) throw new Error('Highlights unavailable')
-        highlights.value = result.data.highlights
-      }
       do {
         const response = await requestFetch('/api/discover', {
           ...options,
@@ -66,7 +67,8 @@ export function useDiscoverFeed(home = false) {
             seed: target.seed, tab: tab.value,
             category: filters.value.category || undefined, stage: filters.value.stage || undefined,
             exclude: exclude.size ? [...exclude].slice(0, maxExclusions).join(',') : undefined,
-            home: refreshHome && !cards.length && !filters.value.category ? '1' : undefined,
+            home: home ? '1' : undefined,
+            size: home ? '9' : undefined,
           },
         })
         if (controller.signal.aborted || target !== round.value) return
@@ -76,7 +78,7 @@ export function useDiscoverFeed(home = false) {
         const fresh = data.projects.filter(card => !exclude.has(card.id))
         for (const card of fresh) exclude.add(card.id)
         cards.push(...fresh)
-        target.more = data.hasMore && fresh.length > 0
+        target.more = !home && data.hasMore && fresh.length > 0
       } while (revalidate && target.more && cards.length < depth)
       target.cards = cards
       target.loaded = true
@@ -185,5 +187,5 @@ export function useDiscoverFeed(home = false) {
     window.removeEventListener('storage', syncHidden)
     document.removeEventListener('visibilitychange', resume)
   })
-  return { page, tab, filters, resetFilters, projects, hide, hasMore, loading, loadMore, error, homeBuilders, recentlyAdded }
+  return { page, tab, filters, resetFilters, projects, hide, hasMore, loading, loadMore, error, homeBuilders }
 }

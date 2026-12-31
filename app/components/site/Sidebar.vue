@@ -1,8 +1,11 @@
 <script setup lang="ts">
 const route = useRoute()
 const { desktopOpen, mobileOpen, sidebarOpen, isDesktop, closeMobileSidebar } = useSiteChrome()
+const owner = useApplicant()
+const mounted = ref(false)
+const signedIn = computed(() => mounted.value && !!owner.value && owner.value !== 'guest')
 
-const sections = [
+const sections = computed(() => [
   {
     label: 'Discover',
     items: [
@@ -13,12 +16,21 @@ const sections = [
     ],
   },
   {
-    label: 'Account',
+    label: 'Submissions',
+    items: [
+      { label: 'MCP & API', to: '/mcp', icon: 'i-lucide-code-xml' },
+      ...(signedIn.value ? [] : [
+        { label: 'Track submission', to: '/submissions', icon: 'i-lucide-inbox' },
+      ]),
+    ],
+  },
+  ...(signedIn.value ? [{
+    label: 'Workspace',
     items: [
       { label: 'My listings', to: '/manage', icon: 'i-lucide-panels-top-left' },
       { label: 'My submissions', to: '/submissions', icon: 'i-lucide-inbox' },
     ],
-  },
+  }] : []),
   {
     label: 'Topics & Stacks',
     items: [
@@ -30,7 +42,7 @@ const sections = [
       { label: 'Open Source', icon: 'i-lucide-square-code' },
     ],
   },
-]
+])
 
 const activePath = computed(() => {
   const path = route.path.replace(/\/$/, '') || '/'
@@ -71,6 +83,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
+  mounted.value = true
   desktopQuery = window.matchMedia('(min-width: 1024px)')
   syncViewport()
   desktopQuery.addEventListener('change', syncViewport)
@@ -107,6 +120,7 @@ onBeforeUnmount(() => {
               <NuxtLink
                 v-if="'to' in item"
                 :to="item.to"
+                :external="item.to === '/mcp'"
                 :class="[itemClass, activePath === item.to ? activeClass : idleClass]"
                 :aria-current="activePath === item.to ? 'page' : undefined"
                 @click="closeMobileSidebar"
