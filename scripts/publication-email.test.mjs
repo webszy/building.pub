@@ -6,11 +6,28 @@ import { approveSubmission, rejectSubmission } from '../server/services/submissi
 import { getSubmissionResult } from '../server/services/submission-result.ts'
 import { addSubmissionEmail, canSubscribe, contactCandidate } from '../server/services/submission-email.ts'
 import { afterReview, decideNotification, deliverPublicationEmail, maintainNotifications } from '../server/services/publication-email.ts'
+import { publicationHtml } from '../server/services/publication-email-template.ts'
 
 const candidate = { email: 'office@tool.example', contactSourceUrl: 'https://tool.example/contact' }
 const corrected = { email: 'team@tool.example', contactSourceUrl: 'https://tool.example/about' }
 const active = { email: 'reader@inbox.example', confirmed: true }
 const approval = { actor: 'editor', contact: corrected }
+
+function htmlLinks(html) {
+  return [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1])
+}
+
+test('builder notifications escape public names and link only to the profile', () => {
+  const url = 'https://site.example/builder/studio'
+  const html = publicationHtml({
+    kind: 'builder profile', name: 'A & B "Studio" <Team>', url,
+    reason: 'You requested a one-time notification for this submission.',
+  })
+  assert.match(html, /A &amp; B &quot;Studio&quot; &lt;Team&gt; <em[^>]*>is live/)
+  assert.match(html, /View builder profile/)
+  assert.doesNotMatch(html, /<Team>|24 hours|View project|consent/)
+  assert.deepEqual(htmlLinks(html), [url])
+})
 
 test('0012 keeps existing receipts and jobs intact without treating Web contact as consent', (t) => {
   const { sqlite, close } = createTestDatabase(migrationFiles.filter(name => name < '0012'))
@@ -82,6 +99,12 @@ function setup(t) {
     assert.ok(request, 'neutral confirmation sent')
     assert.doesNotMatch(request.text, /@|Private|admin|proof|receipt|<script/)
     const [accept, cancel] = request.text.match(/https:\/\/[^\s]+/g).slice(0, 2).map(link => new URL(link))
+    assert.deepEqual(htmlLinks(request.html), [accept.href, env.APP_URL + '/submission-result/' + id, cancel.href])
+    assert.match(request.html, /Review and confirm/)
+    assert.match(request.html, /24 hours/)
+    assert.match(request.html, /Decline or withdraw consent/)
+    assert.doesNotMatch(request.html, /Private|admin|proof|receipt|<script|data-preview|aria-disabled|DeepUsername/)
+    assert.ok(!request.html.includes(email))
     const input = (url, action) => {
       assert.equal(url.origin, env.APP_URL)
       assert.equal(url.pathname, '/api/submission-result/consent')
@@ -142,6 +165,9 @@ test('official address requires review, accepts an editor correction and never l
   assert.equal(mail[0].to, corrected.email)
   assert.match(mail[0].text, /Public name.*published/)
   assert.match(mail[0].text, /public business contact/)
+  assert.match(mail[0].html, /public business contact/)
+  assert.doesNotMatch(mail[0].html, /requested|Private|\/contact|\/about|submission-result/)
+  assert.deepEqual(htmlLinks(mail[0].html), ['https://site.example/product/official'])
   assert.doesNotMatch(mail[0].text, /requested|Private|@|\/contact|\/about|submission-result/)
   assert.doesNotMatch(mail[0].subject, /[\r\n@]/)
 })
@@ -175,6 +201,10 @@ test('one private opt-in takes precedence across concurrent reviews, duplicate d
   assert.equal(mail.length, 1)
   assert.equal(mail[0].to, active.email)
   assert.match(mail[0].text, /You requested/)
+  assert.match(mail[0].html, /Public name <em[^>]*>is live/)
+  assert.match(mail[0].html, /View project/)
+  assert.match(mail[0].html, /You requested/)
+  assert.deepEqual(htmlLinks(mail[0].html), ['https://site.example/product/chosen'])
   assert.deepEqual(mail[0].text.match(/https?:\/\/\S+/g), ['https://site.example/product/chosen'])
 })
 

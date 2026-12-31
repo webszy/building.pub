@@ -7,6 +7,7 @@ import { builderSubmissions, submissions, submissionNotifications as notices, no
 import { digest, seconds } from './agent/access'
 import type { Delivery } from './agent/intake'
 import { consumeIpWindow } from './submissions'
+import { confirmationHtml, publicationHtml } from './publication-email-template'
 import { day, mailReady, noticeLifetime, officialContact, requestConfirmation, type MailBindings } from './submission-email'
 import { resolveSubmissionResult } from './submission-result'
 import { DirectoryError } from '../utils/directory-error'
@@ -173,13 +174,19 @@ async function sendConfirmation(db: Database, env: MailBindings, id: string, con
     const url = env.APP_URL + '/api/submission-result/consent'
     // Only the recipient receives these fragments. They are never sent on
     // GET, placed in an access log, returned by a public API or stored raw.
+    const links = {
+      confirm: url + '#' + confirmation + '.' + confirm,
+      decline: url + '?action=decline#' + confirmation + '.' + decline,
+      status: env.APP_URL + '/submission-result/' + id,
+    }
     const accepted = await env.PUBLICATION_EMAIL.send({
       from: env.PUBLICATION_EMAIL_FROM, to: row.email, subject: 'Confirm a one-time building.pub notice',
+      html: confirmationHtml(links),
       text: [
         'A one-time publication notice was requested for this address. No notice will be sent unless you confirm.',
-        'Review and confirm within 24 hours: ' + url + '#' + confirmation + '.' + confirm,
-        'Decline or withdraw permission before delivery: ' + url + '?action=decline#' + confirmation + '.' + decline,
-        'Review status: ' + env.APP_URL + '/submission-result/' + id,
+        'Review and confirm within 24 hours: ' + links.confirm,
+        'Decline or withdraw permission before delivery: ' + links.decline,
+        'Review status: ' + links.status,
         'If you did not request this, you can ignore this message. Confirmation does not grant ownership.',
       ].join('\n\n'),
     })
@@ -201,10 +208,12 @@ function compose(env: MailBindings, row: Notice, result: { name: string, path: s
   const reason = row.confirmedBy
     ? 'You confirmed this one-time listing notice at the public business contact verified for this project.'
     : 'You requested a one-time notification for this submission.'
+  const url = env.APP_URL + result.path
   return {
     from: env.PUBLICATION_EMAIL_FROM, to: row.email,
     subject: row.confirmedBy ? 'A project is now listed on building.pub' : 'Your ' + kind + ' is now live on building.pub',
-    text: name + ' is now published on building.pub.\n\nView the ' + kind + ': ' + env.APP_URL + result.path + '\n\n' + reason,
+    html: publicationHtml({ kind, name, url, reason }),
+    text: name + ' is now published on building.pub.\n\nView the ' + kind + ': ' + url + '\n\n' + reason,
   }
 }
 
