@@ -271,7 +271,7 @@ test('T4 independent anonymous notification and queued job', async (t) => {
   })
   await send(queue.find((x) => x.confirmation))
   assert.equal(mail.length, 1)
-  const link = new URL(mail[0].text.match(/https:\/\/[^\s]+/g)[0])
+  const link = new URL(mail[0].html.match(/href="([^"]+)"/)[1])
   const [key, token] = link.hash.slice(1).split('.')
   await disable('a')
   await consume(orm, second)

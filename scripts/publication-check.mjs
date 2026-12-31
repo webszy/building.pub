@@ -215,10 +215,14 @@ async function confirmRecipient(mf, db, invitations, recipient, result) {
   assert.equal(find().length, 1, 'one invitation per recipient')
   const message = find()[0]
   const prefix = site + '/api/submission-result/consent'
-  assert.ok(message.text.includes(site + '/submission-result/' + result))
-  assert.ok(message.text.includes(prefix + '?action=decline#'))
-  const link = message.text.split(/\s+/).find(link => link.startsWith(prefix + '#'))
-  assert.ok(link)
+  assert.equal(message.subject, 'Confirm a one-time publication alert')
+  assert.ok(!Object.hasOwn(message, 'text'))
+  const links = [...message.html.matchAll(/href="([^"]+)"/g)].map(match => match[1])
+  assert.equal(links.length, 3)
+  const [link, status, decline] = links
+  assert.ok(link.startsWith(prefix + '#'))
+  assert.equal(status, site + '/submission-result/' + result)
+  assert.ok(decline.startsWith(prefix + '?action=decline#'))
   const [id, token] = new URL(link).hash.slice(1).split('.')
   const scanned = await mf.dispatchFetch(prefix)
   assert.equal(scanned.status, 200)
@@ -243,25 +247,24 @@ async function checkDelivery(db, mail, count) {
 }
 
 function checkMessage(mail, path, recipient, title) {
-  const messages = mail.filter(m => m.text.includes(site + path))
+  const messages = mail.filter(m => m.html.includes('href="' + site + path + '"'))
   assert.equal(messages.length, 1, 'One notification expected for ' + path)
   const [message] = messages
   assert.ok(message.to === recipient, 'Incorrect recipient for ' + path)
   assert.ok(message.from === 'notices@building.example')
-  assert.ok(message.text.includes(title))
-  assert.ok(!/[\r\n]/.test(message.subject))
+  assert.ok(!Object.hasOwn(message, 'text'))
+  assert.ok(message.html.includes(title))
+  assert.equal(message.subject, 'Your ' + (path.startsWith('/builder/') ? 'builder profile' : 'project') + ' is now live on building.pub')
   if (path === '/product/second') {
-    assert.match(message.text, /public business contact/)
-    assert.doesNotMatch(message.text, /You requested/)
-    assert.equal(message.subject, 'A project is now listed on building.pub')
+    assert.match(message.html, /public business contact/)
+    assert.doesNotMatch(message.html, /You requested/)
   } else {
-    assert.match(message.text, /You requested a one-time notification/)
-    assert.equal(message.subject, 'Your ' + (path.startsWith('/builder/') ? 'builder profile' : 'project') + ' is now live on building.pub')
+    assert.match(message.html, /You requested a one-time notification/)
   }
-  const content = message.subject + ' ' + message.text
+  const content = message.subject + ' ' + message.html
   checkPrivacy(content)
   assert.doesNotMatch(content, /Private draft|Private proof|submission-result|reviewNote|utm_|<img/i)
-  assert.deepEqual(content.match(/https?:\/\/\S+/g), [site + path])
+  assert.deepEqual(content.match(/https?:\/\/[^\s"]+/g), [site + path])
 }
 
 export async function checkResult(mf, id, state) {
@@ -412,7 +415,7 @@ export async function checkPublication(mf, db, call, { builder, first, second, d
   await checkResult(mf, first, '/product/first')
   await checkResult(mf, second, '/product/second')
   await checkResult(mf, builder, 'waiting')
-  assert.equal(mail.filter(m => m.text.includes('/product/second')).length, 0)
+  assert.equal(mail.filter(m => m.html.includes('/product/second')).length, 0)
   await confirmRecipient(mf, db, invitations, 'qa-official@two.example', second)
   await checkDelivery(db, mail, 2)
   checkMessage(mail, '/product/first', 'qa-active@example.org', 'Unique fixture first')

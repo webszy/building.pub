@@ -28,7 +28,7 @@ export async function canSubscribe(db: Database, id: string) {
   return !!await db.select({ id: jobs.id }).from(jobs).where(eligible(id, false)).get()
 }
 
-type Message = { from: string, to: string, subject: string, text: string, html: string }
+type Message = { from: string, to: string, subject: string, html: string }
 export type MailBindings = {
   APP_URL: string
   PUBLICATION_EMAIL_ENABLED: string

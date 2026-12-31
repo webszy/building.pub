@@ -7,7 +7,7 @@ import { builderSubmissions, submissions, submissionNotifications as notices, no
 import { digest, seconds } from './agent/access'
 import type { Delivery } from './agent/intake'
 import { consumeIpWindow } from './submissions'
-import { confirmationHtml, publicationHtml } from './publication-email-template'
+import { confirmationEmail, publicationEmail } from './publication-email-template'
 import { day, mailReady, noticeLifetime, officialContact, requestConfirmation, type MailBindings } from './submission-email'
 import { resolveSubmissionResult } from './submission-result'
 import { DirectoryError } from '../utils/directory-error'
@@ -180,15 +180,8 @@ async function sendConfirmation(db: Database, env: MailBindings, id: string, con
       status: env.APP_URL + '/submission-result/' + id,
     }
     const accepted = await env.PUBLICATION_EMAIL.send({
-      from: env.PUBLICATION_EMAIL_FROM, to: row.email, subject: 'Confirm a one-time building.pub notice',
-      html: confirmationHtml(links),
-      text: [
-        'A one-time publication notice was requested for this address. No notice will be sent unless you confirm.',
-        'Review and confirm within 24 hours: ' + links.confirm,
-        'Decline or withdraw permission before delivery: ' + links.decline,
-        'Review status: ' + links.status,
-        'If you did not request this, you can ignore this message. Confirmation does not grant ownership.',
-      ].join('\n\n'),
+      from: env.PUBLICATION_EMAIL_FROM, to: row.email,
+      ...confirmationEmail(links),
     })
     if (!accepted?.messageId) throw new Error()
   } catch (error) {
@@ -205,15 +198,9 @@ function compose(env: MailBindings, row: Notice, result: { name: string, path: s
   if (!isNotificationEmail(row.email)) return null
   const kind = result.path.startsWith('/builder/') ? 'builder profile' : 'project'
   const name = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>@]|https?:|www\./iu.test(result.name) ? 'The ' + kind : result.name
-  const reason = row.confirmedBy
-    ? 'You confirmed this one-time listing notice at the public business contact verified for this project.'
-    : 'You requested a one-time notification for this submission.'
-  const url = env.APP_URL + result.path
   return {
     from: env.PUBLICATION_EMAIL_FROM, to: row.email,
-    subject: row.confirmedBy ? 'A project is now listed on building.pub' : 'Your ' + kind + ' is now live on building.pub',
-    html: publicationHtml({ kind, name, url, reason }),
-    text: name + ' is now published on building.pub.\n\nView the ' + kind + ': ' + url + '\n\n' + reason,
+    ...publicationEmail({ kind, name, url: env.APP_URL + result.path, official: !!row.confirmedBy }),
   }
 }
 

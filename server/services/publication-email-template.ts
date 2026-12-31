@@ -1,4 +1,5 @@
 type EmailContent = {
+  subject: string
   preview: string
   headline: string
   emphasis: string
@@ -14,8 +15,9 @@ function escapeHtml(value: string) {
     .replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 }
 
-export function confirmationHtml(links: { confirm: string, status: string, decline: string }) {
+export function confirmationEmail(links: { confirm: string, status: string, decline: string }) {
   return renderEmail({
+    subject: 'Confirm a one-time publication alert',
     preview: 'Confirm within 24 hours to get one email if the submission is published.',
     headline: 'Get notified when it',
     emphasis: 'goes live',
@@ -27,20 +29,23 @@ export function confirmationHtml(links: { confirm: string, status: string, decli
   })
 }
 
-export function publicationHtml({ kind, name, url, reason }: {
+export function publicationEmail({ kind, name, url, official }: {
   kind: 'project' | 'builder profile'
   name: string
   url: string
-  reason: string
+  official: boolean
 }) {
   return renderEmail({
+    subject: `Your ${kind} is now live on building.pub`,
     preview: `The ${kind} is now published on building.pub.`,
     headline: name,
     emphasis: 'is live',
     description: `The ${kind} is now listed on building.pub. You can view the public page and share it with others.`,
     action: `View ${kind}`,
     url,
-    note: reason,
+    note: official
+      ? 'You confirmed this one-time listing notice at the public business contact verified for this project.'
+      : 'You requested a one-time notification for this submission.',
   })
 }
 
@@ -48,7 +53,7 @@ function renderEmail(content: EmailContent) {
   const { consent } = content
   const noteStyle = 'font-size:14px;line-height:21px;color:#68635d'
   const linkStyle = 'color:#754021;text-decoration:underline;text-underline-offset:3px'
-  return `<!doctype html>
+  const html = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -90,4 +95,5 @@ ${consent ? `<p style="margin:0 0 12px;font-size:14px;line-height:23px">
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table>
 </body></html>`
+  return { subject: content.subject, html }
 }

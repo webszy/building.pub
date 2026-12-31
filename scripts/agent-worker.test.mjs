@@ -83,7 +83,7 @@ test(`anonymous ${useCodex ? 'Codex' : 'SDK'} ${remote ? 'Streamable HTTP' : 'st
     },
     serviceBindings: { CAPTURE: async (req) => {
       const message = await req.json()
-      if (message.subject === 'Confirm a one-time building.pub notice') invitations.push(message)
+      if (message.subject === 'Confirm a one-time publication alert') invitations.push(message)
       else mail.push(message)
       return Response.json({ messageId: crypto.randomUUID() })
     } },

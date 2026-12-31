@@ -6,7 +6,7 @@ import { approveSubmission, rejectSubmission } from '../server/services/submissi
 import { getSubmissionResult } from '../server/services/submission-result.ts'
 import { addSubmissionEmail, canSubscribe, contactCandidate } from '../server/services/submission-email.ts'
 import { afterReview, decideNotification, deliverPublicationEmail, maintainNotifications } from '../server/services/publication-email.ts'
-import { publicationHtml } from '../server/services/publication-email-template.ts'
+import { publicationEmail } from '../server/services/publication-email-template.ts'
 
 const candidate = { email: 'office@tool.example', contactSourceUrl: 'https://tool.example/contact' }
 const corrected = { email: 'team@tool.example', contactSourceUrl: 'https://tool.example/about' }
@@ -19,10 +19,10 @@ function htmlLinks(html) {
 
 test('builder notifications escape public names and link only to the profile', () => {
   const url = 'https://site.example/builder/studio'
-  const html = publicationHtml({
-    kind: 'builder profile', name: 'A & B "Studio" <Team>', url,
-    reason: 'You requested a one-time notification for this submission.',
+  const { subject, html } = publicationEmail({
+    kind: 'builder profile', name: 'A & B "Studio" <Team>', url, official: false,
   })
+  assert.equal(subject, 'Your builder profile is now live on building.pub')
   assert.match(html, /A &amp; B &quot;Studio&quot; &lt;Team&gt; <em[^>]*>is live/)
   assert.match(html, /View builder profile/)
   assert.doesNotMatch(html, /<Team>|24 hours|View project|consent/)
@@ -95,11 +95,16 @@ function setup(t) {
     const body = queue.splice(msg, 1)[0]
     assert.doesNotMatch(JSON.stringify(body), /@|token|hash/i)
     await deliver(body)
-    const request = requests.find(row => row.to === email && row.text.includes('#' + body.confirmation + '.'))
+    const request = requests.find(row => row.to === email && row.html.includes('#' + body.confirmation + '.'))
     assert.ok(request, 'neutral confirmation sent')
-    assert.doesNotMatch(request.text, /@|Private|admin|proof|receipt|<script/)
-    const [accept, cancel] = request.text.match(/https:\/\/[^\s]+/g).slice(0, 2).map(link => new URL(link))
-    assert.deepEqual(htmlLinks(request.html), [accept.href, env.APP_URL + '/submission-result/' + id, cancel.href])
+    assert.equal(request.subject, 'Confirm a one-time publication alert')
+    assert.ok(!Object.hasOwn(request, 'text'))
+    const links = htmlLinks(request.html)
+    assert.equal(links.length, 3)
+    const [accept, status, cancel] = links.map(link => new URL(link))
+    assert.equal(status.href, env.APP_URL + '/submission-result/' + id)
+    assert.equal(accept.search, '')
+    assert.equal(cancel.search, '?action=decline')
     assert.match(request.html, /Review and confirm/)
     assert.match(request.html, /24 hours/)
     assert.match(request.html, /Decline or withdraw consent/)
@@ -163,13 +168,13 @@ test('official address requires review, accepts an editor correction and never l
   await deliver(queue[0])
   finished(id, 'sent')
   assert.equal(mail[0].to, corrected.email)
-  assert.match(mail[0].text, /Public name.*published/)
-  assert.match(mail[0].text, /public business contact/)
+  assert.equal(mail[0].subject, 'Your project is now live on building.pub')
+  assert.ok(!Object.hasOwn(mail[0], 'text'))
+  assert.match(mail[0].html, /Public name <em[^>]*>is live/)
   assert.match(mail[0].html, /public business contact/)
   assert.doesNotMatch(mail[0].html, /requested|Private|\/contact|\/about|submission-result/)
   assert.deepEqual(htmlLinks(mail[0].html), ['https://site.example/product/official'])
-  assert.doesNotMatch(mail[0].text, /requested|Private|@|\/contact|\/about|submission-result/)
-  assert.doesNotMatch(mail[0].subject, /[\r\n@]/)
+  assert.ok(!mail[0].html.includes(corrected.email))
 })
 
 test('one private opt-in takes precedence across concurrent reviews, duplicate deliveries and aliases', async (t) => {
@@ -200,12 +205,12 @@ test('one private opt-in takes precedence across concurrent reviews, duplicate d
   assert.equal(queue.length, 1)
   assert.equal(mail.length, 1)
   assert.equal(mail[0].to, active.email)
-  assert.match(mail[0].text, /You requested/)
+  assert.equal(mail[0].subject, 'Your project is now live on building.pub')
+  assert.ok(!Object.hasOwn(mail[0], 'text'))
   assert.match(mail[0].html, /Public name <em[^>]*>is live/)
   assert.match(mail[0].html, /View project/)
   assert.match(mail[0].html, /You requested/)
   assert.deepEqual(htmlLinks(mail[0].html), ['https://site.example/product/chosen'])
-  assert.deepEqual(mail[0].text.match(/https?:\/\/\S+/g), ['https://site.example/product/chosen'])
 })
 
 test('malformed, guessed and excessive requests cannot create or replace subscriptions', async (t) => {
@@ -503,7 +508,7 @@ test('a lost confirmation send acknowledgement does not grant consent or automat
   await afterReview(event, { id })
   assert.equal(mail.length, 0)
   env.PUBLICATION_EMAIL.send = capture
-  const [key, token] = new URL(requests[0].text.match(/https:\/\/\S+/)[0]).hash.slice(1).split('.')
+  const [key, token] = new URL(htmlLinks(requests[0].html)[0]).hash.slice(1).split('.')
   await decide({ id: key, token, action: 'confirm' })
   await deliver(queue[1])
   assert.equal(mail.length, 1)
