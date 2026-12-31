@@ -34,8 +34,8 @@ function selectCategory(category: DiscoverFilters['category'] | 'All', event: Mo
   <div ref="page" class="home mx-auto w-full max-w-[1340px] min-w-0 pb-10">
     <header class="intro">
       <div class="intro-copy">
-        <HomeBuilderIllustration />
         <h1>Every builder deserves to be <em>seen.</em></h1>
+        <HomeBuilderIllustration />
         <p>Find a project you love. <span class="inline-block">See what else its maker has built.</span></p>
       </div>
       <HomeSubmissionCard />
@@ -257,7 +257,7 @@ function selectCategory(category: DiscoverFilters['category'] | 'All', event: Mo
 }
 .intro-copy :deep(.bp-hero-art) {
   width: min(94%, 595px);
-  margin: 0 auto clamp(6px, 1.5cqi, 10px);
+  margin: clamp(6px, 1.5cqi, 10px) auto 0;
 }
 .intro h1 {
   font-size: clamp(1.375rem, 6.3cqi, 2.75rem);
